@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SYNESIS · Réseau</title>
+  <meta name="description" content="SYNESIS : une usine apprend, toutes sont immunisées. Démo avec données synthétiques.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/reseau.css">
+</head>
+<body>
+  <svg class="bgpaths" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <path d="M -40 720 C 300 520, 520 860, 820 620 S 1300 380, 1500 520"></path>
+    <path d="M -40 640 C 260 460, 560 780, 860 560 S 1280 300, 1500 440" style="animation-delay:-3s"></path>
+    <path d="M -40 800 C 340 600, 600 920, 900 700 S 1320 460, 1500 600" style="animation-delay:-6s"></path>
+  </svg>
+
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="logo" aria-hidden="true"></span>SYNESIS</a>
+      <nav class="nav" aria-label="Vues">
+        <a href="index.html" aria-current="page">Réseau</a>
+        <a href="manager.html">Manager</a>
+        <a href="maintenance.html">Maintenance</a>
+        <a href="pitch.html">Pitch</a>
+      </nav>
+      <span class="synthetic">DONNÉES SYNTHÉTIQUES</span>
+    </header>
+
+    <main class="hero">
+      <section class="hero-text">
+        <span class="badge"><span class="dot ab" aria-hidden="true"></span>Arena 4 · Company Brain</span>
+        <h1 class="gradient-title">Une usine apprend. Toutes sont immunisées.</h1>
+        <p class="lead">Un technicien règle une panne sur un site. SYNESIS en fait un anticorps et le partage. Les autres sites repèrent la même dérive avant la casse, sans que leurs données quittent l’usine.</p>
+        <div class="actions">
+          <button class="btn" type="button" id="next">Simuler une dérive</button>
+          <a class="btn-ghost" href="maintenance.html">Voir les tickets</a>
+        </div>
+        <ol class="stepper" id="stepper" aria-label="Étapes du scénario"></ol>
+        <div class="log card" role="status" aria-live="polite"><span class="mono dim">journal ›</span> <span id="log">Les trois sites tournent normalement.</span></div>
+      </section>
+
+      <section class="map card" aria-label="Carte du réseau de sites">
+        <div class="map-head"><span>Réseau · 3 sites</span><span class="mono dim">simulé</span></div>
+        <div class="map-area">
+          <svg class="links" aria-hidden="true" viewBox="0 0 560 400">
+            <path id="lineAB" class="flow" d="M 120 300 C 220 120, 340 80, 450 110"></path>
+            <path id="lineAC" class="flow" d="M 120 300 C 260 360, 380 340, 460 320"></path>
+          </svg>
+          <div class="antibody" id="antibody" aria-hidden="true" hidden></div>
+          <div class="node" id="nodeA" style="left:4%;top:62%"><div class="node-top"><span class="dot ok"></span><span class="mono dim">SITE A · HAINAUT</span></div><strong>Pompe P-104</strong><span class="state">Normal</span></div>
+          <div class="node" id="nodeB" style="left:64%;top:10%"><div class="node-top"><span class="dot ok"></span><span class="mono dim">SITE B · ESCAUT</span></div><strong>Pompe P-220</strong><span class="state">Normal</span></div>
+          <div class="node" id="nodeC" style="left:66%;top:67%"><div class="node-top"><span class="dot ok"></span><span class="mono dim">SITE C · DUNKERQUE</span></div><strong>Compresseur C-12</strong><span class="state">Normal</span></div>
+        </div>
+        <p class="legend dim"><span class="dot ok"></span> normal <span class="dot alarm"></span> alarme <span class="dot ab"></span> anticorps reçu</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/reseau.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SYNESIS · Vue Maintenance</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/maintenance.css">
+</head>
+<body class="bg-maint">
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="index.html"><span class="logo" aria-hidden="true"></span>SYNESIS</a>
+      <nav class="nav" aria-label="Vues">
+        <a href="index.html">Réseau</a>
+        <a href="manager.html">Manager</a>
+        <a href="maintenance.html" aria-current="page">Maintenance</a>
+        <a href="pitch.html">Pitch</a>
+      </nav>
+      <span class="synthetic">DONNÉES SYNTHÉTIQUES</span>
+    </header>
+
+    <div class="pagehead">
+      <div><span class="eyebrow">Vue Maintenance · tous les sites</span><h1>Tickets</h1></div>
+      <span class="toast-slot" id="toast" role="status" aria-live="polite"></span>
+    </div>
+
+    <div class="board" id="board"></div>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/store.js"></script>
+  <script src="assets/maintenance.js"></script>
+</body>
+</html>
