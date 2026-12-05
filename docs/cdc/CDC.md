@@ -1,137 +1,81 @@
 # Cahier des charges — SYNESIS
 
+**Le système immunitaire de l'industrie.** Devise : « Une usine apprend. Toutes sont immunisées. »
+
 | Champ | Valeur |
 |---|---|
-| Projet | SYNESIS |
-| Événement | Vibe Coding Arena II (VCA 2026) |
-| Thème | Company Brain |
-| Équipe | 3 développeurs |
-| Durée de réalisation | 1 jour |
-| Version | 0.1 (brouillon) |
+| Événement | Vibe Coding Arena II (VCA 2026), Arena 4 « Intelligence collective », Company Brain |
+| Équipe | 3 développeurs, 1 jour |
+| Stack | Interface web |
+| Format | Poule : 1 min de pitch, 2 min de démo. Finale : 5 min et 5 min. |
 
-## 1. Contexte
+## 1. Défi imposé
 
-Les usines produisent beaucoup de données avec leurs automates et leurs capteurs. Ces données restent dispersées. Chaque personne voit une petite partie seulement. Les décisions sont donc lentes.
+« Synchronise l'intelligence d'une organisation : que chacun trouve, comprenne et agisse plus vite. »
 
-Les pertes sont importantes :
+Contexte du brief : le savoir est éparpillé et les tâches répétitives s'accumulent. Pistes du brief utilisées : agents qui exécutent un workflow de bout en bout, IA frugale et souveraine.
 
-- Les arrêts non planifiés coûtent environ 11 % du chiffre d'affaires des 500 plus grandes entreprises (Siemens, *True Cost of Downtime 2024*).
-- Une usine typique a un TRS de 60 à 65 %. Les meilleures usines atteignent 85 % (ifm).
+## 2. Critères du jury (5 points chacun)
 
-Des copilotes IA industriels existent déjà (Siemens, Cognite, Sight Machine, etc.). Mais chaque système apprend seul, dans une seule entreprise. Voir [`../recherche/pertes-industrielles.md`](../recherche/pertes-industrielles.md).
+Idée et pertinence, MVP, démonstration, pitch, design et UX. Bonus : Ship Clean (lié au partenaire RTK).
 
-## 2. Problématiques imposées
+## 3. Concept
 
-| Exigence | Source |
-|---|---|
-| Que chacun **trouve** plus vite | Thème Company Brain |
-| Que chacun **comprenne** plus vite | Thème Company Brain |
-| Que chacun **agisse** plus vite | Thème Company Brain |
-| Humain au centre, résilience, durabilité | Industrie 5.0 (Commission européenne) |
+SYNESIS détecte les problèmes sur les machines, crée un ticket de maintenance et mesure le résultat. Ensuite, il transforme la solution validée en **anticorps** et l'envoie aux autres sites. Les données restent sur site. Seules les leçons circulent.
 
-## 3. Objectif du projet
+**Zero Fail Goal :** un problème arrive une seule fois dans tout le réseau.
 
-SYNESIS est le système immunitaire d'une entreprise. Il apprend comment l'entreprise fonctionne. Il détecte les faiblesses invisibles. Il anticipe les problèmes. Il propose des solutions sous contrôle humain. Il partage les solutions validées avec les autres usines.
+## 4. Décor de la démo
 
-**Zero Fail Goal :** un problème ne doit arriver qu'une seule fois dans tout le réseau.
+Sites pétrochimiques **fictifs**, avec des **données simulées**. L'écran affiche « données simulées ».
 
-## 4. Proposition de valeur unique
+## 5. Détections
 
-| Concurrents | SYNESIS |
-|---|---|
-| Un cerveau par usine | Un cerveau collectif pour le réseau |
-| L'usine apprend seule | L'usine reçoit les leçons des autres |
-| Données centralisées chez l'éditeur | Données locales, seules les leçons circulent |
-| Vise les grands groupes | Accessible aux PME |
-
-## 5. Utilisateurs
-
-| Rôle | Besoin | Exemple de question |
+| Problème | Signal | Confiance du mécanisme |
 |---|---|---|
-| Opérateur | Comprendre un arrêt maintenant | « Pourquoi la ligne 2 ralentit ? » |
-| Technicien de maintenance | Anticiper une panne | « Quelle machine va tomber en panne ? » |
-| Chef de production | Trouver le goulot | « Où est le goulot aujourd'hui ? » |
-| Direction | Voir les pertes en € | « Où perdons-nous de l'argent ? » |
+| Fuite d'air comprimé | Consommation du compresseur en hausse sans hausse de production | 80 % |
+| Vibration anormale | Vibration d'une pompe ou d'un moteur au-dessus de la référence | 85 % |
+| Capteur abîmé par un produit chimique | Sauts de valeur physiquement impossibles | 70 % (à valider) |
 
-## 6. Architecture fonctionnelle
+## 6. Workflow
 
-Les modules suivent les verbes imposés. Les noms suivent la métaphore immunitaire.
+Détection → notification → ticket de maintenance → intervention → clôture → mesure du résultat → anticorps envoyé aux autres sites.
 
-| # | Module | Organe | Verbe | Fonction |
-|---|---|---|---|---|
-| 1 | Sense | Les sens | Trouver | Collecter les données. Chercher en langage naturel. |
-| 2 | Insight | La détection | Comprendre | Détecter les anomalies. Expliquer la cause. Simuler des scénarios. |
-| 3 | Act | La réponse | Agir | Proposer une action chiffrée en €. L'humain valide. |
-| 4 | Antibody Engine | Les anticorps | Apprendre | Mesurer le gain. Créer l'anticorps. Le partager au réseau. |
+L'IA n'écrit jamais dans un automate. Un humain valide et intervient.
 
-Schémas : [`../schemas/`](../schemas/).
+## 7. Vues
 
-## 7. Exigences fonctionnelles
+| Vue | Contenu |
+|---|---|
+| Manager | Pertes en €, état des sites, anticorps reçus et envoyés |
+| Maintenance | Tickets priorisés, cause probable, action proposée, bouton « Clôturer » |
+
+## 8. IA
+
+Souveraine et frugale : Infomaniak AI Tools (Suisse, API compatible OpenAI, Mistral Small disponible) ou un modèle local avec Ollama. RTK pour réduire les tokens pendant le développement (à confirmer).
+
+## 9. Exigences du MVP
 
 | ID | Exigence | Priorité |
 |---|---|---|
-| F1 | Le système lit les données de 4 machines simulées (température, cadence, rebuts, état). | Obligatoire |
-| F2 | Le système affiche les flux de production actifs. | Obligatoire |
-| F3 | Le système détecte une anomalie et donne sa cause probable. | Obligatoire |
-| F4 | L'utilisateur pose une question en français. Le système répond avec ses données sources. | Obligatoire |
-| F5 | Le système propose une action avec un gain estimé en €. | Obligatoire |
-| F6 | L'utilisateur accepte ou refuse l'action. | Obligatoire |
-| F7 | Le système crée un anticorps à partir d'une action validée. | Obligatoire |
-| F8 | Une deuxième usine reçoit l'anticorps et l'applique à ses données. | Obligatoire |
-| F9 | Le système adapte la réponse au rôle de l'utilisateur. | Souhaitable |
-| F10 | Le système affiche un compteur de pertes en € en temps réel. | Souhaitable |
-| F11 | Le système simule un scénario « et si ? » (ex. vague de chaleur). | Optionnel |
+| F1 | Simuler 2 sites et leurs capteurs | Obligatoire |
+| F2 | Détecter les 3 problèmes de la section 5 | Obligatoire |
+| F3 | Créer un ticket avec la cause et l'action proposée | Obligatoire |
+| F4 | Clôturer un ticket et créer un anticorps | Obligatoire |
+| F5 | Le site B reçoit l'anticorps et se protège | Obligatoire |
+| F6 | Vue manager et vue maintenance | Obligatoire |
+| F7 | Question en langage naturel à l'assistant | Souhaitable |
 
-## 8. Exigences non fonctionnelles
+## 10. Démo en poule (2 min)
 
-| ID | Exigence |
-|---|---|
-| NF1 | SYNESIS n'écrit jamais directement dans un automate. Un humain applique l'action. |
-| NF2 | Les données brutes restent dans l'usine. Seuls les anticorps quittent l'usine. |
-| NF3 | Chaque suggestion montre ses données sources. |
-| NF4 | Chaque anticorps a un indice de confiance. Cet indice baisse si l'anticorps ne donne pas de résultat. |
-| NF5 | L'interface est lisible sur un projecteur. |
+1. Les deux sites tournent. Le compteur de pertes monte.
+2. Le site A : la vibration de la pompe monte, une alerte apparaît.
+3. Un ticket est créé et le technicien clôture l'intervention.
+4. L'anticorps part vers le site B.
+5. Le site B détecte la même dérive et crée un ticket avant la panne.
 
-## 9. Format d'un anticorps
+## 11. À vérifier
 
-```json
-{
-  "id": "AB-0001",
-  "condition": "temperature_atelier > 28 °C",
-  "effet": "taux_rebut x3 sur injecteuse",
-  "action": "réduire la cadence de 10 %",
-  "gain_mesure": "-65 % de rebuts",
-  "confiance": 0.85,
-  "valide_par": "technicien qualité",
-  "origine": "usine anonyme"
-}
-```
-
-## 10. Périmètre de la démo (1 jour)
-
-**Inclus :** simulateur d'usine, détection, assistant, validation humaine, partage d'un anticorps entre 2 usines.
-
-**Exclu :** connexion à de vrais automates, apprentissage fédéré réel, sécurité de production.
-
-## 11. Répartition de l'équipe
-
-| Développeur | Modules |
-|---|---|
-| Dev 1 | Simulateur d'usine et collecte (Sense) |
-| Dev 2 | Détection, assistant et interface (Insight, Act) |
-| Dev 3 | Antibody Engine et réseau multi-usines |
-
-## 12. Critères de réussite
-
-- La démo montre les 4 étapes en moins de 5 minutes.
-- Le jury voit l'usine B recevoir l'anticorps de l'usine A en direct.
-- Chaque chiffre du pitch a une source.
-
-## 13. Risques
-
-| Risque | Réponse |
-|---|---|
-| Le jury dit « ça existe déjà » | Montrer le partage entre usines (section 4). |
-| « Zero Fail » paraît irréaliste | Le présenter comme un objectif : un problème arrive une seule fois dans le réseau. |
-| Les agents IA agissent sur les machines | NF1 : l'humain valide et applique. |
-| La démo plante en direct | Préparer une vidéo de secours. |
+- Le lien entre RTK et Ship Clean.
+- Qu'aucun produit ne partage déjà des anticorps entre sites (confiance actuelle : 40 %).
+- Le seuil de détection d'un capteur abîmé.
