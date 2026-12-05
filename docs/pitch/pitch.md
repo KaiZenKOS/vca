@@ -1,31 +1,32 @@
 # Pitch
 
-## Texte de vente
+## Battle : 1 min problème + solution (à chronométrer)
 
-**SYNESIS : le système immunitaire de l'industrie européenne.**
+> 11 % du chiffre d'affaires des 500 plus grandes entreprises du monde part dans les arrêts non planifiés (Siemens, 2024).
+> Imaginez : une pompe casse sur un site du Hainaut. Le technicien trouve la cause en deux jours. Trois semaines plus tard, la même pompe casse sur un site à Dunkerque. Personne ne lui a dit.
+> Combien de fois votre entreprise a-t-elle payé la même panne ?
+>
+> SYNESIS est le système immunitaire de l'industrie. Il détecte une dérive et crée le ticket. Le technicien règle la panne, et SYNESIS en fait un anticorps. Les autres sites le reçoivent et se protègent avant la casse. Les données restent sur chaque site : seules les leçons circulent.
+> Une usine apprend. Toutes sont immunisées.
 
-SYNESIS apprend comment votre entreprise fonctionne réellement. Il détecte les faiblesses invisibles, simule des scénarios et anticipe les problèmes avant qu'ils arrivent. Des agents IA préparent les solutions, un humain les valide, puis SYNESIS mesure les gains et s'améliore.
+## Battle : 2 min de démo
 
-Mais SYNESIS va plus loin. Quand une entreprise résout un problème, SYNESIS transforme cette solution en « anticorps » et la partage avec tout le réseau. Les données restent chez chaque entreprise. Seules les leçons circulent.
+1. **Réseau (0:00).** Trois sites tournent. « Simuler une dérive » : la pompe P-104 du site A passe en alarme.
+2. **Maintenance (0:30).** Le ticket MT-0231 arrive. « Expliquer la cause » : l'IA explique la vibration. Le technicien clôture.
+3. **Réseau (1:00).** « Partager l'anticorps » : le point bleu part du site A vers le site B.
+4. **Protégé (1:20).** Le site B détecte la même signature sur P-220 et crée un ticket préventif, avant la panne.
+5. **Manager (1:40).** L'anticorps AB-017 : signal, action validée, résultat, sites qui l'ont reçu. « Seule la règle quitte le site. »
 
-Notre objectif, le Zero Fail Goal : un problème ne doit arriver qu'une seule fois dans toute l'industrie européenne.
+## Finale : 5 min
 
-**Une usine apprend. Toutes sont immunisées.**
+Suivre `demo/pitch.html` : problème → solution → démo live → pourquoi maintenant → positionnement → business model → équipe → closing.
 
 ## Phrase clé
 
-« Siemens donne un cerveau à une usine. Nous donnons un système immunitaire à toute l'industrie européenne. »
+« Les copilotes IA donnent un cerveau à une usine. SYNESIS donne un système immunitaire à tout un réseau d'usines. »
 
-## Scénario de démo (5 minutes)
+## Règles
 
-1. **L'usine aveugle.** Un tableau de bord avec beaucoup de courbes. Un compteur « € perdus aujourd'hui » monte.
-2. **Trouver.** Un membre du jury pose une question en français. SYNESIS répond avec ses sources.
-3. **Comprendre.** Une vague de chaleur arrive sur l'usine A. SYNESIS détecte la hausse des rebuts et explique la cause.
-4. **Agir.** SYNESIS propose une action chiffrée en €. L'opérateur valide. Le compteur ralentit.
-5. **Immuniser.** Deux écrans côte à côte. L'usine B reçoit l'anticorps et se protège avant le problème.
-
-Dernière diapositive : humain (l'humain valide), résilient (le problème est anticipé), durable (rebuts et énergie mesurés).
-
-## Règle
-
-Ne pas annoncer de gains inventés. Dire : « Le marché perd 11 % de son chiffre d'affaires. Notre démo montre comment nous attaquons cette perte. »
+- Dire « données synthétiques » et « sites fictifs ».
+- Ne pas annoncer de gains inventés. Dire : « Le marché perd 11 % de son chiffre d'affaires. Notre démo montre comment nous attaquons cette perte. »
+- Hébergement : « La démo tourne sur Vercel avec des données synthétiques. Le produit réel s'installe sur site ou chez un hébergeur européen. »

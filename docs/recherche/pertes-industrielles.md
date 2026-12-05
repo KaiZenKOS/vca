@@ -33,9 +33,20 @@ Siemens rapporte -50 % d'arrêts non planifiés et -40 % de coûts de maintenanc
 - **Catena-X** : espace de données fédéré pour l'automobile.
 - Un hackathon Manufacturing-X a démontré l'apprentissage fédéré : les données restent chez chaque participant.
 
-**Trou du marché (confiance : 65 %) :** les tuyaux existent, mais nous n'avons pas trouvé de produit qui partage des règles validées entre PME. À vérifier avant le jury.
+**Mise à jour du 5 déc., 20h10 :** le partage entre usines existe déjà. iFactory vend de la maintenance prédictive multi-sites (« quand le moteur de l'usine A casse avec une signature de vibration, les autres usines apprennent à la surveiller »). L'apprentissage fédéré entre usines est un sujet de recherche et de vente actif.
+
+**Notre angle (confiance : 60 %) :** ces systèmes partagent un modèle (poids opaques ou base centrale). SYNESIS partage des règles lisibles, validées par un humain, avec le résultat mesuré. À ne pas présenter comme « personne ne le fait ».
+
+## Normes vérifiées
+
+- ISA-101 (IHM haute performance) : fond gris, couleur réservée aux alarmes et aux états anormaux. Sources : blog ISA, ABB, control.com. Confiance : 90 %.
+- ISO 10816-3 : zones de sévérité vibratoire en mm/s RMS ; 4,5 mm/s est une limite de zone B/C pour un groupe de machines. Confiance : 80 %.
 
 ## Liens
+
+- https://ifactoryapp.com/blog/how-real-time-data-improves-plant-decisions
+- https://blog.isa.org/the-high-performance-hmi
+- https://developer.infomaniak.com/docs/api/post/1/ai/{product_id}/openai/chat/completions
 
 - https://assets.new.siemens.com/siemens/assets/api/uuid:1b43afb5-2d07-47f7-9eb7-893fe7d0bc59/TCOD-2024_original.pdf
 - https://www.ifm.com/fr/en/shared/landingpages/oee

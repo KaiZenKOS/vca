@@ -19,7 +19,8 @@ SYNESIS collecte les données des machines. Il détecte les faiblesses, explique
 | [`docs/schemas/`](docs/schemas/) | Schémas Mermaid (flux, architecture) |
 | [`docs/recherche/`](docs/recherche/pertes-industrielles.md) | Sources sur les pertes industrielles et la concurrence |
 | [`docs/pitch/`](docs/pitch/pitch.md) | Texte de vente et scénario de démo |
-| [`demo/`](demo/) | Code du démonstrateur |
+| [`demo/`](demo/) | Site de démo (HTML/CSS/JS + fonction Vercel `api/explain.js`) |
+| [`CLAUDE.md`](CLAUDE.md) | **À lire d'abord** : contexte complet, règles, déploiement, TODO |
 
 ## Règles de rédaction
 

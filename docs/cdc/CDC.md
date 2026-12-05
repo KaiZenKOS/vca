@@ -77,7 +77,9 @@ Souveraine et frugale : Infomaniak AI Tools (Suisse, API compatible OpenAI, Mist
 | F4 | Clôturer un ticket et créer un anticorps | Obligatoire |
 | F5 | Le site B reçoit l'anticorps et se protège | Obligatoire |
 | F6 | Vue manager et vue maintenance | Obligatoire |
-| F7 | Question en langage naturel à l'assistant | Souhaitable |
+| F7 | Recherche dans les anticorps (« Trouver ») | Fait |
+| F8 | L'IA explique la cause d'un ticket, avec texte de secours étiqueté | Fait |
+| F9 | Clôturer un ticket crée un anticorps visible dans la vue Manager | Fait |
 
 ## 10. Démo en poule (2 min)
 
@@ -89,5 +91,5 @@ Souveraine et frugale : Infomaniak AI Tools (Suisse, API compatible OpenAI, Mist
 
 ## 11. À vérifier
 
-- Qu'aucun produit ne partage déjà des anticorps entre sites (confiance actuelle : 40 %).
+- Positionnement : le partage multi-sites existe déjà (iFactory). Notre angle : règles lisibles validées par un humain, pas un modèle opaque.
 - Le seuil de détection d'un capteur abîmé.
