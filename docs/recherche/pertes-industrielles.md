@@ -1,0 +1,48 @@
+# Pertes industrielles et concurrence
+
+La confiance est notre estimation de la fiabilité de l'information (0 à 100 %).
+
+## Pertes
+
+| Perte | Chiffre | Confiance | Source |
+|---|---|---|---|
+| Arrêts non planifiés | ~1 400 Md$/an, 11 % du CA des 500 plus grandes entreprises (8 % en 2019) | 85 % | Siemens, *True Cost of Downtime 2024* (181 entretiens ; Siemens vend de la maintenance) |
+| Arrêt d'une ligne automobile | jusqu'à 2,3 M$/heure | 80 % | Siemens 2024 |
+| Écart de TRS | typique 60–65 %, classe mondiale 85 % | 80 % | ifm, page OEE |
+| TRS par secteur | discrète 65–75 %, auto 70–80 %, agroalimentaire 55–70 %, pharma 40–60 %, pétrole et gaz 65–80 % | 65 % | Tractian (blog d'éditeur) |
+| Non-qualité | moyenne ~15 % du CA (5 à 35 %) | 70 % | IISE, *Measuring the cost of quality* |
+| Visibilité sur la qualité | 31 % comprennent complètement l'impact des coûts de qualité | 70 % | ASQ 2025, cité par Reliable Media |
+| Air comprimé | ~10 % de l'électricité d'un site ; fuites jusqu'à 20–30 % de la production du compresseur (systèmes mal entretenus) | 80 % | U.S. DOE |
+| Perte de savoir | pas de chiffre fiable | 60 % | — |
+
+## Gains de la maintenance prédictive
+
+Siemens rapporte -50 % d'arrêts non planifiés et -40 % de coûts de maintenance chez les utilisateurs de maintenance prédictive (Siemens 2024, cité par Automation.com).
+
+## Concurrence
+
+- ARC Advisory classe comme « Factory Copilots » : Siemens, Schneider Electric, Rockwell Automation, Cognite, Sight Machine, Augmentir, etc.
+- Siemens a présenté un agent qui passe « de l'assistance à l'exécution autonome » (Hannover Messe).
+- Siemens permet déjà de codifier le savoir tacite (cas TotalEnergies).
+
+**Limite commune :** chaque cerveau apprend dans une seule entreprise.
+
+## Infrastructure européenne
+
+- **Manufacturing-X** : écosystème de données industrielles avec souveraineté des données (BMWK, Fraunhofer).
+- **Catena-X** : espace de données fédéré pour l'automobile.
+- Un hackathon Manufacturing-X a démontré l'apprentissage fédéré : les données restent chez chaque participant.
+
+**Trou du marché (confiance : 65 %) :** les tuyaux existent, mais nous n'avons pas trouvé de produit qui partage des règles validées entre PME. À vérifier avant le jury.
+
+## Liens
+
+- https://assets.new.siemens.com/siemens/assets/api/uuid:1b43afb5-2d07-47f7-9eb7-893fe7d0bc59/TCOD-2024_original.pdf
+- https://www.ifm.com/fr/en/shared/landingpages/oee
+- https://tractian.com/en/blog/world-class-oee
+- https://iise.org/details.aspx?id=22118
+- https://iac.tamu.edu/resources.html
+- https://www.arcweb.com/node/163924
+- https://www.siemens.com/industrial-copilot
+- https://www.bundeswirtschaftsministerium.de/Redaktion/EN/Dossier/Manufacturing-x/about-manufacturing-x.html
+- https://blogs.zeiss.com/digital-innovation/en/recap-thingkathon-x-dataspace-adoption/
