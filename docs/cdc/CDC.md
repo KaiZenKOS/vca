@@ -7,7 +7,8 @@
 | Événement | Vibe Coding Arena II (VCA 2026), Arena 4 « Intelligence collective », Company Brain |
 | Équipe | 3 développeurs, 1 jour |
 | Stack | Interface web |
-| Format | Poule : 1 min de pitch, 2 min de démo. Finale : 5 min et 5 min. |
+| Format | Battles (3 jurés) : 1 min problème + solution, 2 min de démo. Finale : 5 min de présentation et démo, 5 min de questions. |
+| Rendu | Dimanche 15h00 : lien sur la page d'équipe. Inscription aux battles par le capitaine, dimanche 10h–12h. |
 
 ## 1. Défi imposé
 
@@ -17,7 +18,19 @@ Contexte du brief : le savoir est éparpillé et les tâches répétitives s'acc
 
 ## 2. Critères du jury (5 points chacun)
 
-Idée et pertinence, MVP, démonstration, pitch, design et UX. Bonus : Ship Clean (lié au partenaire RTK).
+Idée et pertinence, MVP, démonstration, pitch, design et UX. Bonus : **Ship Clean** = coder vite avec l'IA sans livrer de failles (atelier Diag n'Grow × CybeDefend, samedi 17h).
+
+**Side quest :** utiliser les solutions des partenaires (RTK, CybeDefend…). Le jury le voit en démo, et cela compte pour le repêchage.
+
+## 2b. Règle éliminatoire
+
+**Pas de PC sur scène.** La présentation et la démo tournent sur une **URL publique** ouverte sur le poste de l'organisation (Vercel, Netlify…). Pas de lien qui fonctionne = équipe éliminée. Sans son : prévoir des sous-titres.
+
+Conséquences :
+- La démo fonctionne entièrement dans le navigateur, avec des données simulées.
+- Le modèle local (Ollama) ne peut pas tourner sur le poste du jury. L'IA passe par une API (Infomaniak ou Mistral) appelée par une fonction serveur, sans clé dans le code client.
+- Prévoir un mode de secours : réponses de l'IA préenregistrées si l'API ne répond pas.
+- La présentation (slides) est une page du même site.
 
 ## 3. Concept
 
@@ -52,7 +65,7 @@ L'IA n'écrit jamais dans un automate. Un humain valide et intervient.
 
 ## 8. IA
 
-Souveraine et frugale : Infomaniak AI Tools (Suisse, API compatible OpenAI, Mistral Small disponible) ou un modèle local avec Ollama. RTK pour réduire les tokens pendant le développement (à confirmer).
+Souveraine et frugale : Infomaniak AI Tools (Suisse, API compatible OpenAI, Mistral Small disponible) ou API Mistral. Le modèle local (Ollama) reste un argument pour la version produit, pas pour la démo. RTK (partenaire de l'arène : harness engineering et consommation de tokens) pour réduire les tokens pendant le développement : à montrer pour la side quest.
 
 ## 9. Exigences du MVP
 
@@ -76,6 +89,5 @@ Souveraine et frugale : Infomaniak AI Tools (Suisse, API compatible OpenAI, Mist
 
 ## 11. À vérifier
 
-- Le lien entre RTK et Ship Clean.
 - Qu'aucun produit ne partage déjà des anticorps entre sites (confiance actuelle : 40 %).
 - Le seuil de détection d'un capteur abîmé.
