@@ -41,6 +41,13 @@ function readArgs(argv) {
 
 function b64url(bytes) { return Buffer.from(bytes).toString("base64url"); }
 
+// E-mail check: "name@domain.tld", one "@", no space, a dot inside the domain part (not first, not last).
+// Same result as /^[^\s@]+@[^\s@]+\.[^\s@]+$/, but in linear time (no backtracking).
+function validEmail(text) {
+  const m = /^([^\s@]+)@([^\s@]+)$/.exec(text);
+  return m !== null && m[2].slice(1, -1).includes(".");
+}
+
 // Random characters from WORDS without modulo bias.
 function randomWords(count) {
   let text = "";
@@ -76,7 +83,7 @@ const name = (args.name || "").trim();
 const company = (args.company || "").trim();
 const role = (args.role || "").trim();
 const iterations = args.iterations === undefined ? ITERATIONS : Number(args.iterations);
-if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) stop("Give a valid --email.");
+if (!validEmail(email) || email.length > 254) stop("Give a valid --email.");
 if (!name || name.length > 80) stop("Give a --name (80 characters or less).");
 if (!company || company.length > 80) stop("Give a --company (80 characters or less).");
 if (!ROLES.includes(role)) stop("--role must be manager or technicien.");

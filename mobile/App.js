@@ -13,6 +13,13 @@ import Manager from './src/screens/Manager';
 
 const TABS = [['network', 'Réseau'], ['manager', 'Manager'], ['maintenance', 'Maintenance']];
 
+// Screen component of a tab. Network is the default.
+function screenFor(tab) {
+  if (tab === 'manager') return Manager;
+  if (tab === 'maintenance') return Maintenance;
+  return Network;
+}
+
 function Main() {
   const [tab, setTab] = useState('network');
   const [selected, select] = useState('');
@@ -57,7 +64,7 @@ function Main() {
   };
 
   const props = { act, go, say: setToast, selected, select, explained, explain: (id) => setExplained((e) => ({ ...e, [id]: true })), width: width - 40 };
-  const Screen = tab === 'manager' ? Manager : tab === 'maintenance' ? Maintenance : Network;
+  const Screen = screenFor(tab);
 
   return (
     <View style={s.root}>

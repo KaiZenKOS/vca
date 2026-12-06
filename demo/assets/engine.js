@@ -134,29 +134,31 @@
     });
   }
 
+  // Text helpers of deduce(): the r of a pair, and how much its measure moved.
+  function rText(p) { return "r = " + fr(p.r, 2); }
+  function movedText(p) { return change(p.series, p.digits, p.unit); }
+
   // What the correlations show, in two sentences. Every number comes from correlate().
   // Empty text when no measure follows the signal (|r| < 0.6).
   function deduce(signal, pairs, progress) {
     const s = series(signal, progress);
     const by = function (key) { return pairs.find(function (p) { return p.key === key; }); };
-    const r = function (p) { return "r = " + fr(p.r, 2); };
-    const moved = function (p) { return change(p.series, p.digits, p.unit); };
     if (signal.kind === "vibration") {
       const t = by("temp");
       if (!t || t.r < 0.6) return "";
-      return "La température du palier suit la vibration (" + r(t) + ") : vibration " + change(s, signal.digits, signal.unit) + ", palier " + moved(t) +
+      return "La température du palier suit la vibration (" + rText(t) + ") : vibration " + change(s, signal.digits, signal.unit) + ", palier " + movedText(t) +
         ". Les deux montent sur le même palier : usure mécanique du roulement.";
     }
     if (signal.kind === "air") {
       const p = by("power"), q = by("production");
       if (!p || !q || p.r < 0.6) return "";
-      return "Débit et puissance montent ensemble (" + r(p) + "), la cadence des lignes ne suit pas (" + r(q) + ", " + moved(q) +
+      return "Débit et puissance montent ensemble (" + rText(p) + "), la cadence des lignes ne suit pas (" + rText(q) + ", " + movedText(q) +
         "). L’air en plus ne sert pas la production : il part dans des fuites.";
     }
     if (signal.kind === "sensor") {
       const z = by("impedance");
       if (!z || z.r < 0.6) return "";
-      return "Le pH et l’impédance du verre chutent ensemble (" + r(z) + ", impédance " + moved(z) +
+      return "Le pH et l’impédance du verre chutent ensemble (" + rText(z) + ", impédance " + movedText(z) +
         "). Une vraie baisse du pH ne change pas l’impédance du verre : l’électrode est fissurée.";
     }
     if (signal.kind === "quality") {
@@ -164,10 +166,10 @@
       if (!m || !g) return "";
       // Antibody AB-021 fires before the rejects: they do not follow yet, the margin already falls.
       if (m.r > -0.6) {
-        return last(m.series) < 2 ? "Les rebuts ne suivent pas encore (" + r(m) + "), mais les granulés refroidissent (" + moved(g) + ") et la marge au point de rosée tombe à " +
+        return last(m.series) < 2 ? "Les rebuts ne suivent pas encore (" + rText(m) + "), mais les granulés refroidissent (" + movedText(g) + ") et la marge au point de rosée tombe à " +
           fr(last(m.series), 1) + " K. L’eau va condenser : les rebuts vont monter." : "";
       }
-      return "Les rebuts montent quand les granulés refroidissent (" + r(g) + ", " + moved(g) + ") et passent sous le point de rosée du hall (" + r(m) +
+      return "Les rebuts montent quand les granulés refroidissent (" + rText(g) + ", " + movedText(g) + ") et passent sous le point de rosée du hall (" + rText(m) +
         "). L’eau condense sur les granulés froids.";
     }
     return "";
@@ -207,12 +209,18 @@
     return den ? num / den / HOURS_PER_POINT : 0;
   }
 
+  // Plant hours from value v to a level, at slope k (units per plant hour).
+  function hoursTo(level, v, k) {
+    if (v >= level) return 0;
+    return k > 0 ? (level - v) / k : null;
+  }
+
   // Plant hours until each level if the trend goes on (linear extrapolation).
   // hours 0: level already reached; null: the measure does not go up.
   function forecast(list, levels) {
     const k = slope(list), v = last(list);
     return levels.map(function (l) {
-      return { label: l.label, level: l.level, hours: v >= l.level ? 0 : k > 0 ? (l.level - v) / k : null };
+      return { label: l.label, level: l.level, hours: hoursTo(l.level, v, k) };
     });
   }
 
@@ -229,7 +237,7 @@
     const c = signal.component;
     if (!c) return null;
     const k = steps(signal, progress);
-    const life = renewed ? bearingLife(Object.assign({}, c, { hours: 0 }), 0) : bearingLife(c, k * HOURS_PER_POINT);
+    const life = renewed ? bearingLife({ ...c, hours: 0 }, 0) : bearingLife(c, k * HOURS_PER_POINT);
     const exp = knows && signal.watch ? signal.watch : null;
     const temp = channel(signal, "temp", k);
     return {
@@ -243,9 +251,31 @@
   }
 
   // Number with thin spaces between thousands: 16 238.
-  function group(v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
-  function revsText(r) { return r >= 1e9 ? fr(r / 1e9, 2) + (r < 2e9 ? " milliard de tours" : " milliards de tours") : group(r / 1e6) + " millions de tours"; }
-  function hoursText(h) { return h < 48 ? "≈ " + Math.max(1, Math.round(h)) + " h" : h < 1000 ? "≈ " + group(Math.round(h / 10) * 10) + " h" : "≈ " + group(Math.round(h / 100) * 100) + " h"; }
+  function group(v) { return String(Math.round(v)).replace(/\d+/g, groupDigits); }
+
+  // One run of digits, with THIN before each group of 3 digits, from the right: "1234567" gives "1 234 567".
+  // A loop, not a regex with nested quantifiers: linear time.
+  function groupDigits(run) {
+    let out = "";
+    for (let i = 0; i < run.length; i++) {
+      if (i > 0 && (run.length - i) % 3 === 0) out += THIN;
+      out += run.charAt(i);
+    }
+    return out;
+  }
+
+  // Narrow no-break space (U+202F), between groups of 3 digits.
+  const THIN = " ";
+
+  function revsText(r) {
+    if (r >= 1e9) return fr(r / 1e9, 2) + (r < 2e9 ? " milliard de tours" : " milliards de tours");
+    return group(r / 1e6) + " millions de tours";
+  }
+  function hoursText(h) {
+    if (h < 48) return "≈ " + Math.max(1, Math.round(h)) + " h";
+    if (h < 1000) return "≈ " + group(Math.round(h / 10) * 10) + " h";
+    return "≈ " + group(Math.round(h / 100) * 100) + " h";
+  }
 
   // The knowledge base in sentences (AI context and fallback). Every number comes from knowledge().
   function knowledgeText(signal, kb) {

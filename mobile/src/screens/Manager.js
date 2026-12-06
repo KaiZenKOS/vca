@@ -12,7 +12,18 @@ const norm = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase
 
 const plural = (n, one, many) => (Math.round(n) > 1 ? many : one);
 
-const siteList = (ids) => (ids.length ? (ids.length > 1 ? 'Sites ' : 'Site ') + ids.join(' et ') : 'pas encore partagé');
+function siteList(ids) {
+  if (!ids.length) return 'pas encore partagé';
+  return (ids.length > 1 ? 'Sites ' : 'Site ') + ids.join(' et ');
+}
+
+// State label of a site card, from its most urgent open ticket.
+function siteLabel(t, tone) {
+  if (!t) return 'Normal';
+  if (tone === 'alarm') return 'Alarme ' + t.signal.label.split(' ').pop();
+  if (tone === 'ab') return 'Préventif ' + t.signal.label.split(' ').pop();
+  return 'À vérifier';
+}
 
 export default function Manager({ act, say }) {
   const [query, setQuery] = useState('');
@@ -65,7 +76,7 @@ export default function Manager({ act, say }) {
       {data.sites.map((site) => {
         const t = openTicket(site.id);
         const tone = toneOf(t);
-        const label = !t ? 'Normal' : tone === 'alarm' ? 'Alarme ' + t.signal.label.split(' ').pop() : tone === 'ab' ? 'Préventif ' + t.signal.label.split(' ').pop() : 'À vérifier';
+        const label = siteLabel(t, tone);
         const counts = [
           ['Tickets', store.tickets().filter((x) => x.site === site.id && x.status !== 'done').length],
           ['Reçus', antibodies.filter((a) => a.sharedTo.includes(site.id)).length],

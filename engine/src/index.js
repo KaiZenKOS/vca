@@ -61,10 +61,11 @@ function own(object, key) { return Object.prototype.hasOwnProperty.call(object, 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function emptyState() { return { drifts: {}, tickets: {}, shared: {}, agents: {} }; }
 function json(body, status, headers) {
-  return new Response(JSON.stringify(body), { status: status || 200, headers: Object.assign({
+  return new Response(JSON.stringify(body), { status: status || 200, headers: {
     "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
-    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "Referrer-Policy": "strict-origin-when-cross-origin"
-  }, headers || {}) });
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "Referrer-Policy": "strict-origin-when-cross-origin",
+    ...headers
+  } });
 }
 
 function timeout(promise, ms) {
@@ -460,7 +461,7 @@ export class Orchestrator extends DurableObject {
   }
 
   frame(type, extra) {
-    return JSON.stringify(Object.assign({ type: type, now: Date.now(), state: this.state }, extra || {}));
+    return JSON.stringify({ type: type, now: Date.now(), state: this.state, ...extra });
   }
 
   broadcast(extra) {
@@ -566,7 +567,7 @@ export class Orchestrator extends DurableObject {
     const next = store.snapshot();
     const ticketId = data.tickets[asset].id;
     const id = this.env.DIAG.idFromName(this.net + ":" + this.run + ":" + ticketId);
-    next.agents = Object.assign({}, this.state.agents);
+    next.agents = { ...this.state.agents };
     next.agents["watch:" + data.signals[asset].site] = { instance: siteInstance };
     next.agents["diag:" + asset] = { id: id.toString(), instance: short(id), at: Date.now() };
     await this.save(next);
@@ -574,9 +575,9 @@ export class Orchestrator extends DurableObject {
 
     let done = {};
     try { done = await this.env.DIAG.get(id).run({ ticketId: ticketId, asset: asset, scenario: next.scenario || null }); } catch (e) { done = {}; }
-    const agents = Object.assign({}, this.state.agents);
-    agents["diag:" + asset] = Object.assign({}, agents["diag:" + asset], { doneAt: Date.now(), model: done.model || null });
-    await this.save(Object.assign({}, this.state, { agents: agents }));
+    const agents = { ...this.state.agents };
+    agents["diag:" + asset] = { ...agents["diag:" + asset], doneAt: Date.now(), model: done.model || null };
+    await this.save({ ...this.state, agents: agents });
     this.broadcast();
     return true;
   }

@@ -17,8 +17,16 @@ export function T({ size = 14, tone = color.text, medium, style, children, ...re
   );
 }
 
+// Card border: selected first, then the tone.
+function cardBorder(selected, tone) {
+  if (selected) return color.select;
+  if (tone === 'alarm') return color.alarmLine;
+  if (tone === 'ab') return color.abLine;
+  return color.line;
+}
+
 export function Card({ style, onPress, selected, tone, children, label }) {
-  const border = selected ? color.select : tone === 'alarm' ? color.alarmLine : tone === 'ab' ? color.abLine : color.line;
+  const border = cardBorder(selected, tone);
   const look = [s.card, { borderColor: border }, style];
   if (!onPress) return <View style={look}>{children}</View>;
   return (
@@ -49,7 +57,24 @@ export function LinkButton({ label, onPress }) {
   );
 }
 
-const toneColor = (tone) => (tone === 'alarm' ? color.alarm : tone === 'ab' ? color.ab : color.soft);
+function toneColor(tone) {
+  if (tone === 'alarm') return color.alarm;
+  if (tone === 'ab') return color.ab;
+  return color.soft;
+}
+
+// Icon line color: like toneColor, but "ok" is white.
+function iconStroke(tone) {
+  if (tone === 'ok') return color.text;
+  return toneColor(tone);
+}
+
+// Text color of a state label.
+function pillText(tone) {
+  if (tone === 'alarm') return '#fda4af';
+  if (tone === 'ab') return '#cfc9ee';
+  return color.text;
+}
 
 // State icons, the same paths as the web demo (ui.js): "!" alarm, antibody, tick, pulse line.
 const STATE_ICONS = {
@@ -60,7 +85,7 @@ const STATE_ICONS = {
 };
 
 export function StateIcon({ tone }) {
-  const stroke = tone === 'alarm' ? color.alarm : tone === 'ab' ? color.ab : tone === 'ok' ? color.text : color.soft;
+  const stroke = iconStroke(tone);
   return (
     <View style={[s.pillIcon, tone === 'alarm' && s.pillIconAlarm, tone === 'ab' && s.pillIconAb]}>
       <Svg width={14} height={14} viewBox="0 0 24 24">
@@ -75,7 +100,7 @@ export function Pill({ label, tone }) {
   return (
     <View style={s.pill}>
       <StateIcon tone={tone} />
-      <T size={13} medium tone={tone === 'alarm' ? '#fda4af' : tone === 'ab' ? '#cfc9ee' : color.text}>{label}</T>
+      <T size={13} medium tone={pillText(tone)}>{label}</T>
     </View>
   );
 }
@@ -239,6 +264,15 @@ export function Beam({ width, core }) {
   );
 }
 
+// Color index of one dot: the 2 top rows of the peak are light, else the color goes by position.
+function dotColor(j, env, u) {
+  if (j < 2 && env > 0.7) return 4;
+  if (u < 0.36) return 0;
+  if (u < 0.58) return 1;
+  if (u < 0.74) return 2;
+  return 3;
+}
+
 // Decorative field of dots, the same formula as the web demo.
 export function Wave({ width, height = 130 }) {
   const paths = useMemo(() => {
@@ -254,7 +288,7 @@ export function Wave({ width, height = 130 }) {
         const x = u * width + Math.sin(j * 0.5) * 6;
         const y = height * 0.8 - env * height * 0.6 - Math.sin(u * 15 + j * 0.34) * height * 0.07 * env + j * height * 0.025 * env;
         const r = (0.4 + env) * (1 - j / (rows * 2));
-        const k = j < 2 && env > 0.7 ? 4 : u < 0.36 ? 0 : u < 0.58 ? 1 : u < 0.74 ? 2 : 3;
+        const k = dotColor(j, env, u);
         d[k] += `M ${(x - r).toFixed(1)} ${y.toFixed(1)} a ${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(2 * r).toFixed(2)} 0 a ${r.toFixed(2)} ${r.toFixed(2)} 0 1 0 ${(-2 * r).toFixed(2)} 0 Z `;
       }
     }
@@ -267,10 +301,24 @@ export function Wave({ width, height = 130 }) {
   );
 }
 
+// Card tone of a ticket severity.
+function severityTone(severity) {
+  if (severity === 'alarm') return 'alarm';
+  if (severity === 'prev') return 'ab';
+  return '';
+}
+
+// State word of a ticket severity.
+function severityLabel(severity) {
+  if (severity === 'alarm') return 'Alarme';
+  if (severity === 'prev') return 'Ticket préventif';
+  return 'À vérifier';
+}
+
 // One site: sensor, last value, state and curve. An open ticket makes the card a button.
 export function SiteCard({ site, signal, series, ticket, note, selected, onPress }) {
-  const tone = !ticket ? '' : ticket.severity === 'alarm' ? 'alarm' : ticket.severity === 'prev' ? 'ab' : '';
-  const state = !ticket ? note || 'Normal' : (ticket.severity === 'alarm' ? 'Alarme' : ticket.severity === 'prev' ? 'Ticket préventif' : 'À vérifier') + ' · ' + ticket.id;
+  const tone = ticket ? severityTone(ticket.severity) : '';
+  const state = ticket ? severityLabel(ticket.severity) + ' · ' + ticket.id : note || 'Normal';
   const shown = value(signal, series[series.length - 1]);
   const name = data.sites.find((x) => x.id === site).short;
   return (

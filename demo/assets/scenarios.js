@@ -15,7 +15,7 @@
   const PARTS = ["signals", "tickets", "experience", "fallbackExplanations"];
   // The battle story, as written in data.js. apply(null) puts it back.
   const BATTLE = {};
-  PARTS.forEach(function (p) { BATTLE[p] = Object.assign({}, data[p]); });
+  PARTS.forEach(function (p) { BATTLE[p] = { ...data[p] }; });
 
   function plain(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
 
@@ -26,7 +26,7 @@
       return over.map(function (o) { return merge(base.find(function (b) { return plain(b) && b.key === o.key; }), o); });
     }
     if (!plain(over) || !plain(base)) return over;
-    const out = Object.assign({}, base);
+    const out = { ...base };
     Object.keys(over).forEach(function (k) { out[k] = merge(base[k], over[k]); });
     return out;
   }
@@ -78,7 +78,7 @@
     const k = key(sc);
     if (views[k]) return views[k];
     const v = { key: k, context: {} };
-    PARTS.forEach(function (p) { v[p] = Object.assign({}, BATTLE[p]); });
+    PARTS.forEach(function (p) { v[p] = { ...BATTLE[p] }; });
     if (k) {
       const n = valid(sc);
       Object.keys(FAMILIES).forEach(function (f) {
@@ -93,7 +93,7 @@
       // A pump watches the network experience of its antibody, as learned in this scenario.
       Object.keys(v.signals).forEach(function (a) {
         const s = v.signals[a];
-        if (s.watch && v.experience[s.watch.antibody] !== s.watch) v.signals[a] = Object.assign({}, s, { watch: v.experience[s.watch.antibody] });
+        if (s.watch && v.experience[s.watch.antibody] !== s.watch) v.signals[a] = { ...s, watch: v.experience[s.watch.antibody] };
       });
     }
     views[k] = v;

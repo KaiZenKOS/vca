@@ -11,7 +11,7 @@
   "use strict";
   const KEY = "synesis-pass";
   const script = document.currentScript;
-  const protect = !!(script && script.hasAttribute("data-protect"));
+  const protect = !!script && script.dataset.protect !== undefined;
 
   function read() {
     try {
@@ -37,7 +37,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     if (document.body.dataset.auth === "on" || read()) { root.style.visibility = ""; return; }
     const path = window.location.pathname;
-    const folder = path.replace(/[^/]*$/, "");
+    const folder = path.slice(0, path.lastIndexOf("/") + 1); // path without its last part
     const home = /\/(index(\.html)?)?$/.test(path);
     // The home page sends to the public landing page; another page to the login page, then back.
     window.location.replace(folder + (home ? "landing.html" : "login.html?next=" + encodeURIComponent(path + window.location.search + window.location.hash)));

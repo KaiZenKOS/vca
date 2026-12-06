@@ -99,7 +99,13 @@
     const meta = store.agents();
     const live = online();
     function add(at, key, from, to, text, tone, extra) {
-      out.push(Object.assign({ at: at, key: key, from: from, to: to, text: text, tone: tone || "", who: from || to, spawn: false }, extra));
+      out.push({ at: at, key: key, from: from, to: to, text: text, tone: tone || "", who: from || to, spawn: false, ...extra });
+    }
+    // When the cause line shows: after the server agent, never while it still works, or after a fixed pause.
+    function causeAt(m, born, at) {
+      if (m && m.doneAt) return Math.max(m.doneAt, born + T.cause - T.create);
+      if (live && m) return Infinity;
+      return at + T.cause;
     }
     store.history().forEach(function (h) {
       const a = h.asset;
@@ -113,7 +119,7 @@
         const m = meta["diag:" + a];
         const born = m && m.at ? Math.max(m.at, h.at + 200) : h.at + T.create;
         // The agent first correlates the measures (line shown about 1.2 s), then gives the cause.
-        const found = m && m.doneAt ? Math.max(m.doneAt, born + T.cause - T.create) : live && m ? Infinity : h.at + T.cause;
+        const found = causeAt(m, born, h.at);
         // The server instance id stays in the tooltip of the agent: the log stays short.
         add(born, "diag:" + a, "hub", "diag-" + a, "Orchestrateur · crée l’agent Diagnostic " + id, "", { spawn: true });
         const corr = correlationText(a, h.rule);
@@ -153,6 +159,42 @@
     return online() && l.instances && l.instances.sites && l.instances.sites[site] ? " · instance " + l.instances.sites[site] : "";
   }
 
+  // Watch agent: short state, tooltip and color. The alarm comes first, then the preventive ticket.
+  function watchStatus(alarm, prev, open, live) {
+    if (alarm) return { state: "alarme", tip: "alarme " + alarm.id, tone: "alarm" };
+    if (prev) return { state: "préventif", tip: "préventif " + prev.id, tone: "ab" };
+    if (open.length) return { state: "à vérifier", tip: "à vérifier", tone: "" };
+    if (live) return { state: "en direct", tip: "lit les mesures en direct", tone: "" };
+    return { state: "", tip: "surveille", tone: "" };
+  }
+
+  // Diagnostic agent: short state of its ticket.
+  function diagState(found, t) {
+    if (!found) return "analyse…";
+    if (t.status !== "done") return "cause · " + t.confidence + " %";
+    return t.rejected ? "cause rejetée" : "terminé";
+  }
+
+  // Diagnostic agent: tooltip while it works (the last step it showed).
+  function diagTip(found, state, shown, a) {
+    if (found) return state;
+    if (shown.has("kb:" + a)) return "lit la base de connaissance";
+    return shown.has("corr:" + a) ? "corrélations calculées" : "corrèle les mesures";
+  }
+
+  // Technician: short state and tooltip.
+  function humanStatus(doing, waiting) {
+    if (doing) return { state: "intervient", tip: "intervient · " + doing.id };
+    if (waiting) return { state: "ticket reçu", tip: "ticket reçu · " + waiting.id };
+    return { state: "disponible", tip: "disponible" };
+  }
+
+  // Antibody agent: short state.
+  function abState(written, ab) {
+    if (!written) return "écrit la règle";
+    return ab.shared ? "partagé" : "règle validée";
+  }
+
   // The agents on screen, the orchestrator first. "shown" = log lines already visible (key -> time).
   // "state" is the short text under an agent, empty when nothing happens; "tip" is the full text.
   function agents(shown) {
@@ -168,11 +210,12 @@
       const alarm = open.find(function (t) { return t.severity === "alarm"; });
       const prev = open.find(function (t) { return t.severity === "prev"; });
       const live = Object.keys(data.signals).some(function (a) { return data.signals[a].site === s.id && store.isLive(a); });
+      const st = watchStatus(alarm, prev, open, live);
       return {
         key: "watch-" + s.id, icon: "watch", name: "Veille " + s.id, sub: (BASE_RULES + known) + " règles · " + plcs(s.id) + instance(s.id),
-        state: alarm ? "alarme" : prev ? "préventif" : open.length ? "à vérifier" : live ? "en direct" : "",
-        tip: alarm ? "alarme " + alarm.id : prev ? "préventif " + prev.id : open.length ? "à vérifier" : live ? "lit les mesures en direct" : "surveille",
-        tone: alarm ? "alarm" : prev ? "ab" : "", working: live && !alarm && !prev, permanent: true
+        state: st.state,
+        tip: st.tip,
+        tone: st.tone, working: live && !alarm && !prev, permanent: true
       };
     });
     const meta = store.agents();
@@ -182,10 +225,10 @@
       if (!shown.has("diag:" + a)) return;
       const found = shown.has("cause:" + a);
       const m = meta["diag:" + a];
-      const state = !found ? "analyse…" : t.status !== "done" ? "cause · " + t.confidence + " %" : t.rejected ? "cause rejetée" : "terminé";
+      const state = diagState(found, t);
       created.push({
         at: shown.get("diag:" + a), key: "diag-" + a, icon: "diag", name: "Diagnostic", sub: t.id + (m ? " · instance " + m.instance : ""),
-        state: state, tip: found ? state : shown.has("kb:" + a) ? "lit la base de connaissance" : shown.has("corr:" + a) ? "corrélations calculées" : "corrèle les mesures",
+        state: state, tip: diagTip(found, state, shown, a),
         working: !found, dim: t.status === "done"
       });
     });
@@ -193,17 +236,18 @@
     if (routed.length) {
       const doing = routed.find(function (t) { return t.status === "doing"; });
       const waiting = routed.find(function (t) { return t.status === "new"; });
+      const hs = humanStatus(doing, waiting);
       created.push({
         at: Math.min.apply(null, routed.map(function (t) { return shown.get("route:" + t.asset); })), key: "human", icon: "human", name: "Technicien", sub: "humain",
-        state: doing ? "intervient" : waiting ? "ticket reçu" : "disponible",
-        tip: doing ? "intervient · " + doing.id : waiting ? "ticket reçu · " + waiting.id : "disponible",
+        state: hs.state,
+        tip: hs.tip,
         working: !!doing, human: true
       });
     }
     antibodies.filter(function (a) { return a.isNew; }).forEach(function (ab) {
       if (shown.has("ab:" + ab.id)) {
         const written = shown.has("rule:" + ab.id);
-        created.push({ at: shown.get("ab:" + ab.id), key: "ab-" + ab.id, icon: "ab", name: "Anticorps", sub: ab.id, state: !written ? "écrit la règle" : ab.shared ? "partagé" : "règle validée", tone: "ab", working: !written });
+        created.push({ at: shown.get("ab:" + ab.id), key: "ab-" + ab.id, icon: "ab", name: "Anticorps", sub: ab.id, state: abState(written, ab), tone: "ab", working: !written });
       }
       if (shown.has("spread:" + ab.id)) {
         const sent = shown.has("sent:" + ab.id);
@@ -263,7 +307,8 @@
   function small() { return dock.classList.contains("min"); }
   function label() {
     const on = small();
-    const text = on ? "Afficher les agents" + (lastText ? " · " + lastText : "") : "Réduire le panneau des agents";
+    const tail = lastText ? " · " + lastText : "";
+    const text = on ? "Afficher les agents" + tail : "Réduire le panneau des agents";
     if (toggle.getAttribute("aria-label") !== text) toggle.setAttribute("aria-label", text);
     if (toggle.title !== text) toggle.title = text;
   }

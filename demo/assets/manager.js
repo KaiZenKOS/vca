@@ -38,7 +38,7 @@
       nodes.push(row);
     }
     nodes.push(el("p", "small muted", "Seule la règle quitte le site d’origine, les mesures brutes restent sur place"));
-    detail.replaceChildren.apply(detail, nodes);
+    detail.replaceChildren(...nodes);
   }
 
   function renderAntibodies() {
@@ -46,7 +46,7 @@
     const found = all.filter(matches);
     let current = found.find(function (a) { return a.id === selected; });
     if (!current) { current = found[0]; selected = current ? current.id : ""; }
-    list.replaceChildren.apply(list, found.map(function (a) {
+    list.replaceChildren(...found.map(function (a) {
       const b = ui.button("", "ab-item", function () { selected = a.id; renderAntibodies(); });
       b.setAttribute("aria-pressed", String(a.id === selected));
       b.append(ui.who(a.id.slice(-2), a.title, a.id + " · site " + a.origin + (a.isNew ? " · nouveau" : "") + (a.shared ? "" : " · à partager")));
@@ -56,6 +56,13 @@
     renderDetail(current);
   }
 
+  // State of a site: alarm first, then preventive ticket, then other open tickets.
+  function sitePill(alarm, prev, open) {
+    if (alarm) return ui.pill("Alarme " + alarm.signal.label.split(" ").pop(), "alarm");
+    if (prev) return ui.pill("Préventif " + prev.signal.label.split(" ").pop(), "ab");
+    return open.length ? ui.pill("À vérifier", "") : ui.pill("Normal", "ok");
+  }
+
   function renderSites() {
     const tickets = store.tickets();
     const antibodies = store.antibodies();
@@ -63,9 +70,7 @@
       const open = tickets.filter(function (t) { return t.site === s.id && t.status !== "done"; });
       const alarm = open.find(function (t) { return t.severity === "alarm"; });
       const prev = open.find(function (t) { return t.severity === "prev"; });
-      const state = alarm ? ui.pill("Alarme " + alarm.signal.label.split(" ").pop(), "alarm")
-        : prev ? ui.pill("Préventif " + prev.signal.label.split(" ").pop(), "ab")
-        : open.length ? ui.pill("À vérifier", "") : ui.pill("Normal", "ok");
+      const state = sitePill(alarm, prev, open);
       const received = antibodies.filter(function (a) { return a.sharedTo.indexOf(s.id) !== -1; }).length;
       const sent = antibodies.filter(function (a) { return a.origin === s.id && a.shared; }).length;
       const tr = el("tr");
@@ -83,7 +88,7 @@
       return tr;
     });
     const tbody = document.getElementById("sitesBody");
-    tbody.replaceChildren.apply(tbody, rows);
+    tbody.replaceChildren(...rows);
   }
 
   // Built once, then updated: the bars slide and the amounts count.
@@ -102,7 +107,7 @@
         return { row: row, bar: row.querySelector(".track span"), amount: amount };
       });
       const box = document.getElementById("lossBars");
-      box.replaceChildren.apply(box, ui.rise(lossRows.map(function (r) { return r.row; }), 2));
+      box.replaceChildren(...ui.rise(lossRows.map(function (r) { return r.row; }), 2));
     }
     lossTypes.forEach(function (x, i) {
       lossRows[i].bar.style.width = ((l.byType[x[1]] || 0) / max * 100) + "%";
@@ -141,16 +146,17 @@
   // Four decimals at most, so the formula on screen shows the price that the sum uses.
   function parse(c, text) {
     const t = String(text).replace(/[\s  ]/g, "").replace(",", ".");
-    if (!/^(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) return null;
     const v = Math.round(Number(t) * 10000) / 10000;
     return isFinite(v) && v >= 0 && v <= c.max ? v : null;
   }
 
   // Still typing ("", "0,"): not an error yet.
-  function partial(text) { return /^\s*\d*[.,]?\s*$/.test(text); }
+  // trim() removes the same characters as \s.
+  function partial(text) { return /^\d*[.,]?$/.test(String(text).trim()); }
 
   function readCosts() {
-    const out = Object.assign({}, DEMO);
+    const out = { ...DEMO };
     try {
       const saved = JSON.parse(window.localStorage.getItem(COSTS_KEY));
       data.costs.forEach(function (c) {
@@ -215,7 +221,8 @@
   }
 
   function byText(e) {
-    return e.antibody ? "Anticorps " + e.antibody + (e.from ? " · venu du site " + e.from : "") : "Règle du site · " + (RULES[e.rule] || e.rule);
+    if (!e.antibody) return "Règle du site · " + (RULES[e.rule] || e.rule);
+    return "Anticorps " + e.antibody + (e.from ? " · venu du site " + e.from : "");
   }
 
   function whenText(e) {
@@ -233,10 +240,11 @@
     }).map(function (t) {
       const learned = t.severity === "prev" && t.signal.learn ? t.signal.learn : null;
       const ab = learned && known.find(function (a) { return a.id === learned; });
-      return Object.assign({}, data.tickets[t.asset].avoided, {
+      return {
+        ...data.tickets[t.asset].avoided,
         id: t.id, pending: true, preventive: t.severity === "prev", site: t.site, machine: t.signal.label,
         antibody: learned, rule: learned ? null : t.rule, from: ab ? ab.origin : null
-      });
+      };
     });
   }
 
@@ -256,10 +264,15 @@
     return r;
   }
 
+  function titleText(e) {
+    if (!e.pending) return e.title;
+    return (e.preventive ? "Ticket préventif " : "Ticket ouvert ") + e.id;
+  }
+
   function fillRow(r, e) {
     r.tr.classList.toggle("pending", !!e.pending);
     r.when.textContent = whenText(e);
-    r.title.textContent = e.pending ? (e.preventive ? "Ticket préventif " : "Ticket ouvert ") + e.id : e.title;
+    r.title.textContent = titleText(e);
     r.where.textContent = "Site " + e.site + " · " + e.machine;
     const by = byText(e);
     if (r.byText !== by) { r.by.replaceChildren(ui.pill(by, e.antibody ? "ab" : "")); r.byText = by; }
@@ -286,7 +299,7 @@
     });
     rows.forEach(function (r, id) { if (!seen.has(id)) rows.delete(id); });
     const kids = ledgerBody.children;
-    if (trs.length !== kids.length || trs.some(function (tr, i) { return kids[i] !== tr; })) ledgerBody.replaceChildren.apply(ledgerBody, trs);
+    if (trs.length !== kids.length || trs.some(function (tr, i) { return kids[i] !== tr; })) ledgerBody.replaceChildren(...trs);
     painted = true;
 
     // Totals of the counted events only, without money.
@@ -300,6 +313,11 @@
     document.getElementById("ledgerCount").textContent = counted.length + plural(counted.length, " événement", " événements") +
       " sur 30 jours" + (open ? " · " + open + " à confirmer" : "");
     renderMoney();
+  }
+
+  function basisText() {
+    if (!euros) return "Quantités physiques, sans hypothèse de prix.";
+    return isDemo() ? "Calcul avec les coûts par défaut." : "Calcul avec vos coûts.";
   }
 
   // Money view: the formula and the amount of each line, the total. Whole euros per line (store.worth),
@@ -321,9 +339,7 @@
     });
     ui.count(kAvoided, total, ui.euro, 1800);
     ui.count(kTotal, total, ui.euro, 1800);
-    basis.textContent = !euros ? "Quantités physiques, sans hypothèse de prix."
-      : isDemo() ? "Calcul avec les coûts par défaut."
-      : "Calcul avec vos coûts.";
+    basis.textContent = basisText();
     return total;
   }
 
@@ -411,7 +427,7 @@
   buildForm();
   form.addEventListener("submit", function (e) { e.preventDefault(); });
   restore.addEventListener("click", function () {
-    costs = Object.assign({}, DEMO);
+    costs = { ...DEMO };
     saveCosts();
     fillInputs();
     renderMoney();
@@ -435,7 +451,7 @@
     query.value = "";
     selected = "";
     // A clean demo also starts with the demo costs and the view without euros.
-    costs = Object.assign({}, DEMO);
+    costs = { ...DEMO };
     saveCosts();
     fillInputs();
     setEuros(false, false);
@@ -463,7 +479,7 @@
   setInterval(function () { if (store.update()) render(); else renderLosses(); }, 500);
   // Entrance on the first draw only. After that, changes slide in place.
   const page = document.querySelector(".wrap");
-  ui.rise([].slice.call(document.querySelectorAll(".summary > *, .ledger-card, .columns > *")));
+  ui.rise(Array.prototype.slice.call(document.querySelectorAll(".summary > *, .ledger-card, .columns > *")));
   ui.enter(page, true);
   setEuros(euros, false);
   render();

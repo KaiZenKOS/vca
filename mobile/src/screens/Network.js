@@ -77,11 +77,19 @@ export function Explanation({ id }) {
   );
 }
 
+// Title of the antibody step: before the share, site B watching, protected, then failure avoided.
+function antibodyTitle(shared, t, done) {
+  if (!shared) return 'La solution du site A est prête à partir';
+  if (!t) return 'Le site B surveille P-220 avec la règle du site A';
+  if (done) return 'Le site B a évité la panne';
+  return 'Le site B est protégé avant la panne';
+}
+
 function Antibody({ act, go, shared }) {
   const ab = store.antibodies().find((a) => a.id === 'AB-017');
   const t = store.ticket('P-220');
   const done = t && t.status === 'done';
-  const title = !shared ? 'La solution du site A est prête à partir' : !t ? 'Le site B surveille P-220 avec la règle du site A' : done ? 'Le site B a évité la panne' : 'Le site B est protégé avant la panne';
+  const title = antibodyTitle(shared, t, done);
   const rule = [['Si', ab.signal], ['Alors', data.tickets['P-104'].cause], ['Action validée', ab.action], ['Résultat mesuré', ab.result]];
   return (
     <>

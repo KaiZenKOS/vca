@@ -41,8 +41,9 @@
 
   // A local path only, same rule as the server (safeNext in engine/src/auth.js).
   function safeNext(next) {
-    if (typeof next !== "string" || next.length > 512 || next.charAt(0) !== "/") return "/";
-    if (/^\/[/\\]/.test(next) || /[\\\s\x00-\x1f\x7f]/.test(next) || /^\/auth(\/|$)/.test(next)) return "/";
+    if (typeof next !== "string" || next.length > 512 || !next.startsWith("/")) return "/";
+    // Backslash, white space, control characters. \s already has \x09-\x0d, so the ranges skip them.
+    if (/^\/[/\\]/.test(next) || /[\\\s\x00-\x08\x0e-\x1f\x7f]/.test(next) || /^\/auth(\/|$)/.test(next)) return "/";
     try {
       if (new URL(next, window.location.origin).origin !== window.location.origin) return "/";
     } catch (e) { return "/"; }
@@ -159,7 +160,7 @@
       .then(function (cfg) {
         const key = cfg && typeof cfg.clerkPublishableKey === "string" ? cfg.clerkPublishableKey : local;
         if (typeof key === "string" && key) startClerk(key);
-      });
+      }, function () { /* no key: the Clerk box stays hidden */ });
   }
 
   // ----- Clerk (e-mail code) -----
@@ -170,7 +171,7 @@
     let text = "";
     try { text = window.atob(m[2].replace(/-/g, "+").replace(/_/g, "/")); } catch (e) { return null; }
     const host = text.slice(0, -1);
-    return text.slice(-1) === "$" && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(host) ? host : null;
+    return text.endsWith("$") && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(host) ? host : null;
   }
 
   function loadScript(src, attrs) {
@@ -350,6 +351,14 @@
   let running = false;
   let shownAt = 0;
 
+  // Color of a dot (index in COLORS): bright top rows in the middle, else by place from left to right.
+  function colorIndex(u, j, env) {
+    if (j < 2 && env > 0.7) return 4;
+    if (u < 0.36) return 0;
+    if (u < 0.58) return 1;
+    return u < 0.74 ? 2 : 3;
+  }
+
   function build() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     w = window.innerWidth;
@@ -363,7 +372,7 @@
         const u = i / (cols - 1);
         const env = Math.exp(-Math.pow((u - 0.5) / 0.26, 2));
         if (env < 0.06) continue;
-        dots.push({ u: u, j: j, env: env, r: (0.5 + env * 1.2) * (1 - j / (ROWS * 2)), k: j < 2 && env > 0.7 ? 4 : u < 0.36 ? 0 : u < 0.58 ? 1 : u < 0.74 ? 2 : 3 });
+        dots.push({ u: u, j: j, env: env, r: (0.5 + env * 1.2) * (1 - j / (ROWS * 2)), k: colorIndex(u, j, env) });
       }
     }
   }

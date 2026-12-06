@@ -16,6 +16,13 @@ function statePill(t) {
   return <Pill label="Alarme" tone="alarm" />;
 }
 
+// Short line under a ticket of the queue.
+function queueNote(x) {
+  if (x.status === 'done') return 'Clôturé';
+  if (x.lossPerHour) return 'Perte estimée ' + euro(x.lossPerHour) + ' / h';
+  return 'Détecté avant la casse';
+}
+
 // Closure form. The key of this component is the ticket id, so each ticket has its own draft.
 function Closure({ ticket, act, say }) {
   const rules = data.tickets[ticket.asset].measure;
@@ -87,7 +94,7 @@ export default function Maintenance({ act, go, say, explain, explained, selected
               <T size={22} medium>{value(x.signal, last(x.asset))}</T>
               <Spark signal={x.signal} series={store.series(x.asset)} style={s.mini} />
             </View>
-            <T size={12} tone={color.muted}>{x.status === 'done' ? 'Clôturé' : x.lossPerHour ? 'Perte estimée ' + euro(x.lossPerHour) + ' / h' : 'Détecté avant la casse'}</T>
+            <T size={12} tone={color.muted}>{queueNote(x)}</T>
           </Card>
         ))}
       </ScrollView>

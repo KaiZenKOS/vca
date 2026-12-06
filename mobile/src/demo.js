@@ -20,7 +20,13 @@ export function openTicket(site) {
   return open.find((t) => t.severity === 'alarm') || open.find((t) => t.severity === 'prev') || open[0] || null;
 }
 
-export const toneOf = (t) => (!t || t.status === 'done' ? '' : t.severity === 'alarm' ? 'alarm' : t.severity === 'prev' ? 'ab' : '');
+// Card tone of a ticket: '' when there is no open ticket.
+export function toneOf(t) {
+  if (!t || t.status === 'done') return '';
+  if (t.severity === 'alarm') return 'alarm';
+  if (t.severity === 'prev') return 'ab';
+  return '';
+}
 
 export const siteInfo = (id) => data.sites.find((s) => s.id === id);
 

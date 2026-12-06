@@ -46,7 +46,14 @@ function fromB64(text) {
   return out;
 }
 
-function toB64url(bytes) { return toB64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+// Remove the "=" padding at the end. A loop, not the regex /=+$/ (slow on a long run of "=").
+function trimPad(text) {
+  let end = text.length;
+  while (end > 0 && text.charAt(end - 1) === "=") end--;
+  return text.slice(0, end);
+}
+
+function toB64url(bytes) { return trimPad(toB64(bytes).replace(/\+/g, "-").replace(/\//g, "_")); }
 
 // Throws on a bad length: the caller treats it as an invalid token.
 function fromB64url(text) {
@@ -99,7 +106,7 @@ export function clerkKey(pk) {
   const m = /^pk_(test|live)_([A-Za-z0-9+/_-]+={0,2})$/.exec(pk.trim());
   if (!m) return null;
   let text;
-  try { text = new TextDecoder().decode(fromB64url(m[2].replace(/=+$/, ""))); } catch (e) { return null; }
+  try { text = new TextDecoder().decode(fromB64url(trimPad(m[2]))); } catch (e) { return null; }
   if (!text.endsWith("$")) return null;
   const host = text.slice(0, -1).toLowerCase();
   if (host.length > 200 || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) return null;
@@ -297,8 +304,9 @@ export function sameOrigin(request, url) {
 // Refused: "//host", "/\host", a scheme, spaces and control characters (a browser removes tabs and new lines,
 // so "/\t/host" would become "//host"), and the /auth/ endpoints.
 export function safeNext(next) {
-  if (typeof next !== "string" || next.length > 512 || next.charAt(0) !== "/") return "/";
-  if (/^\/[/\\]/.test(next) || /[\\\s\x00-\x1f\x7f]/.test(next) || /^\/auth(\/|$)/.test(next)) return "/";
+  if (typeof next !== "string" || next.length > 512 || !next.startsWith("/")) return "/";
+  // \s already holds \x09-\x0d: the class lists the other control characters only (same set as before).
+  if (/^\/[/\\]/.test(next) || /[\\\s\x00-\x08\x0e-\x1f\x7f]/.test(next) || /^\/auth(\/|$)/.test(next)) return "/";
   try {
     if (new URL(next, "https://synesis.invalid").host !== "synesis.invalid") return "/";
   } catch (e) { return "/"; }
