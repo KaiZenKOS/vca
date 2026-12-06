@@ -104,8 +104,52 @@ La confiance est notre estimation de la fiabilité de l'information (0 à 100 %)
 
 - Les montants sont **synthétiques** mais physiquement possibles. Calculs ci-dessus.
 - Temps accéléré : 20 mesures = 48 h, soit 1 s ≈ 4,8 h. Une perte s'ajoute pendant au plus 48 h (la fenêtre affichée).
-- Pompes : pas de perte qui court (la pompe tourne encore). Le gain vient de la casse évitée sur P-220 (4 200 €, synthétique).
+- Pompes : pas de perte qui court (la pompe tourne encore). Le gain vient de la casse évitée sur P-220 (voir le registre ci-dessous).
 - Base des 30 derniers jours (synthétique) : air 21 300 € (≈ 200 kW de fuites sur 3 sites), vibration 14 900 € (une casse de pompe), capteurs 6 400 €, rebuts 1 900 € (1,5 % × 108 000 pièces/j × 30 j × 0,04 €).
+
+### 6.1 Pertes évitées : le registre (vue Manager, « Santé du réseau »)
+
+Avant, la page montrait un seul nombre : 17 800 € « de pertes évitées en 30 jours », sans base écrite. Ce nombre est maintenant **découpé en événements**, d'abord en **grandeurs physiques** (pannes, heures d'arrêt, pièces, kWh, kg de soude). Les euros viennent seulement d'un calcul optionnel (interrupteur « Calculer en euros »), avec des **hypothèses de coût** que chacun peut changer.
+
+Tout est **synthétique** : événements, quantités et coûts. La page le dit (« Événements de démonstration, synthétiques. », « Valeurs de démonstration : mettez vos coûts. »). Aucun gain réel n'est présenté. Code : `data.avoidedBefore`, `data.costs`, `tickets["P-220"].avoided` dans `demo/assets/data.js` ; `store.avoided()` et `store.worth()` dans `demo/assets/store.js`.
+
+**Hypothèses de coût (valeurs de démonstration, à remplacer par les coûts du site) :**
+
+| Clé | Hypothèse | Valeur | Pourquoi c'est possible | Statut |
+|---|---|---|---|---|
+| `stop` | Heure d'arrêt de ligne | 500 €/h | Valeur basse et prudente pour une petite ligne (marge perdue + équipe à l'arrêt). Une grande usine perd beaucoup plus par heure. | hypothèse, synthétique |
+| `repair` | Surcoût d'une réparation en urgence par rapport à une réparation prévue | 1 200 € par panne | Heures de nuit ou de week-end, pièce en express, intervenant extérieur. Ordre de grandeur pour une pompe de procédé. | hypothèse, synthétique |
+| `kwh` | Prix du kWh | 0,15 €/kWh | Même valeur que § 3. **À vérifier** (confiance 50 %). | hypothèse |
+| `soda` | Soude à 50 % | 0,40 €/kg | Même valeur que § 4. **À vérifier** (confiance 45 %). | hypothèse |
+| `parts` | Pièce rebutée | 0,04 €/pièce | Même valeur que § 5 (matière + temps machine). | hypothèse |
+
+**Formule d'une ligne :** somme de (quantité × coût), arrondie à l'euro par ligne, pour que les lignes affichées fassent le total. Exemple : 6 h × 500 €/h + 1 200 € = 4 200 €. Une ligne garde ses quantités physiques quand l'utilisateur change un coût ; seuls les euros changent.
+
+**Les 30 jours avant la démo (synthétiques) :**
+
+| Id | Quand | Site · machine | Évité (physique) | Grâce à | Base physique | € (coûts démo) |
+|---|---|---|---|---|---|---|
+| EV-07 | J−4 | B · pompe P-231 | 1 casse, 6 h d'arrêt | règle du site : alarme 4,5 mm/s | alarme en zone C, roulement changé à l'arrêt prévu (§ 2) ; sans alerte : casse en service, 6 h pour isoler, changer et relancer | 6 × 500 + 1 200 = 4 200 |
+| EV-06 | J−7 | C · presse IM-01 | 4 050 pièces | règle du site : rebuts > 3 % | 4,5 % de rebut en plus (1,5 → 6 %, § 5) × 4 500 pièces/h × 20 h gagnées | 4 050 × 0,04 = 162 |
+| EV-05 | J−11 | B · réseau d'air | 4 800 kWh | anticorps AB-016 (site C) | 10 kW de fuites × 24 h × 20 jours avant la ronde ultrason prévue | 4 800 × 0,15 = 720 |
+| EV-04 | J−15 | C · pompe P-305 | 1 casse, 8 h d'arrêt | règle du site : alarme 4,5 mm/s | comme EV-07, arrêt plus long | 8 × 500 + 1 200 = 5 200 |
+| EV-03 | J−19 | A · sonde pH-02 du laveur | 1 710 kg de soude 50 % | anticorps AB-015 (site B) | 15 L/h × 1,52 kg/L = 22,8 kg/h (§ 4) × 75 h (environ 3 jours jusqu'au contrôle labo suivant) | 1 710 × 0,40 = 684 |
+| EV-02 | J−24 | A · pompe P-108 | 1 casse, 9 h d'arrêt | règle du site : alarme 4,5 mm/s | comme EV-07 | 9 × 500 + 1 200 = 5 700 |
+| EV-01 | J−27 | A · réseau d'air | 7 560 kWh | anticorps AB-016 (site C) | 15 kW de fuites × 24 h × 21 jours | 7 560 × 0,15 = 1 134 |
+| **Total** | | | **3 casses, 23 h d'arrêt, 4 050 pièces, 12 360 kWh, 1 710 kg** | | | **17 800** |
+
+**Pendant la démo :** P-220 (site B), protégée par l'anticorps AB-017 (site A), compte **seulement** quand son ticket est clôturé avec une cause confirmée : 1 casse, 6 h d'arrêt → 4 200 € avec les coûts démo. Total : 4 casses, 29 h, **22 000 €**. Tant que le ticket est ouvert, la ligne est « à confirmer » et ne compte pas. Une cause rejetée ne compte rien. P-104 (site A) ne compte pas : dans l'histoire, c'est la panne qui apprend au réseau.
+
+**Cohérence avec les pertes subies :**
+
+- Air : 10 et 15 kW de fuites trouvées tôt, à côté d'environ 200 kW de fuites de fond sur 3 sites (21 300 €). La règle « débit +15 % » trouve une nouvelle grosse fuite (≈ 11 kW sur un compresseur de 74 kW, § 3), pas le fond de fuites d'un réseau mal entretenu (20–30 %, § 3).
+- Pompes : une casse subie coûte 14 900 € dans la base ; une casse évitée vaut 4 200 à 5 700 € dans le registre. Choix **prudent** : le registre compte seulement l'arrêt de ligne et le surcoût de l'urgence, pas les dégâts en chaîne (arbre, garniture, roue) ni le produit perdu.
+- Nombre de pompes : 3 casses évitées + 1 subie en 30 jours sur 3 sites. Avec une L10 d'environ 26 600 h (≈ 3 ans, § 8), un parc d'environ 100 pompes par site (**hypothèse**) change plusieurs roulements par mois.
+
+**Limites à dire :**
+
+- Une heure d'arrêt « évitée » suppose une pompe **sans secours installé** : sa casse arrête la ligne. Sur un site pétrochimique, beaucoup de pompes ont une pompe de secours ; alors la casse évitée vaut surtout le surcoût de l'urgence.
+- Les coûts dépendent de chaque site : c'est pourquoi la page demande « mettez vos coûts ».
 
 ## 7. Corrélations de l'agent Diagnostic
 
@@ -166,6 +210,43 @@ Chaîne : pompe → palier côté accouplement → roulement 6309 → fiche (C) 
 - La durée réelle dépend aussi de la lubrification, de la propreté, de l'alignement et de la température (durée modifiée Lnm). La charge P réelle se calcule pour chaque pompe.
 - Une droite est simple. L'usure d'un roulement accélère souvent en fin de vie (Reliabilityweb, stades d'usure) : le temps réel avant l'alarme peut être plus court que la prévision (confiance 70 %).
 - Le compteur d'heures vient de l'automate (synthétique ici). Il doit repartir à 0 à chaque changement de roulement.
+
+## 9. Scénarios aléatoires : variantes vérifiées
+
+Bouton « Scénario aléatoire » (page Réseau) et `store.randomScenario(seed)`. Le **scénario de la battle reste le défaut** : `data.js` ne change pas, « Réinitialiser » et « Recommencer » le remettent.
+
+**Principe (option a, choisie dimanche 08:30).** Les variantes sont écrites **une fois**, à partir des plages physiques ci-dessous, puis **figées** dans `demo/assets/scenarios.js`. Rien n'est généré pendant la démo. Un scénario = une variante par famille (pompes, air, pH, silo) : `{ seed, pump, air, ph, silo }`. La graine choisit les numéros (générateur mulberry32) ; le scénario est dans l'état partagé, donc tous les écrans et le moteur serveur utilisent la même variante. Les règles et leurs seuils ne changent pas (`engine.js`) : seules les machines, les mesures et les textes changent. Toutes les valeurs sont **synthétiques**.
+
+**Vérification.** `node engine/test/scenarios.test.mjs` (sans dépendance, 10 707 contrôles) : la règle se déclenche à la mesure prévue, avec la bonne règle ; la valeur est dans la bonne zone ; r, base de connaissance (L10, %), retour réseau, prévision ; **chaque nombre** de chaque texte (preuve, anticorps, explication de secours, contexte de l'IA) est une valeur calculée ; aucun nom de la battle ne reste dans une variante ; la battle est identique octet pour octet ; même graine → même scénario ; une histoire complète dans `store.js` ; le calcul du serveur (`scenarios.view` + `engine.firstAlert`) donne les mêmes mesures ; les copies `mobile/src/core/` sont identiques. `--facts` affiche les valeurs ci-dessous.
+
+### 9.1 Pompes (sites A → B, anticorps AB-017)
+
+Pour toutes les variantes : même modèle de pompe sur les sites A et B, même roulement que la battle (SKF 6309, C = 55,3 kN, § 8), zones ISO 10816-7 cat. I et alarme 4,5 mm/s inchangées (§ 2). Fin de vie réseau = compteur de la pompe du site A à son alarme ; seuil de veille = 85 % (choix de conception, § 8). Règle AB-017 inchangée (+1,0 mm/s, +1 °C).
+
+| Variante | Machines | Vitesse, charge, L10 (ISO 281) | Site A à l'alarme | Retour réseau | Site B, ticket préventif |
+|---|---|---|---|---|---|
+| Battle | P-104 → P-220 | 2 950 tr/min, 3,3 kN : 4,71 G tours ≈ 26 600 h | mesure 16 (7,5 s) · 4,9 mm/s · 61 % · palier 71 °C · r 0,94 | fin 2,87 · veille 2,44 G | mesure 17 · 3,0 mm/s (+1,0) · 2,72 G (58 %) · +3,5 °C · r 0,95 |
+| 1 | P-112 → P-236 | 2 950 tr/min, 3,0 kN : 6,26 G tours ≈ 35 400 h | mesure 13 (6,5 s) · 4,8 mm/s · 56 % · 64 °C · r 0,98 | 3,51 · 2,98 G | mesure 15 · 3,0 mm/s (+1,1) · 3,25 G (52 %) · +3,5 °C · r 0,95 |
+| 2 | P-131 → P-208 | 4 pôles, 1 480 tr/min, 4,0 kN : 2,64 G tours ≈ 29 800 h | mesure 16 (8 s) · 4,7 mm/s · 61 % · 74 °C · r 0,98 | 1,60 · 1,36 G | mesure 13 · 3,3 mm/s (+1,1) · 1,50 G (57 %) · +3,9 °C · r 0,96 |
+| 3 | P-108 → P-251 | 2 950 tr/min, 3,2 kN : 5,16 G tours ≈ 29 200 h | mesure 19 (9,5 s) · 4,7 mm/s · 50 % · 72 °C · r 0,99 | 2,59 · 2,20 G | mesure 16 · 2,7 mm/s (+1,0) · 2,47 G (48 %) · +4,1 °C · r 0,96 |
+
+Plages utilisées (sources § 2 et § 8) : base en zone A (≤ 2,5 mm/s) ; alarme en zone C (4,5 < v ≤ 6,6) ; site B en zone B et jamais à l'alarme sans l'anticorps ; palier ≤ 82 °C à l'alarme (SKF) et chaleur tardive ; L10 entre 25 000 et 40 000 h (proche de l'exigence API 610, ≥ 25 000 h) ; part de L10 utilisée < 80 % (« fin de vie précoce »). Variante 2 (pompe 4 pôles, 1 480 tr/min) : nous appliquons les mêmes zones ISO 10816-7 qu'aux pompes 2 pôles — **confiance 70 %, à vérifier** dans la norme.
+
+### 9.2 Air comprimé, pH, silo (site C)
+
+| Variante | Choix (synthétiques) | Alerte (calculée) | Perte (même base qu'aux § 3–5) |
+|---|---|---|---|
+| Air 1 · C-21 | compresseur à vis 75 kW à vitesse variable, base 8,4 m³/min, 6,9 kW par m³/min (fiche CAGI ≈ 6,8, § 3) | mesure 14 (7 s) : +15 % de débit (8,3 → 9,9 m³/min), puissance 57 → 68 kW, puissance spécifique stable, production ±1 % ; seuil affiché 9,7 m³/min (référence + 15 %) | +13 kW × 0,15 €/kWh ≈ 2 €/h |
+| pH 1 · pH-12 | laveur à la soude, consigne pH 11,0 ; impédance normale ≈ 240 MΩ (plage 20–500, § 4) | mesure 14 (7 s) : impédance 18 MΩ, pH 8,7 qui glisse vers 7, r 0,92 | 9 €/h (même hypothèse de soude, § 4) |
+| Silo 1 · IM-05 | couvercles PP, 4 800 pièces/h ; hall à 17 °C, humidité 40 → 55 % : point de rosée 3,3 → 7,9 °C (Magnus) ; granulés 6,8 → 2,4 °C ; base 1,2 % de rebuts | AB-021 : mesure 6 (rebuts encore 1,3 %) ; règle de base : mesure 14, rebuts 3,4 %, granulés 2,8 °C sous la rosée (7,1 °C) depuis ≈ 14 h, r −0,78 / −0,76 | 4,2 % × 4 800 × 0,04 € ≈ 8 €/h |
+
+Les causes, les actions, les règles des anticorps et les montants de base (30 jours) ne changent pas. Seuls changent les noms, les tags, les adresses, les courbes et les nombres cités.
+
+### 9.3 Limites
+
+- Peu de variantes (3 pompes, 1 par autre famille : 3 combinaisons) : **choix volontaire**, mieux vaut peu de variantes justes. Pour en ajouter une : l'écrire dans `scenarios.js`, puis lancer le test ; il refuse un nombre qui ne vient pas du calcul.
+- Le texte du contexte IA et de l'explication de secours est écrit pour chaque variante (pas généré) ; le test vérifie ses nombres, pas son style.
+- Le roulement reste le 6309 : la valeur C d'autres roulements (6310, 6311) n'a pas pu être vérifiée sur le site SKF (page en JavaScript). Ne pas en ajouter sans source.
 
 ## Liens
 

@@ -1,7 +1,7 @@
 # CLAUDE.md — SYNESIS (VCA 2026)
 
 Read this file first. It gives the full context of the project to any Claude instance or team member.
-Last update: Sunday 6 December 2026, 07:30.
+Last update: Sunday 6 December 2026, 10:15.
 
 ## 1. Rules for every agent
 
@@ -62,6 +62,8 @@ demo/
 ├── manager.html        Manager view: losses (€), sites, antibodies received/sent, search ("Trouver"), share, reset
 ├── maintenance.html    Maintenance view: ticket queue + detail, "Expliquer la cause", take / close with a measure / reject
 ├── pitch.html          8 slides (arrow keys, script in assets/pitch.js). Slides 6 and 7 have "À COMPLÉTER" blocks
+├── landing.html        public landing page ("/" without a session): animated story, « Tester la démo », « Se connecter »
+├── login.html          sign-in: e-mail code (Clerk), « Tester sans compte » (guest), team account
 ├── 404.html, favicon.svg
 ├── vercel.json         security headers (strict CSP: no inline script allowed), clean URLs
 ├── assets/
@@ -70,7 +72,12 @@ demo/
 │   ├── engine.js       the detection rules (pure functions): vibration alarm, antibody trend, air leak, pH glass, reject rate, dew-point margin; correlations (Pearson r) and their reading
 │   ├── store.js        shared demo state (localStorage, safe fallback), tickets, antibodies, losses
 │   ├── ui.js           shared helpers: sensor chart, state pills (round icon + text), data path, Sources, correlation and knowledge base cards, AI explanation call
-│   ├── link.js         link to the server engine (WebSocket), engine badge, QR code popover
+│   ├── link.js         link to the server engine (WebSocket, outbox with acks), engine badge, QR join popover, account menu
+│   ├── scenarios.js    verified random variants (pump ×3, air, pH, silo), seeded; same code in the engine
+│   ├── tour.js/css     guided tour (own code)
+│   ├── notify.js/css   bell, live toasts, history panel, browser alerts
+│   ├── login.js/css    login page (loads Clerk JS from the instance host)
+│   ├── landing.js/css  landing page animations (canvas, no library)
 │   ├── qr.js           QR code encoder (own code, byte mode, level M, versions 1–10)
 │   ├── agents.js/css   agent dock (orchestrator, watch agents, agents created on demand)
 │   ├── reseau.css/js   home page
@@ -78,7 +85,10 @@ demo/
 │   └── maintenance.css/js  maintenance view
 └── api/explain.js      Vercel function (backup host only): POST {ticketId} → {text, model}
 engine/                 Cloudflare Worker: serves demo/ and runs the engine (see engine/README.md)
-├── src/index.js        Orchestrator, SiteAgent, DiagnosticAgent (Durable Objects), /api/explain with Workers AI
+├── src/index.js        Orchestrator, SiteAgent, DiagnosticAgent (Durable Objects), /api/explain with Workers AI, session gate
+├── src/auth.js         sessions (HMAC cookie), team accounts (PBKDF2), guest, Clerk token check (JWKS), rate limits
+├── scripts/account.mjs make an ACCOUNTS entry or a SESSION_SECRET
+├── test/scenarios.test.mjs  checks every number of every variant (node engine/test/scenarios.test.mjs)
 ├── wrangler.jsonc      production config (Workers AI binding, needs a Cloudflare login)
 └── wrangler.local.jsonc  local test without account (npm run dev:local)
 anonymisation/          Offline Presidio prototype (Python, NOT in the demo): anonymise.py, config.json, tests, invented examples (see anonymisation/README.md)
@@ -96,7 +106,7 @@ anonymisation/          Offline Presidio prototype (Python, NOT in the demo): an
 - C-12: air flow +15 % at equal production, specific power stable (6,6 kW per m³/min) → leak, not compressor wear.
 - PH-07: scrubber at pH 10,5; glass impedance < 20 MΩ and reading sliding towards pH 7 → cracked glass; the controller then overdoses caustic.
 - IM-03 ("Gel du silo", site C): cold pellets under the hall dew point → camera rejects 1,5 → 6 % (PackML `ProdDefectiveCount` over OPC UA, SAP CO11N / Q3 in the ERP). Kind `quality`, rules `rebuts` (base) and `rosee` (AB-021).
-- **Simple summaries on the Réseau page, the detail in the other pages** (team decision, Sunday 07:30, "important"). Site cards show site, machine, value, state and curve only. The alert view shows the alarm, the cause line, the buttons and the machine card (reading, chart, confidence). Do not put the PLC, temperature, bearing, data path, correlation or knowledge base back on the Réseau page.
+- **Simple summaries on the Réseau page, the detail in the other pages** (team decision, Sunday 07:30, "important"). Site cards show site, machine, value, state and curve only. The alert view shows the alarm, the cause line, the buttons and the machine card (reading, chart, confidence). Do not put the PLC, temperature, bearing, data path, correlation or knowledge base back on the Réseau page. One exception (team decision, Sunday 08:50): the « Appris » row of the antibody rule card stays (network learning, bearing 6309 end of life). The arc and the privacy line were fixed for its height (`reseau.css` `.exchange` padding-top 80 px, `.arc` height `calc(100% - 218px)`; checked at 1440×900 only).
 - PLCs and temperatures are on screen in the ticket (Maintenance): the data path "Capteurs → Automate → Agent" (`ui.chain`) and the Sources card. The dock says which tags a site agent reads on which PLC.
 - Correlations: the diagnostic agent computes Pearson r between the signal and each related measure on the 20-measure window (`engine.correlate`, `store.correlations`). `engine.deduce` writes what it means from these numbers (rule text, not AI). Card "Corrélations · Agent Diagnostic" in the ticket (Maintenance); on the Réseau page only the dock log gives r. The server adds the r values to the AI prompt (`correlationContext` in `engine/src/index.js` and `demo/api/explain.js`), so the AI explanation cites them. Values at the alert: P-104 0,94; P-220 0,95; C-12 power 1,00 / production 0,22; PH-07 impedance 0,88; IM-03 margin −0,82 / pellets −0,74. See `docs/recherche/materiel-simule.md` §7.
 - Knowledge base (no AI, written before any detection), pumps only. `data.parts["6309"]` (SKF 6309-2Z/C3, C = 55,3 kN); each pump has `component` (coupling-side bearing, 2 950 tr/min, load 3,3 kN, PLC run counter in hours) and `watch` = `data.experience["AB-017"]` (network experience: end of life 2,874 billion revolutions, watch from 2,44 billion = 85 %, a design choice; temperature rise +1 °C; `plants: 1`). `engine.js`: `bearingLife` (ISO 281: L10 = (C/P)³ million revolutions = 4,71 billion ≈ 26 600 h), `bearingWatch` (rule AB-017 = vibration +1,0 mm/s over its base AND bearing past 2,44 billion revolutions AND bearing +1 °C over its base), `forecast` (least-squares slope of the last 8 measures, extrapolated to 4,5 / 6,6 / 8,3 mm/s), `knowledge`, `knowledgeText` (sentences for the AI prompt and the fallback; the server adds them to the prompt). Card « Base de connaissance · sans IA » (`ui.knowledge`) in the Maintenance aside (ticket): path pump → bearing, life bar with the network marks, Fiche / Compteur / Réseau / Prévision rows, verdict « Palier possiblement en fin de vie précoce par rapport à la fiche technique » (red on site A, violet with the temperature rise on site B). Values: P-104 at its alert 61 % of L10; P-220 at its preventive ticket 58 %, 2,72 billion revolutions, bearing +3,5 °C. After the repair: « Roulement neuf · compteur à 0 ». Sources and limits: `docs/recherche/materiel-simule.md` §8.
@@ -120,7 +130,9 @@ Home page (`index.html`, `reseau.css/js`): the layout of 04:30 (state pill, alig
 - with reduced motion, the wave is drawn once and does not move;
 - before scrolling, « Autres incidents » is above the dock when the window is at least 800 px high (1280×800, 1440×900, 1536×864, 1920×960, 1920×1080). At 1366×768 and 1280×720 the dock still covers it: scroll a little. At 1100 px and less, the page is one column (wave under the cards) and scrolls;
 - the Réseau page (nominal and alert) has no data path, correlation, knowledge base or Sources block; the ticket MT-0231 in Maintenance has all of them;
-- full scenario OK on the local engine (alert, take and close on the phone view, antibody, share, P-220 preventive ticket, QR, reset). One earlier run (07:20) lost the close done on the phone view: the Réseau screen went back to the alert. Not reproduced in the next 2 runs. Cause not found; to watch before the battle.
+- full scenario OK on the local engine (alert, take and close on the phone view, antibody, share, P-220 preventive ticket, QR, reset). One earlier run (07:20) lost the close done on the phone view: the Réseau screen went back to the alert. Cause found Sunday 08:40: the socket was not open at the click, `send()` dropped the action, then the next engine state overwrote it. Fix (`link.js` + `engine/src/index.js`): each action has an id and waits in an outbox (sessionStorage) until the engine acknowledges it; the page re-applies pending actions over each engine state; ping without pong in 4 s or no ack in 5 s → reconnect; the engine keeps the last 100 ids (no double apply). The badge says « N action(s) en attente ». Checked 08:40 in headless Edge: full scenario OK; a drop at the close click → the close leaves 2 s later and the server ends at `done`.
+
+Guided tour (`assets/tour.js`, `assets/tour.css`, team decision Sunday 09:45: own code, not React Joyride, because the site has no React and no dependency). It starts with `?tour=1` on Réseau, Maintenance or Manager (guests after « Tester la démo ») or `SynesisTour.start()`. 11 steps: welcome (button « Repartir de zéro » if a story is already running) → « Rejouer un incident » → site A card → « Ouvrir le ticket » → « Prendre en charge » → close form → share → « Voir le réseau » → rule card → site B → end (link to Manager). Each step waits for the real state (`store`), never a fake step; a reset elsewhere brings it back to step 1; the step stays in localStorage across pages. A violet light around the target (it never blocks clicks), a glass card next to it; ≤ 640 px the card is a sheet above the bottom navigation. « Passer la visite » or Escape ends it. Reduced motion: no animation. No demo words in its texts. Checked Sunday 09:55 in the in-app browser: full tour at 1440×900 on the local engine, the Maintenance step at 375×812.
 
 `.source-list` styles are in `styles.css` (Sources and knowledge base cards in the ticket).
 
@@ -137,7 +149,7 @@ Open http://localhost:8000. `/api/explain` does not exist locally: the fallback 
 
 ### Deploy (Cloudflare, main) — see `engine/README.md`
 
-1. Free Cloudflare account. 2. `cd engine`, `npm install`, `npx wrangler login` (a human). 3. `npx wrangler deploy`. 4. Test the URL on another computer and on a phone (QR code).
+1. Free Cloudflare account. 2. `cd engine`, `npm install`, `npx wrangler login` (a human). 3. Secrets (a human): `npx wrangler secret put SESSION_SECRET`, `ACCOUNTS`, `CLERK_PUBLISHABLE_KEY` (see engine/README.md « Comptes et connexion »). Without `SESSION_SECRET` every login is off. 4. `npx wrangler deploy`. 5. Test the URL on another computer and on a phone (QR code). Locally the same 3 values are in `engine/.dev.vars` (git ignores it; it has 2 team test accounts, their passwords are in its comments).
 
 ### Deploy (Vercel, backup without engine)
 
@@ -168,6 +180,15 @@ Pitch line about hosting: the demo runs on Cloudflare (Vercel as backup) with sy
 - Mockups (Claude design canvas, owner only): https://claude.ai/artifact/FrQWy9dLr4YFi1NYWa48Jg
 
 Key sourced figure for the pitch: unplanned downtime costs about **11 %** of revenue of the 500 largest companies (Siemens, *True Cost of Downtime 2024*, 181 interviews; Siemens sells maintenance software → confidence 85 %).
+
+### Accounts, landing, notifications, avoided losses, random scenarios (integrated Sunday 10:15)
+
+- **Accounts** (Worker middleware, `run_worker_first`): every app page and the WebSocket need a session; else `/login?next=`. Public: `/` without a session (landing), `/landing`, `/login`, `/pitch`, `/404`, `/assets/*`. Three ways in: Clerk e-mail code (dev instance `clean-mudfish-1392`, e-mail code only, no password; the server checks the Clerk token with the JWKS, no Clerk secret key), « Tester sans compte » (guest, 2 h, private random network, then `/?tour=1`), team accounts (PBKDF2 hashes in the `ACCOUNTS` secret). The QR code gives a join link valid 15 min. CSP is relaxed on `/login` only (Clerk hosts). Clerk test user: `synesis+clerk_test@example.com`, code 424242 (Clerk test mode, no e-mail sent). Checked 10:10: sign-up, sign-out, sign-in again. A dev instance shows « Development mode » and has low e-mail limits.
+- **Landing** (`landing.html`): problem (11 %, Siemens 2024), how it works (4 steps), agents, data sovereignty, standards. The only number is the 11 % with its source. « Les animations sont des schémas ».
+- **Notifications** (`notify.js`): bell with unread count, toasts in the other tabs (alarm, diagnosis, take, close, share, protected), history panel, optional browser alerts. Built from `store.history()` only.
+- **Avoided losses** (Manager): physical quantities first (breakdowns, stop hours, parts, kWh, soda), switch « Calculer en euros » with 5 editable costs (500 €/h stop is a low hypothesis; 0,15 €/kWh and 0,40 €/kg still « à vérifier »). 7 synthetic events, 17 800 € at default costs; P-220 counts after its preventive ticket is closed (22 000 €). No « synthétique » word on screen (team rule); the doc is `docs/recherche/materiel-simule.md` § 6.1.
+- **Random scenarios** (`scenarios.js`): 3 pump variants (P-112/P-236, P-131/P-208, P-108/P-251) + air C-21, pH-12, press IM-05. Every number is computed and checked (10 707 checks). The battle story stays the default; « Recommencer » / « Réinitialiser » bring it back. The tour starts a random variant. Variant 2 (4-pole motor under ISO 10816-7): confidence 70 %, à vérifier. Doc: `materiel-simule.md` § 9.
+- Checked Sunday 10:15 on the local engine: full two-screen scenario with a guest session (alert, take, close, share, site B preventive ticket, QR, reset), no JS error; guest from the landing to the tour; Clerk sign-in. Not checked: a real deploy, a real phone, Workers AI.
 
 ## 6. TODO (priority order)
 

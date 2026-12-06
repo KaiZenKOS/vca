@@ -59,6 +59,15 @@ Vision : protocoles industriels standards (OPC UA, Modbus TCP, MQTT) en lecture 
 **« Qu'avez-vous fait pour la sécurité ? »**
 Aucun secret dans le code : les clés sont dans les variables d'environnement du serveur. En-têtes de sécurité (CSP stricte sans script inline, HSTS, nosniff). Entrée de l'API validée par liste blanche, délai maximal de 8 s (9 s pour Workers AI), erreurs sans détail technique. Le site n'a aucune dépendance npm ; le moteur utilise seulement Wrangler, l'outil de Cloudflare, en développement.
 
+**« Qui peut entrer dans l’app ? »**
+Chaque page de l’app et le lien temps réel demandent une session. Le Worker Cloudflare vérifie la session avant de servir la page. Trois accès : un code par e-mail (Clerk, sans mot de passe ; le serveur vérifie la signature du jeton Clerk), un compte équipe (mot de passe haché en PBKDF2 dans un secret Cloudflare), et « Tester sans compte » (2 h, un réseau privé tiré au hasard). Les essais de connexion sont limités par adresse IP. Aucun secret dans le code ni dans le navigateur.
+
+**« Les pertes évitées, ce sont de vrais chiffres ? »**
+Non. Les événements sont synthétiques, et nous le disons. Nous montrons d’abord des quantités physiques (heures d’arrêt, pièces, kWh, soude). Le calcul en euros est une option, avec des coûts que l’industriel remplace par les siens. La formule de chaque ligne est à l’écran.
+
+**« Les scénarios aléatoires sont-ils inventés ? »**
+Les valeurs sont synthétiques, mais chaque variante est calculée et vérifiée : zones ISO 10816-7, durée L10 du roulement (ISO 281), températures, corrélations. Un script vérifie chaque nombre de chaque texte (plus de 10 000 contrôles). La variante avec un moteur 4 pôles est à confirmer (confiance 70 %).
+
 ## Design
 
 **« Pourquoi ces couleurs ? »**
