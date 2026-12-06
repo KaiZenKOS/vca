@@ -183,7 +183,7 @@
     "C-12": {
       id: "MT-0230", title: "Compresseur C-12 : fuite d’air probable",
       cause: "Fuites sur le réseau d’air comprimé",
-      proof: "Débit FT-1202 +16 % à production égale. Puissance spécifique stable (6,6 kW par m³/min) : la demande monte, le compresseur n’est pas usé",
+      proof: "Débit FT-1202 +15 % à production égale. Puissance spécifique stable (6,6 kW par m³/min) : la demande monte, le compresseur n’est pas usé",
       action: "Faire une ronde ultrason, réparer les fuites, contrôler le débit de nuit", confidence: 80, lossPerHour: 2, avoided: 0,
       measure: { label: "Débit mesuré après intervention", unit: "m³/min", suggested: "11,2", max: 11.8 },
       antibody: {

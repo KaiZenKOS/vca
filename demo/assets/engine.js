@@ -253,7 +253,8 @@
     const c = kb.component, l = kb.life;
     let text = "Base de connaissance (sans IA) : " + signal.label + ", " + c.location.toLowerCase() + ", " + c.part.label.toLowerCase() + " (" + c.part.ref + ", C = " + fr(c.part.C, 1) + " kN). " +
       "Fiche : durée L10 de " + revsText(l.l10) + ", soit " + hoursText(l.l10h) + " à " + group(c.rpm) + " tr/min sous " + fr(c.load, 1) + " kN (ISO 281). " +
-      "Compteur : " + group(l.hours) + " h depuis le dernier changement, soit " + revsText(l.revs) + " (" + Math.round(l.used * 100) + " % de la L10).";
+      "Compteur : " + group(l.hours) + " h depuis le dernier changement, soit " + revsText(l.revs) + " (" + Math.round(l.used * 100) + " % de la L10)." +
+      (kb.tempRise !== null && kb.tempRise !== undefined ? " Palier : +" + fr(kb.tempRise, 1) + " °C au-dessus de sa base." : "");
     if (kb.experience) {
       text += " Retour réseau (données anonymisées d’une autre usine, même roulement) : fin de vie à " + revsText(kb.experience.lifeRevs) +
         ", surveiller dès " + revsText(kb.experience.watchRevs) + (kb.watched ? " : ce roulement est au-delà, sous surveillance." : ".");
