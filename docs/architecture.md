@@ -1,6 +1,6 @@
 # Architecture technique de SYNESIS (démo VCA 2026)
 
-État au dimanche 6 décembre 2026, 10:45. Ce document décrit le code du dépôt. Les données de la démo sont **synthétiques**. La sécurité est dans [`securite.md`](securite.md).
+État au dimanche 6 décembre 2026, 10:41. Ce document décrit le code du dépôt. Les données de la démo sont **synthétiques**. La sécurité est dans [`securite.md`](securite.md).
 
 ## 1. Vue d’ensemble
 

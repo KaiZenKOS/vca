@@ -66,7 +66,7 @@
 | Revue de code ciblée (auth, moteur, pages, en-têtes) | 2 problèmes moyens et 4 faibles. Les 2 moyens sont corrigés : voir partie 5 |
 | Recherche de secrets dans le code et dans l’historique git | Rien trouvé : voir partie 5 |
 | `npm audit` | `engine/` : 0 vulnérabilité. Détails : partie 5 |
-| Tests `curl` sur le Worker local (6 décembre, 10:55) | Page sans session → 303 vers `/login?next=…`. Faux cookie → 303 vers `/login`. `POST /auth/guest` d’une autre origine ou sans `Origin` → 403. WebSocket sans session → 401. `/api/explain` sans session → 401. En-têtes de `/login` : CSP, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `no-store` présents |
+| Tests `curl` sur le Worker local (6 décembre, 10:33) | Page sans session → 303 vers `/login?next=…`. Faux cookie → 303 vers `/login`. `POST /auth/guest` d’une autre origine ou sans `Origin` → 403. WebSocket sans session → 401. `/api/explain` sans session → 401. En-têtes de `/login` : CSP, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `no-store` présents |
 | Filtre de redirection `safeNext` (serveur, même code dans `login.js`) | `//evil.example`, `/\evil.example`, `/<tab>/evil.example`, `https://…`, `javascript:…`, `/auth/logout` → `/`. Un chemin local comme `/maintenance?x=1#t` passe |
 | Contrôle des 10 707 nombres des variantes de scénario | `node engine/test/scenarios.test.mjs` : tout passe |
 
@@ -85,7 +85,7 @@ Revue faite par un agent séparé (lecture du code, tests sur le Worker local, `
 | F5 | Faible | Les réponses JSON n’avaient pas `nosniff` ni CSP | **Corrigé.** `nosniff`, `default-src 'none'`, `Referrer-Policy` |
 | F6 | Faible | En HTTPS, le Worker lisait aussi le cookie sans le préfixe `__Host-`. Le limiteur de débit laisse passer si le service Cloudflare a une erreur | **Cookie corrigé** (en HTTPS, seulement `__Host-synesis`). Limiteur : **limite acceptée** (une panne du limiteur ne doit pas bloquer la démo) |
 
-**Contrôles après correction (6 décembre, 11:10, Worker local) :**
+**Contrôles après correction (6 décembre, 10:38 à 10:41, Worker local) :**
 
 - Invité vers un autre réseau : WebSocket 403, lien QR 403, `/api/explain` 403. Vers son réseau : WebSocket 101, lien QR 200.
 - Téléphone du QR code : « Réinitialiser » et « scénario » sont refusés, l’état ne change pas. Le manager peut encore réinitialiser.
