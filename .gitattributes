@@ -1,0 +1,2 @@
+# Pen.dev files: keep them byte for byte (no line ending change on Windows)
+*.pen binary
