@@ -10,6 +10,9 @@
   // Live demo: one new measure every STEP ms. 20 measures = 48 h, so 1 s is about 5 h (accelerated time).
   const STEP = 500;
   const POINTS = 20;
+  // Plant time: 20 measures = 48 h. A loss runs for at most 48 h of plant time (the window on screen).
+  const HOURS = 48;
+  const HOURS_PER_MS = HOURS / (POINTS * STEP);
   let memory = null;
   // Link to the server engine (optional, see link.js and engine/).
   // offset: server clock minus this clock (ms). external: site agents on the server run the detection,
@@ -38,7 +41,7 @@
   }
 
   function formatMeasure(asset, v) {
-    const digits = data.signals[asset].kind === "air" ? 0 : 1;
+    const digits = data.signals[asset].digits === undefined ? 1 : data.signals[asset].digits;
     return v.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + " " + data.tickets[asset].measure.unit;
   }
 
@@ -53,6 +56,20 @@
   function series(asset) {
     const t = load().tickets[asset];
     return engine.series(data.signals[asset], progress(asset), t && t.status === "done" ? t.measure : null);
+  }
+
+  // Other measures of the asset on the same window (bearing temperature, power...).
+  function related(asset) {
+    const signal = data.signals[asset];
+    const t = load().tickets[asset];
+    return (signal.related || []).map(function (r) {
+      return Object.assign({}, r, { series: engine.channel(signal, r.key, progress(asset), !!(t && t.status === "done")) });
+    });
+  }
+
+  // The site of this signal can use the antibody rule of this signal.
+  function knowsRule(signal) {
+    return !!signal.learn && knows(signal.site, signal.learn);
   }
 
   // All antibodies: the base ones, plus one for each ticket closed with a confirmed cause.
@@ -91,7 +108,7 @@
     assets.forEach(function (a) {
       if (s.tickets[a] || !s.drifts[a]) return;
       const signal = data.signals[a];
-      const rule = engine.detect(signal, series(a), knows(signal.site, "AB-017"));
+      const rule = engine.detect(signal, progress(a), knowsRule(signal));
       if (rule) {
         const last = series(a);
         s.tickets[a] = { status: "new", rule: rule, openedAt: now(), value: last[last.length - 1] };
@@ -109,10 +126,10 @@
       const signal = data.signals[a];
       return Object.assign({}, tpl, t, {
         asset: a, site: signal.site, signal: signal,
-        severity: t.rule === "anticorps" ? "prev" : t.rule === "fuite" ? "check" : "alarm"
+        severity: engine.severity[t.rule] || "alarm"
       });
     }).sort(function (x, y) {
-      return (x.status === "done") - (y.status === "done") || y.lossPerMin - x.lossPerMin;
+      return (x.status === "done") - (y.status === "done") || y.lossPerHour - x.lossPerHour;
     });
   }
 
@@ -142,19 +159,26 @@
     return list.sort(function (x, y) { return x.at - y.at || order[x.type] - order[y.type]; });
   }
 
-  // Losses grow while a ticket stays open. All amounts are synthetic.
+  // Plant hours between two times (accelerated time), at most 48 h.
+  function plantHours(from, to) {
+    return Math.min(HOURS, Math.max(0, to - from) * HOURS_PER_MS);
+  }
+
+  // Losses grow while a ticket stays open, in plant time. All amounts are synthetic.
+  // rate: euros per plant hour of the losses that still grow.
   function losses(when) {
     const at = when || now();
     const byType = Object.assign({}, data.baseLosses);
     let avoided = data.baseAvoided;
     let rate = 0;
     tickets().forEach(function (t) {
-      const end = t.status === "done" ? t.closedAt : at;
-      byType[t.signal.kind] += t.lossPerMin * Math.max(0, end - t.openedAt) / 60000;
-      if (t.status !== "done") rate += t.lossPerMin;
+      const hours = plantHours(t.openedAt, t.status === "done" ? t.closedAt : at);
+      byType[t.signal.kind] = (byType[t.signal.kind] || 0) + t.lossPerHour * hours;
+      if (t.status !== "done") { if (hours < HOURS) rate += t.lossPerHour; }
       else if (!t.rejected) avoided += t.avoided;
     });
-    return { byType: byType, total: byType.air + byType.vibration + byType.sensor, avoided: avoided, rate: rate };
+    const total = Object.keys(byType).reduce(function (sum, k) { return sum + byType[k]; }, 0);
+    return { byType: byType, total: total, avoided: avoided, rate: rate };
   }
 
   // Server side: a site agent found a drift. Same ticket fields as sync().
@@ -184,6 +208,7 @@
       return true;
     },
     series: series,
+    related: related,
     formatMeasure: formatMeasure,
     tickets: tickets,
     ticket: ticket,

@@ -87,7 +87,7 @@ export default function Maintenance({ act, go, say, explain, explained, selected
               <T size={22} medium>{value(x.signal, last(x.asset))}</T>
               <Spark signal={x.signal} series={store.series(x.asset)} style={s.mini} />
             </View>
-            <T size={12} tone={color.muted}>{x.status === 'done' ? 'Clôturé' : x.lossPerMin ? 'Perte estimée ' + euro(x.lossPerMin) + ' / min · simulé' : 'Détecté avant la panne'}</T>
+            <T size={12} tone={color.muted}>{x.status === 'done' ? 'Clôturé' : x.lossPerHour ? 'Perte estimée ' + euro(x.lossPerHour) + ' / h · simulé' : 'Détecté avant la casse'}</T>
           </Card>
         ))}
       </ScrollView>
@@ -116,7 +116,7 @@ export default function Maintenance({ act, go, say, explain, explained, selected
       </Card>
       <Card>
         <Fact label="Cause probable">{t.cause}</Fact>
-        <Fact label="Preuve">{t.proof}</Fact>
+        <Fact label="Preuve à l’alerte">{t.proof}</Fact>
         <Fact label="Action proposée">{t.action}</Fact>
         <Gauge label="Confiance de la détection · estimation" percent={t.confidence} />
       </Card>

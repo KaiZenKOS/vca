@@ -49,7 +49,7 @@
     const row = el("span", "ticket-row");
     row.append(el("strong", "reading", reading(t)), ui.spark(t.signal, store.series(t.asset)));
     const note = t.status === "done" ? "Clôturé"
-      : t.lossPerMin ? "Perte estimée " + ui.euro(t.lossPerMin) + " / min · simulé" : "Détecté avant la panne";
+      : t.lossPerHour ? "Perte estimée " + ui.euro(t.lossPerHour) + " / h · simulé" : "Détecté avant la casse";
     const foot = el("span", "ticket-foot");
     foot.append(ui.ticketPill(t), el("span", "small muted", note));
     b.append(ui.who(t.site, t.signal.label, t.id + " · Site " + t.site), row, foot);
@@ -111,10 +111,12 @@
     aside.hidden = !t;
     if (!t) return;
     const facts = ui.card("facts");
-    facts.append(ui.fact("Cause probable", t.cause), ui.fact("Preuve", t.proof), ui.fact("Action proposée", t.action));
+    facts.append(ui.fact("Cause probable", t.cause), ui.fact("Preuve à l’alerte", t.proof), ui.fact("Action proposée", t.action));
     const conf = ui.card("confidence");
     conf.append(ui.gauge("Confiance de la détection · estimation", t.confidence));
-    aside.replaceChildren.apply(aside, ui.rise([facts, conf, el("p", "safety", "Synesis n’écrit jamais dans un automate. Un humain valide et intervient")], 2));
+    // Related measures only while the ticket is open: after the repair they are back to normal.
+    const src = ui.sources(t.signal, t.status === "done" ? [] : store.related(t.asset));
+    aside.replaceChildren.apply(aside, ui.rise([facts, src, conf, el("p", "safety", "Synesis lit les automates et n’écrit jamais dedans. Un humain valide et intervient")], 2));
   }
 
   function renderDetail(t, fresh) {

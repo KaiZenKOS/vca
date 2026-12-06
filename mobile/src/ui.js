@@ -158,7 +158,7 @@ export function Chart({ signal, series, height = 150 }) {
         )}
         {threshold !== null && (
           <T size={11} tone={color.muted} style={[s.thresholdLabel, { top: threshold - 20 }]}>
-            {(signal.kind === 'air' ? 'référence + 15 % : ' : 'seuil ') + value(signal, signal.threshold)}
+            {signal.thresholdLabel || 'seuil ' + value(signal, signal.threshold)}
           </T>
         )}
       </View>

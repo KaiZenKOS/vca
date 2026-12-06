@@ -81,12 +81,13 @@
     box._args = [site, asset, note, (extraClass || "").replace("received", "").trim()];
     box._live = live;
     const value = el("div", "site-value");
-    const now = el("strong", "", ui.num(series[series.length - 1], signal.kind === "air" ? 0 : 1));
+    const digits = signal.digits === undefined ? 1 : signal.digits;
+    const now = el("strong", "", ui.num(series[series.length - 1], digits));
     if (!live) {
       // Small synthetic noise around the last value, see liven()
       now._base = series[series.length - 1];
-      now._digits = signal.kind === "air" ? 0 : 1;
-      now._amp = signal.kind === "air" ? 1.3 : 0.13; // about one display step
+      now._digits = digits;
+      now._amp = 1.3 * Math.pow(10, -digits); // about one display step
     }
     value.append(now, el("span", "small muted", signal.unit));
     const status = el("span", "site-state");
@@ -241,7 +242,9 @@
       ui.rise([asset], 2);
       const reading = el("div", "asset-reading");
       reading.append(ui.reading(t.signal, series, fresh), el("span", "small muted", "+" + ui.value(t.signal, series[series.length - 1] - series[0]) + " sur 48 h · simulé"));
-      asset.append(el("span", "avatar big", "A"), el("h2", "", t.signal.label), reading, ui.chart(t.signal, series, fresh), ui.gauge("Confiance de la détection · estimation", t.confidence));
+      // Where the measure comes from: the real format (tag, PLC, protocol), synthetic values.
+      const origin = el("span", "small muted", t.signal.tag + " · " + t.signal.source.plc + " · " + t.signal.source.link);
+      asset.append(el("span", "avatar big", "A"), el("h2", "", t.signal.label), origin, reading, ui.chart(t.signal, series, fresh), ui.gauge("Confiance de la détection · estimation", t.confidence));
       box.append(text, asset);
       return box;
     },
@@ -282,7 +285,7 @@
 
   function renderExtra() {
     const extra = document.getElementById("extra");
-    const buttons = [["C-12", "Fuite d’air (site C)"], ["PH-07", "Capteur pH abîmé (site C)"]]
+    const buttons = [["IM-03", "Gel du silo (site C)"], ["C-12", "Fuite d’air (site C)"], ["PH-07", "Électrode pH fissurée (site C)"]]
       .filter(function (x) { return !store.isDrifting(x[0]); })
       .map(function (x) {
         return ui.button(x[1], "btn-ghost btn-sm", function () { store.inject(x[0]); render(); });
@@ -300,7 +303,7 @@
     ui.count(total, l.total, ui.euro);
     lastTotal = l.total;
     const live = Object.keys(data.signals).some(store.isLive);
-    document.getElementById("lossNote").textContent = "Pertes sur le réseau · 30 jours · simulé" + (l.rate ? " · + " + ui.euro(l.rate) + " / min" : "") + (live ? " · temps accéléré : 1 s ≈ 5 h" : "");
+    document.getElementById("lossNote").textContent = "Pertes sur le réseau · 30 jours · simulé" + (l.rate ? " · + " + ui.euro(l.rate) + " / h" : "") + (live || l.rate ? " · temps accéléré : 1 s ≈ 5 h" : "");
   }
 
   function render() {

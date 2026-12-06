@@ -104,7 +104,9 @@ window.SynesisUI = (function () {
 
   function euro(v) { return num(Math.round(v), 0) + " €"; }
 
-  function value(signal, v) { return num(v, signal.kind === "air" ? 0 : 1) + " " + signal.unit; }
+  function digits(signal) { return signal.digits === undefined ? 1 : signal.digits; }
+
+  function value(signal, v) { return num(v, digits(signal)) + " " + signal.unit; }
 
   function pill(text, tone) {
     const p = el("span", "pill" + (tone ? " " + tone : ""));
@@ -173,10 +175,20 @@ window.SynesisUI = (function () {
     const root = svg("svg", { viewBox: "0 0 " + w + " " + h, role: "img", class: draw ? "drawing" : "", "aria-label": signal.label + " sur 48 heures, dernière valeur " + value(signal, series[series.length - 1]) });
     const d = series.map(function (v, i) { return (i ? "L " : "M ") + x(i).toFixed(1) + " " + y(v).toFixed(1); }).join(" ");
     area(root, d, w, h);
+    // ISO 10816-7 zones (A to D), letters just right of the chart, for the vibration signals.
+    if (signal.zones) {
+      const edges = [signal.min].concat(signal.zones, [signal.max]);
+      signal.zones.forEach(function (z) { root.append(svg("line", { x1: 0, x2: w, y1: y(z), y2: y(z), class: "zone" })); });
+      edges.slice(1).forEach(function (top, i) {
+        const letter = svg("text", { x: w + 10, y: (y(edges[i]) + y(top)) / 2 + 4, class: "zone-label" });
+        letter.textContent = "ABCD"[i];
+        root.append(letter);
+      });
+    }
     if (signal.threshold !== null) {
       root.append(svg("line", { x1: 0, x2: w, y1: y(signal.threshold), y2: y(signal.threshold), class: "threshold" }));
       const label = svg("text", { x: 0, y: y(signal.threshold) - 8, class: "threshold-label" });
-      label.textContent = signal.kind === "air" ? "référence + 15 % : " + value(signal, signal.threshold) : "seuil " + value(signal, signal.threshold);
+      label.textContent = signal.thresholdLabel || "seuil " + value(signal, signal.threshold);
       root.append(label);
     }
     root.append(svg("path", { d: d, class: "curve" + (draw ? " draw" : ""), pathLength: 1 }));
@@ -208,6 +220,27 @@ window.SynesisUI = (function () {
     area(root, d, w, h);
     root.append(svg("path", { d: d, class: "curve" }));
     return root;
+  }
+
+  // Where the measure comes from: tag, PLC, protocol, address, ISA-95 levels, reference values.
+  // The format is real, the values are synthetic. "related": other measures of the asset, now.
+  function sources(signal, related) {
+    const box = card("sources");
+    box.append(el("span", "fact-label", "Sources · format réel, valeurs synthétiques"));
+    const s = signal.source;
+    const dl = el("dl", "source-list");
+    [["Capteur", s.sensor], ["Automate", s.plc + " · " + s.link], ["Adresse", s.address], ["Niveaux ISA-95", s.levels], ["Référence", s.norm]].forEach(function (x) {
+      dl.append(el("dt", "", x[0]), el("dd", x[0] === "Adresse" ? "mono" : "", x[1]));
+    });
+    box.append(dl);
+    (related || []).forEach(function (r) {
+      const row = el("div", "related");
+      const name = el("span", "related-name");
+      name.append(el("span", "small muted", r.tag), el("span", "", r.label));
+      row.append(name, el("strong", "", value(r, r.series[r.series.length - 1])), spark(r, r.series));
+      box.append(row);
+    });
+    return box;
   }
 
   // POST /api/explain { ticketId }. If the API fails or is not configured,
@@ -265,5 +298,5 @@ window.SynesisUI = (function () {
     return b;
   }
 
-  return { reduced: reduced, count: count, reading: reading, rise: rise, enter: enter, flash: flash, el: el, svg: svg, button: button, num: num, euro: euro, value: value, pill: pill, ticketPill: ticketPill, fact: fact, card: card, who: who, gauge: gauge, track: track, chart: chart, spark: spark, explanation: explanation, explainButton: explainButton };
+  return { reduced: reduced, count: count, reading: reading, rise: rise, enter: enter, flash: flash, el: el, svg: svg, button: button, num: num, euro: euro, value: value, pill: pill, ticketPill: ticketPill, fact: fact, card: card, who: who, gauge: gauge, track: track, chart: chart, spark: spark, sources: sources, explanation: explanation, explainButton: explainButton };
 })();

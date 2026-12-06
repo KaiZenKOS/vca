@@ -7,6 +7,6 @@ export function num(v, digits = 0) {
 
 export const euro = (v) => num(Math.round(v)) + ' €';
 
-export const digitsFor = (signal) => (signal.kind === 'air' ? 0 : 1);
+export const digitsFor = (signal) => (signal.digits === undefined ? 1 : signal.digits);
 
 export const value = (signal, v) => num(v, digitsFor(signal)) + ' ' + signal.unit;

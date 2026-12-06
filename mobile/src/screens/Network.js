@@ -13,7 +13,7 @@ function Site({ site, asset, note, selected, go }) {
 
 function Nominal({ act, go, width }) {
   const losses = store.losses();
-  const others = [['C-12', 'Fuite d’air (site C)'], ['PH-07', 'Capteur pH abîmé (site C)']].filter(([a]) => !store.isDrifting(a));
+  const others = [['IM-03', 'Gel du silo (site C)'], ['C-12', 'Fuite d’air (site C)'], ['PH-07', 'Électrode pH fissurée (site C)']].filter(([a]) => !store.isDrifting(a));
   return (
     <>
       <View>
@@ -31,7 +31,7 @@ function Nominal({ act, go, width }) {
       <Button label="Voir la maintenance" onPress={() => go('maintenance')} />
       <View>
         <T size={40} medium>{euro(losses.total)}</T>
-        <T size={12} tone={color.muted}>{'Pertes sur le réseau · 30 jours · simulé' + (losses.rate ? ' · + ' + euro(losses.rate) + ' / min' : '')}</T>
+        <T size={12} tone={color.muted}>{'Pertes sur le réseau · 30 jours · simulé' + (losses.rate ? ' · + ' + euro(losses.rate) + ' / h · temps accéléré' : '')}</T>
       </View>
       {others.length > 0 && (
         <View style={s.list}>

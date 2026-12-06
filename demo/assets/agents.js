@@ -30,8 +30,8 @@
     spread: c(12, 12, 1.6) + "M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"
   };
 
-  const RULES = { seuil: "seuil 4,5 mm/s", anticorps: "AB-017, avant le seuil", fuite: "fuite d’air", capteur: "saut impossible" };
-  const BASE_RULES = 3; // threshold, air leak, sensor jump (engine.js)
+  const RULES = { seuil: "alarme 4,5 mm/s, zone C", anticorps: "AB-017, avant l’alarme", fuite: "fuite d’air", capteur: "verre pH fissuré", rebuts: "rebuts > 3 %", rosee: "AB-021, avant les rebuts" };
+  const BASE_RULES = 4; // vibration alarm, air leak, pH glass, reject rate (engine.js)
   // Pauses between the steps of one event, so each agent can be seen at work (ms)
   const T = { create: 400, cause: 2200, route: 2800, rule: 1600, sent: 1200, learn: 1800 };
 
@@ -54,7 +54,7 @@
       } else if (h.type === "open") {
         const id = ticketId(a);
         const tpl = data.tickets[a];
-        add(h.at, "open:" + a, "watch-" + site(a), "hub", "Veille " + site(a) + " · règle « " + RULES[h.rule] + " » déclenchée" + (typeof h.value === "number" ? " à " + store.formatMeasure(a, h.value) : ""), h.rule === "seuil" ? "alarm" : h.rule === "anticorps" ? "ab" : "");
+        add(h.at, "open:" + a, "watch-" + site(a), "hub", "Veille " + site(a) + " · règle « " + RULES[h.rule] + " » déclenchée" + (typeof h.value === "number" ? " à " + store.formatMeasure(a, h.value) : ""), { alarm: "alarm", prev: "ab" }[window.SynesisEngine.severity[h.rule]] || "");
         // With the server engine: real creation time, and the cause appears when the agent has finished.
         const m = meta["diag:" + a];
         const born = m && m.at ? Math.max(m.at, h.at + 200) : h.at + T.create;

@@ -65,8 +65,8 @@ demo/
 ├── vercel.json         security headers (strict CSP: no inline script allowed), clean URLs
 ├── assets/
 │   ├── styles.css      shared tokens and components (black, light beam, glass cards, Geist)
-│   ├── data.js         ALL synthetic data (signals, ticket and antibody templates) + AI fallback texts
-│   ├── engine.js       the detection rules (pure functions): threshold, antibody trend, air leak, sensor fault
+│   ├── data.js         ALL synthetic data (signals, related measures, tags, PLC sources, ticket and antibody templates) + AI fallback texts
+│   ├── engine.js       the detection rules (pure functions): vibration alarm, antibody trend, air leak, pH glass, reject rate, dew-point margin
 │   ├── store.js        shared demo state (localStorage, safe fallback), tickets, antibodies, losses
 │   ├── ui.js           shared helpers: sensor chart, pills, AI explanation call
 │   ├── link.js         link to the server engine (WebSocket), engine badge, QR code popover
@@ -86,7 +86,15 @@ engine/                 Cloudflare Worker: serves demo/ and runs the engine (see
 
 **Mockups:** `docs/maquettes/synesis.pen` (Pen.dev). Page "V3 Retouches" is the current design. PNG exports: `docs/maquettes/v3/`.
 
-**Live drift:** a drift is not shown at once. One new measure arrives every 500 ms (accelerated time, 1 s ≈ 5 h, shown on screen) and the rules run on each one (`store.update()`, called by every page). Timings: site A alarm after about 8 s (4,9 mm/s), site B preventive ticket about 8 s after the share (3,0 mm/s, under the threshold), air leak about 8 s, damaged pH sensor about 6 s. `store.inject(asset, true)` skips the live part (tests).
+**Live drift:** a drift is not shown at once. One new measure arrives every 500 ms (accelerated time, 1 s ≈ 5 h, shown on screen) and the rules run on each one (`store.update()`, called by every page). Timings: site A alarm after 7,5 s (4,9 mm/s), site B preventive ticket 8 s after the share (3,0 mm/s, under the alarm), air leak 8 s, cracked pH glass 5,5 s, "Gel du silo" 5,5 s (rejects 3,2 %; with antibody AB-021: 3 s, rejects still 1,5 %). `store.inject(asset, true)` skips the live part (tests).
+
+**Credible simulated hardware** (sources and confidence: `docs/recherche/materiel-simule.md`). Values are synthetic; formats and orders of magnitude are real.
+- Each signal has an ISA-5.1 tag, a PLC and protocol (Siemens S7-1500 / OPC UA, Schneider M580 / Modbus TCP 502), an address (OPC UA NodeId or Modbus register), its ISA-95 levels and related measures on the same window (`store.related`). The Maintenance view shows them in the "Sources" card.
+- P-104 / P-220: ISO 10816-7 cat. I zones (A/B 2,5 · B/C 4,0 · C/D 6,6 mm/s), alarm 4,5; bearing temperature rises late (71 °C at the alarm). AB-017 = +1,0 mm/s above the pump's own base (criterion II, 25 % of B/C).
+- C-12: air flow +15 % at equal production, specific power stable (6,6 kW per m³/min) → leak, not compressor wear.
+- PH-07: scrubber at pH 10,5; glass impedance < 20 MΩ and reading sliding towards pH 7 → cracked glass; the controller then overdoses caustic.
+- IM-03 ("Gel du silo", site C): cold pellets under the hall dew point → camera rejects 1,5 → 6 % (PackML `ProdDefectiveCount` over OPC UA, SAP CO11N / Q3 in the ERP). Kind `quality`, rules `rebuts` (base) and `rosee` (AB-021).
+- Losses are in euros per plant hour (`lossPerHour`: leak 2, pH 9, rejects 8, pumps 0) and run for at most 48 plant hours. The old "12 € / min" for a leak was physically wrong.
 
 **Mobile app (`mobile/`):** React Native (Expo SDK 58), frontend only, same synthetic data. It is an extra: the public web URL stays the official demo. `mobile/src/core/` is a copy of `demo/assets/` (`npm run sync`). Not tested on a real phone. See `mobile/README.md`.
 
@@ -129,12 +137,13 @@ AI provider: Infomaniak AI Tools (Swiss hosting, OpenAI-compatible API, 1M free 
 - `AI_API_KEY` = an API token with the AI scope.
 - Alternative: Mistral API (EU), also OpenAI-compatible.
 
-Pitch line about hosting: the demo runs on Vercel with synthetic data only. The real product runs on site or with a European host.
+Pitch line about hosting: the demo runs on Cloudflare (Vercel as backup) with synthetic data only. The real product runs on site or with a European host.
 
 ## 5. Docs
 
 - `docs/cdc/CDC.md` — specification (requirements F1–F7, rules, demo script).
 - `docs/recherche/pertes-industrielles.md` — sourced figures with confidence %.
+- `docs/recherche/materiel-simule.md` — simulated hardware: ISO 10816-7, compressed air, pH glass, winter scenario, PLC/OPC UA/ISA-95 formats, loss basis.
 - `docs/schemas/` — Mermaid diagrams.
 - `docs/pitch/pitch.md` — pitch text and demo script.
 - `docs/pitch/questions-jury.md` — likely jury questions with short honest answers.
@@ -151,7 +160,8 @@ Key sourced figure for the pitch: unplanned downtime costs about **11 %** of rev
 - [ ] Captain: register for battles Sunday 10:00–12:00.
 - [ ] Side quest: use RTK while coding and show `rtk gain`; ask CybeDefend for a security check (Ship Clean).
 - [x] ISA-101: grey screens, color reserved for alarms and abnormal states — confirmed (ISA blog, ABB, control.com).
-- [x] 4,5 mm/s: a real ISO 10816-3 zone boundary (B/C for one machine group) — plausible for the demo; values stay synthetic.
+- [x] 4,5 mm/s: pumps follow ISO 10816-7 (not 10816-3). Alarm 4,5 is in zone C (B/C 4,0), under 1,25 × B/C — see `docs/recherche/materiel-simule.md`.
+- [ ] Verify the electricity price (0,15 €/kWh) and the caustic price (0,40 €/kg) used for the losses (confidence 45–50 %).
 - [x] Competitors: multi-plant sharing exists (see section 3). Positioning updated.
 - [ ] Before each demo: click "Réinitialiser la démo" (Manager) so the story starts clean.
 - [ ] Backup: record a short demo video with subtitles.

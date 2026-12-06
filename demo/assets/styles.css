@@ -116,6 +116,8 @@ h1, h2, h3, p { margin: 0; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart .threshold { stroke: rgba(255, 255, 255, .3); stroke-width: 1; stroke-dasharray: 4 6; }
 .chart .threshold-label { fill: var(--muted); font-size: 12px; }
+.chart .zone { stroke: rgba(255, 255, 255, .1); stroke-width: 1; }
+.chart .zone-label { fill: rgba(240, 237, 248, .35); font-size: 11px; font-weight: 500; }
 .curve { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .point { fill: var(--ab-deep); stroke: #fff; stroke-width: 2; }
 .chart .curve.draw { stroke-dasharray: 1; vector-effect: none; animation: draw 1.8s ease-out; }
@@ -209,5 +211,5 @@ a.site:hover, .ticket:hover, .ab-item:hover { translate: 0 -2px; }
 
 /* The chart scales down on a phone: keep the threshold label readable */
 @media (max-width: 640px) {
-  .chart .threshold-label { font-size: 22px; }
+  .chart .threshold-label, .chart .zone-label { font-size: 22px; }
 }

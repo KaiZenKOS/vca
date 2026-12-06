@@ -22,7 +22,7 @@ export default function Manager({ act, say }) {
     return words.every((w) => text.includes(w));
   });
   const current = found.find((a) => a.id === selected) || found[0];
-  const types = [['Fuite d’air comprimé', 'air'], ['Vibration anormale', 'vibration'], ['Capteur abîmé', 'sensor']];
+  const types = [['Fuite d’air comprimé', 'air'], ['Vibration anormale', 'vibration'], ['Capteur abîmé', 'sensor'], ['Rebuts qualité', 'quality']];
   const max = Math.max(...types.map(([, k]) => losses.byType[k]));
   return (
     <>

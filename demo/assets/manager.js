@@ -86,12 +86,12 @@
   }
 
   // Built once, then updated: the bars slide and the amounts count.
-  const lossTypes = [["Fuite d’air comprimé", "air"], ["Vibration anormale", "vibration"], ["Capteur abîmé", "sensor"]];
+  const lossTypes = [["Fuite d’air comprimé", "air"], ["Vibration anormale", "vibration"], ["Capteur abîmé", "sensor"], ["Rebuts qualité", "quality"]];
   let lossRows = null;
 
   function renderLosses() {
     const l = store.losses();
-    const max = Math.max(l.byType.air, l.byType.vibration, l.byType.sensor);
+    const max = Math.max.apply(null, lossTypes.map(function (x) { return l.byType[x[1]] || 0; }));
     ui.count(document.getElementById("kLoss"), l.total, ui.euro);
     ui.count(document.getElementById("kAvoided"), l.avoided, ui.euro, 1800);
     if (!lossRows) {
@@ -105,8 +105,8 @@
       box.replaceChildren.apply(box, ui.rise(lossRows.map(function (r) { return r.row; }), 2));
     }
     lossTypes.forEach(function (x, i) {
-      lossRows[i].bar.style.width = (l.byType[x[1]] / max * 100) + "%";
-      ui.count(lossRows[i].amount, l.byType[x[1]], ui.euro);
+      lossRows[i].bar.style.width = ((l.byType[x[1]] || 0) / max * 100) + "%";
+      ui.count(lossRows[i].amount, l.byType[x[1]] || 0, ui.euro);
     });
   }
 
