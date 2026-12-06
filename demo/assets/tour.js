@@ -47,7 +47,7 @@
       title: "Une dérive commence", text: "Cliquez pour lancer une dérive de vibration sur une pompe du site A. Le scénario est tiré au hasard.",
       done: started },
     { id: "watch", page: "reseau", target: function () { return q(".sites .site"); },
-      title: "L’agent de veille lit les mesures", text: "Une mesure arrive toutes les 0,5 s. L’agent du site A applique ses règles à chaque mesure. Attendez l’alarme.",
+      title: "L’agent de veille lit les mesures", text: function () { return S.ticket("P-104") ? "Alarme : l’agent du site A a vu la dérive. Cliquez sur « Suivant »." : "Une mesure arrive toutes les 0,5 s. L’agent du site A applique ses règles à chaque mesure. Attendez l’alarme."; },
       done: function () { return !!S.ticket("P-104"); } },
     { id: "ticket", page: "reseau", target: function () { return control("Ouvrir le ticket"); },
       title: "Alarme : un ticket part au technicien", text: function () { return "Synesis a créé le ticket " + ticketId() + " avec la cause probable. Ouvrez-le, comme le technicien."; },
@@ -80,9 +80,12 @@
       last: true }
   ];
 
-  let state = null;      // { i: step index }
+  let state = null;      // { i: step index, acted: the user clicked « Suivant » or the lit element in this step }
   let hole = null, card = null, live = null;
-  let shownKey = "", scrolledFor = -1, entered = -1, frame = 0, lastBox = "";
+  let shownKey = "", scrolledFor = -1, entered = -1, frame = 0, glideAt = 0;
+  // Where the light and the card are now (they glide towards their goal at each frame).
+  const holeAt = { x: 0, y: 0, w: 0, h: 0, shown: false };
+  const cardAt = { x: 0, y: 0, shown: false };
 
   function openTicket() {
     if (here !== "maintenance") return;
@@ -97,8 +100,10 @@
     next();
   }
 
-  function go(i) { state = { i: Math.max(0, Math.min(steps.length - 1, i)) }; write(state); shownKey = ""; }
+  function go(i) { state = { i: Math.max(0, Math.min(steps.length - 1, i)), acted: false }; write(state); shownKey = ""; }
   function next() { go(state.i + 1); }
+  // The user acted in this step. Kept in localStorage: the action can open another page.
+  function act() { if (state && !state.acted) { state.acted = true; write(state); } }
 
   // The control that « Suivant » presses: the lit button or link, or the submit button of the lit form.
   function pressable(target) {
@@ -111,7 +116,7 @@
     if (!state) return;
     const step = steps[state.i];
     const b = pressable(step.target ? step.target() : null);
-    if (b) b.click();
+    if (b) { act(); b.click(); }
   }
 
   function start() { go(0); mount(); }
@@ -121,7 +126,7 @@
     cancelAnimationFrame(frame);
     [hole, card, live].forEach(function (e) { if (e) e.remove(); });
     hole = card = live = null;
-    shownKey = ""; lastBox = "";
+    shownKey = ""; glideAt = 0; holeAt.shown = false; cardAt.shown = false;
   }
 
   function el(tag, cls, text) {
@@ -159,9 +164,12 @@
   function paint(step, away, target) {
     const text = away ? "La suite se passe sur la vue " + pageName(step.page) + "." : value(step.text);
     let primary = away ? ["Aller à la vue " + pageName(step.page), function () { window.location.href = pageUrl(step.page); }] : step.primary && step.primary();
-    // A step without a button of its own: « Suivant » does its action, or stays greyed while the engine works.
-    if (!primary && pressable(target)) primary = ["Suivant", press];
-    const key = step.id + "|" + text + "|" + (primary ? primary[0] : "") + "|" + away;
+    // A step without a button of its own: when its state is reached without a click of the user (the engine,
+    // another screen), « Suivant » goes on; else « Suivant » does its action, or stays greyed while the engine works.
+    const finished = !away && !!step.done && step.done();
+    if (!primary && finished) primary = ["Suivant", next];
+    else if (!primary && pressable(target)) primary = ["Suivant", press];
+    const key = step.id + "|" + text + "|" + (primary ? primary[0] : "") + "|" + away + "|" + finished;
     if (key === shownKey) return;
     const fresh = shownKey.split("|")[0] !== step.id;
     shownKey = key;
@@ -189,27 +197,39 @@
     }
   }
 
+  // One step of the glide: close the gap by the fraction k, stop when it is under half a pixel.
+  function glide(from, to, k) { return Math.abs(to - from) < 0.5 ? to : from + (to - from) * k; }
+
   // Place the light and the card next to the target. Small screens: the card is a sheet at the bottom.
+  // place() runs at each frame. The light and the card glide towards their goal in JS (time constant
+  // GLIDE_MS): they follow a scroll at once and still slide from one step to the next.
+  // A CSS transition on left/top started again at each frame, so they dragged behind the target.
+  const GLIDE_MS = 60;
   function place(target, side) {
     const vw = window.innerWidth, vh = window.innerHeight;
     const sheet = vw <= 640;
     card.classList.toggle("sheet", sheet);
-    let box = "none";
+    const now = performance.now();
+    const k = reduced() ? 1 : 1 - Math.exp(-Math.min(64, now - (glideAt || now)) / GLIDE_MS);
+    glideAt = now;
+    let goal = null; // where the card goes
     if (target) {
       const r = target.getBoundingClientRect();
       const pad = 8;
-      box = [r.left - pad, r.top - pad, r.width + pad * 2, r.height + pad * 2].map(Math.round).join(",");
-      if (box !== lastBox) {
-        const b = box.split(",");
-        hole.style.left = b[0] + "px"; hole.style.top = b[1] + "px";
-        hole.style.width = b[2] + "px"; hole.style.height = b[3] + "px";
-      }
+      // Page coordinates: a scroll does not move the goal, so the light stays on its element while the page scrolls.
+      const sx = window.scrollX, sy = window.scrollY;
+      const to = { x: r.left - pad + sx, y: r.top - pad + sy, w: r.width + pad * 2, h: r.height + pad * 2 };
+      // After a step without a target the light appears in place: it does not fly from the centre.
+      const snap = !holeAt.shown || k === 1;
+      ["x", "y", "w", "h"].forEach(function (p) { holeAt[p] = snap ? to[p] : glide(holeAt[p], to[p], k); });
+      holeAt.shown = true;
+      hole.style.left = Math.round(holeAt.x - sx) + "px"; hole.style.top = Math.round(holeAt.y - sy) + "px";
+      hole.style.width = Math.round(holeAt.w) + "px"; hole.style.height = Math.round(holeAt.h) + "px";
       hole.classList.add("on");
       hole.classList.remove("dim");
       if (!sheet && side === "left") {
         // Tall target in the middle: the card goes on its left side, its title stays visible.
-        card.style.left = Math.max(16, Math.round(r.left - card.offsetWidth - 16)) + "px";
-        card.style.top = Math.round(Math.max(72, Math.min(window.innerHeight - card.offsetHeight - 24, r.top + 24))) + "px";
+        goal = { x: Math.max(16, r.left - card.offsetWidth - 16), y: Math.max(72, Math.min(vh - card.offsetHeight - 24, r.top + 24)) };
       } else if (!sheet) {
         const w = card.offsetWidth, h = card.offsetHeight, gap = 16;
         let top = r.bottom + gap;
@@ -217,20 +237,21 @@
         if (top < 72) top = Math.min(vh - h - 24, Math.max(72, r.top + 24)); // no room: inside the view
         let left = r.left + r.width / 2 - w / 2;
         if (r.width > w * 1.6) left = r.left;                      // wide target: align left
-        left = Math.max(16, Math.min(vw - w - 16, left));
-        card.style.left = Math.round(left) + "px";
-        card.style.top = Math.round(top) + "px";
+        goal = { x: Math.max(16, Math.min(vw - w - 16, left)), y: top };
       }
     } else {
+      holeAt.shown = false;
       hole.classList.remove("on");
       hole.classList.toggle("dim", true);
-      if (!sheet) {
-        card.style.left = Math.round((vw - card.offsetWidth) / 2) + "px";
-        card.style.top = Math.round((vh - card.offsetHeight) / 2) + "px";
-      }
+      if (!sheet) goal = { x: (vw - card.offsetWidth) / 2, y: (vh - card.offsetHeight) / 2 };
     }
-    if (sheet) { card.style.left = ""; card.style.top = ""; }
-    lastBox = box;
+    if (!goal) { card.style.left = ""; card.style.top = ""; cardAt.shown = false; return; }
+    const snapCard = !cardAt.shown || k === 1;
+    cardAt.x = snapCard ? goal.x : glide(cardAt.x, goal.x, k);
+    cardAt.y = snapCard ? goal.y : glide(cardAt.y, goal.y, k);
+    cardAt.shown = true;
+    card.style.left = Math.round(cardAt.x) + "px";
+    card.style.top = Math.round(cardAt.y) + "px";
   }
 
   function loop() {
@@ -238,9 +259,10 @@
     if (!state) return;
     // A reset elsewhere (Manager, "Recommencer", another screen) brings the story back to its start.
     if (state.i >= 2 && state.i < steps.length - 1 && clean()) go(1);
-    // Follow the real state: skip the steps that are already done.
-    let guard = 0;
-    while (steps[state.i].done && steps[state.i].done() && state.i < steps.length - 1 && guard++ < steps.length) next();
+    // Go on only after the user's own action (« Suivant » or a click on the lit element), one step at a time.
+    // A step that the engine ends by itself (the alarm) waits: its « Suivant » becomes active.
+    const now = steps[state.i];
+    if (state.acted && now.done && now.done() && state.i < steps.length - 1) next();
     const step = steps[state.i];
     const away = step.page !== "any" && step.page !== here;
     if (!away && entered !== state.i) { entered = state.i; if (step.enter) step.enter(); }
@@ -267,6 +289,17 @@
     state = v; shownKey = ""; mount();
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && state && !document.querySelector(".engine-pop:not([hidden])")) stop(); });
+  // A click (or a form sent) on the lit element is the user's own action. Capture phase: it runs before
+  // the page draws the control again or opens another page.
+  function onTarget(e) {
+    if (!state || (card && card.contains(e.target))) return;
+    const step = steps[state.i];
+    const target = step.target ? step.target() : null;
+    const control = e.type === "submit" ? e.target : e.target.closest("a, button");
+    if (target && control && target.contains(control)) act();
+  }
+  document.addEventListener("click", onTarget, true);
+  document.addEventListener("submit", onTarget, true);
 
   const params = new URLSearchParams(window.location.search);
   if (params.get("tour") === "1") {

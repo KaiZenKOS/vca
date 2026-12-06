@@ -1,12 +1,12 @@
 /* SYNESIS - guided tour (assets/tour.js). Violet = the light of the antibody story.
    The light never blocks the page: every click goes to the real element. */
-.tour-hole { position: fixed; z-index: 40; left: 50%; top: 50%; width: 0; height: 0; border-radius: 16px; pointer-events: none; opacity: 0; box-shadow: 0 0 0 1px var(--ab-line), 0 0 24px rgba(158, 151, 207, .35), 0 0 0 200vmax rgba(6, 5, 7, .58); transition: left .4s cubic-bezier(.2, .8, .2, 1), top .4s cubic-bezier(.2, .8, .2, 1), width .4s cubic-bezier(.2, .8, .2, 1), height .4s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+.tour-hole { position: fixed; z-index: 40; left: 50%; top: 50%; width: 0; height: 0; border-radius: 16px; pointer-events: none; opacity: 0; box-shadow: 0 0 0 1px var(--ab-line), 0 0 24px rgba(158, 151, 207, .35), 0 0 0 200vmax rgba(6, 5, 7, .58); transition: opacity .3s; /* position: glide in tour.js place() */ }
 .tour-hole.on, .tour-hole.dim { opacity: 1; }
 .tour-hole.dim { left: 50% !important; top: 50% !important; width: 0 !important; height: 0 !important; box-shadow: 0 0 0 200vmax rgba(6, 5, 7, .58); }
 .tour-hole.on::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 1px solid var(--ab); animation: tour-ring 2s ease-out infinite; }
 @keyframes tour-ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.06); } }
 
-.tour-card { position: fixed; z-index: 41; left: 16px; top: 16px; width: min(360px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 24px; border: 1px solid var(--line-strong); background: rgba(13, 12, 18, .94); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 64px rgba(0, 0, 0, .55); transition: left .4s cubic-bezier(.2, .8, .2, 1), top .4s cubic-bezier(.2, .8, .2, 1); }
+.tour-card { position: fixed; z-index: 41; left: 16px; top: 16px; width: min(360px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 24px; border: 1px solid var(--line-strong); background: rgba(13, 12, 18, .94); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 64px rgba(0, 0, 0, .55); /* position: glide in tour.js place() */ }
 .tour-card.enter { animation: tour-in .45s cubic-bezier(.2, .8, .2, 1); }
 @keyframes tour-in { from { opacity: 0; filter: blur(6px); transform: translateY(8px); } }
 .tour-card h2 { margin: 0; font-size: 18px; font-weight: 500; line-height: 1.3; }
