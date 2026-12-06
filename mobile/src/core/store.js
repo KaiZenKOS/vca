@@ -67,6 +67,31 @@
     });
   }
 
+  // Correlations of the asset measures on the same window, while a drift is open (diagnostic agent).
+  function correlations(asset) {
+    const signal = data.signals[asset];
+    const t = load().tickets[asset];
+    const p = progress(asset);
+    if (!p || !signal.related || (t && t.status === "done")) return null;
+    const pairs = engine.correlate(signal, p);
+    return { pairs: pairs, text: engine.deduce(signal, pairs, p), series: engine.series(signal, p) };
+  }
+
+  // Knowledge base (no AI) of an asset: part datasheet life, run counter, network experience known by
+  // its site, trend forecast while a drift is open. A replaced part (ticket closed and confirmed) restarts at 0 h.
+  function knowledge(asset) {
+    const signal = data.signals[asset];
+    if (!signal.component) return null;
+    const t = load().tickets[asset];
+    const renewed = !!t && t.status === "done" && !t.rejected;
+    const kb = engine.knowledge(signal, progress(asset), knowsRule(signal), renewed);
+    kb.renewed = renewed;
+    kb.open = !!t && t.status !== "done";
+    // The experience comes from another plant, except on the site that learned it.
+    kb.ownLesson = !!kb.experience && data.tickets[asset].antibody.id === kb.experience.antibody;
+    return kb;
+  }
+
   // The site of this signal can use the antibody rule of this signal.
   function knowsRule(signal) {
     return !!signal.learn && knows(signal.site, signal.learn);
@@ -209,6 +234,8 @@
     },
     series: series,
     related: related,
+    correlations: correlations,
+    knowledge: knowledge,
     formatMeasure: formatMeasure,
     tickets: tickets,
     ticket: ticket,

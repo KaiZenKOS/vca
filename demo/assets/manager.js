@@ -30,7 +30,7 @@
     if (!a) return;
     const head = el("div", "ab-detail-head");
     head.append(el("span", "", a.id + " · origine site " + a.origin), el("span", "", "validé par " + a.validatedBy));
-    const nodes = [head, el("h3", "", a.title), ui.fact("Signal", a.signal), ui.fact("Action validée", a.action), ui.fact("Résultat mesuré · simulé", a.result), ui.fact("Diffusé à", siteList(a.sharedTo))];
+    const nodes = [head, el("h3", "", a.title), ui.fact("Signal", a.signal), ui.fact("Action validée", a.action), ui.fact("Résultat mesuré", a.result), ui.fact("Diffusé à", siteList(a.sharedTo))];
     if (!a.shared) {
       const row = el("div", "actions");
       row.append(ui.button("Partager l’anticorps", "btn", function () { store.share(a.id); render(); }));

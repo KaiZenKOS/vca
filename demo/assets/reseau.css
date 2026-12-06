@@ -11,8 +11,8 @@ body[data-step="alert"]::after { content: ""; position: absolute; z-index: -1; t
 .motto { max-width: 440px; font-size: clamp(22px, 2.2vw, 30px); font-weight: 400; line-height: 1.25; }
 .headline { font-size: clamp(34px, 3.6vw, 52px); font-weight: 400; letter-spacing: -.02em; line-height: 1.12; }
 
-/* Nominal: hero, three sites, particle wave */
-.hero { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 32px; min-height: 680px; align-items: start; }
+/* Nominal: hero, three sites, the particle wave under the cards */
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 32px; align-items: start; }
 .hero-text { position: relative; z-index: 1; padding-top: 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
 .loss { display: flex; flex-direction: column; gap: 4px; padding-top: 24px; }
 .loss strong { font-size: 48px; font-weight: 500; letter-spacing: -.02em; }
@@ -25,7 +25,10 @@ body[data-step="alert"]::after { content: ""; position: absolute; z-index: -1; t
 a.site:hover { border-color: var(--select); }
 .site.alarm { border-color: var(--alarm-line); }
 .site.ab { border-color: var(--ab-line); }
-.wave { position: absolute; right: -48px; bottom: 0; width: 76%; height: auto; pointer-events: none; }
+/* Under the cards, the field of dots moves slowly, like a signal. The negative margins cut the empty parts of the canvas.
+   It is in the flow (not absolute at the bottom of the hero): the « Autres incidents » line stays above the agent dock
+   when the window is at least 864 px high (1440×900, 1536×864). */
+.sites .wave { position: relative; z-index: -1; grid-column: 1 / -1; grid-row: 2; width: calc(100% + 80px); height: auto; margin: -48px -40px -40px; pointer-events: none; }
 
 /* Alert: statement on the left, the machine on the right */
 .alert-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center; min-height: 680px; }
@@ -101,8 +104,8 @@ body[data-step="alert"]::after { animation: breathe 3.2s ease-in-out infinite; }
   .hero-text > * { align-self: flex-start; }
   .title { order: 1; }
   .motto { order: 2; }
-  .wave { order: 3; position: static; width: 100%; }
   .sites { order: 4; padding-top: 0; }
+  .sites .wave { grid-row: auto; order: 1; width: 100%; margin: -16px 0 -8px; }
   .hero-text .actions { order: 5; }
   .loss { order: 6; padding-top: 0; }
   .exchange { grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); padding-top: 0; gap: 16px 12px; align-items: center; }

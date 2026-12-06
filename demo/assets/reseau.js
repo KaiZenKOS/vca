@@ -67,6 +67,7 @@
   }
 
   // One site: its sensor, the last value, the state and the curve. An open ticket makes it a link.
+  // A short summary only (team decision, Sunday 07:30): the PLC, the temperature and the bearing are in the ticket.
   function siteCard(site, asset, note, extraClass) {
     const t = openTicket(site);
     const id = t ? t.asset : liveAsset(site) || asset;
@@ -155,7 +156,11 @@
   function ruleCard(ab, buttons) {
     const box = ui.card("rule");
     const dl = el("dl");
-    [["Si", ab.signal], ["Alors", data.tickets["P-104"].cause], ["Action validée", ab.action], ["Résultat · simulé", ab.result]].forEach(function (x) {
+    // What the network learns, anonymized: the part type, its life and the watch count (no raw data, no site).
+    const exp = data.experience["AB-017"];
+    const E = window.SynesisEngine;
+    const learned = "Roulement " + exp.part + " : fin de vie à " + E.revsText(exp.lifeRevs) + ", surveiller dès " + E.revsText(exp.watchRevs) + " (données anonymisées)";
+    [["Si", ab.signal], ["Alors", data.tickets["P-104"].cause], ["Action validée", ab.action], ["Appris", learned], ["Résultat mesuré", ab.result]].forEach(function (x) {
       dl.append(el("dt", "", x[0]), el("dd", "", x[1]));
     });
     box.append(dl, buttons);
@@ -212,7 +217,7 @@
       loss.append(total, note);
       const motto = el("p", "motto fade", "Une usine apprend. Toutes sont immunisées");
       const drifting = store.isDrifting("P-104");
-      const start = ui.button(drifting ? "Dérive en cours…" : "Simuler une dérive", "btn", function () { store.inject("P-104"); render(); });
+      const start = ui.button(drifting ? "Dérive en cours…" : "Rejouer un incident", "btn", function () { store.inject("P-104"); render(); });
       start.disabled = drifting;
       const buttons = actions(start, link("Voir la maintenance", "maintenance.html", "btn-ghost"));
       ui.rise([title.children[0], title.children[1], motto, buttons, loss]);
@@ -220,10 +225,11 @@
       const sites = el("div", "sites");
       const cards = [siteCard("A", "P-104"), siteCard("B", "P-220"), siteCard("C", "C-12")];
       ui.rise(cards, 3);
-      sites.append.apply(sites, cards);
+      // The particle field goes under the cards, in the same grid (see reseau.css).
       const field = wave();
       field.classList.add("rise");
-      hero.append(text, sites, field);
+      sites.append.apply(sites, cards.concat([field]));
+      hero.append(text, sites);
       return hero;
     },
     alert: function () {
@@ -241,10 +247,9 @@
       const asset = ui.card("asset");
       ui.rise([asset], 2);
       const reading = el("div", "asset-reading");
-      reading.append(ui.reading(t.signal, series, fresh), el("span", "small muted", "+" + ui.value(t.signal, series[series.length - 1] - series[0]) + " sur 48 h · simulé"));
-      // Where the measure comes from: the real format (tag, PLC, protocol), synthetic values.
-      const origin = el("span", "small muted", t.signal.tag + " · " + t.signal.source.plc + " · " + t.signal.source.link);
-      asset.append(el("span", "avatar big", "A"), el("h2", "", t.signal.label), origin, reading, ui.chart(t.signal, series, fresh), ui.gauge("Confiance de la détection · estimation", t.confidence));
+      reading.append(ui.reading(t.signal, series, fresh), el("span", "small muted", "+" + ui.value(t.signal, series[series.length - 1] - series[0]) + " sur 48 h"));
+      // A short summary. The detail (data path, correlations, knowledge base) is in the ticket: maintenance.html.
+      asset.append(el("span", "avatar big", "A"), el("h2", "", t.signal.label), reading, ui.chart(t.signal, series, fresh), ui.gauge("Confiance de la détection · estimation", t.confidence));
       box.append(text, asset);
       return box;
     },
@@ -291,7 +296,7 @@
         return ui.button(x[1], "btn-ghost btn-sm", function () { store.inject(x[0]); render(); });
       });
     extra.hidden = step() !== "nominal" || buttons.length === 0;
-    extra.replaceChildren.apply(extra, [el("span", "", "Autres dérives simulées")].concat(buttons));
+    extra.replaceChildren.apply(extra, [el("span", "", "Autres incidents")].concat(buttons));
   }
 
   // Losses grow while a ticket stays open.
@@ -303,7 +308,7 @@
     ui.count(total, l.total, ui.euro);
     lastTotal = l.total;
     const live = Object.keys(data.signals).some(store.isLive);
-    document.getElementById("lossNote").textContent = "Pertes sur le réseau · 30 jours · simulé" + (l.rate ? " · + " + ui.euro(l.rate) + " / h" : "") + (live || l.rate ? " · temps accéléré : 1 s ≈ 5 h" : "");
+    document.getElementById("lossNote").textContent = "Pertes sur le réseau · 30 jours" + (l.rate ? " · + " + ui.euro(l.rate) + " / h" : "");
   }
 
   function render() {

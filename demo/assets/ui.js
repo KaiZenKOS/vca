@@ -108,10 +108,26 @@ window.SynesisUI = (function () {
 
   function value(signal, v) { return num(v, digits(signal)) + " " + signal.unit; }
 
+  // A state: a round icon, then its text. No badge box. Color keeps its meaning:
+  // red = alarm, violet = antibody (preventive), neutral = normal or to check.
+  const STATE_ICONS = {
+    alarm: "M12 7v6M12 16.6v.1",
+    ab: "M11 20v-5.6L7.2 10.6M13 20v-5.6l3.8-3.8M3.7 8.8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M16.9 8.8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0",
+    ok: "M7.5 12.5l3 3 6-6.5",
+    check: "M3 12.5h3.6l2-4.6 3.2 9 2.2-6.4 1.6 2H21"
+  };
+
+  function stateIcon(tone) {
+    const box = el("span", "pill-icon");
+    const s = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    s.append(svg("path", { d: STATE_ICONS[tone] || STATE_ICONS.check }));
+    box.append(s);
+    return box;
+  }
+
   function pill(text, tone) {
     const p = el("span", "pill" + (tone ? " " + tone : ""));
-    if (tone) p.append(el("span", "dot " + tone));
-    p.append(document.createTextNode(text));
+    p.append(stateIcon(tone), el("span", "pill-text", text));
     return p;
   }
 
@@ -226,7 +242,7 @@ window.SynesisUI = (function () {
   // The format is real, the values are synthetic. "related": other measures of the asset, now.
   function sources(signal, related) {
     const box = card("sources");
-    box.append(el("span", "fact-label", "Sources · format réel, valeurs synthétiques"));
+    box.append(el("span", "fact-label", "Sources"));
     const s = signal.source;
     const dl = el("dl", "source-list");
     [["Capteur", s.sensor], ["Automate", s.plc + " · " + s.link], ["Adresse", s.address], ["Niveaux ISA-95", s.levels], ["Référence", s.norm]].forEach(function (x) {
@@ -240,6 +256,149 @@ window.SynesisUI = (function () {
       row.append(name, el("strong", "", value(r, r.series[r.series.length - 1])), spark(r, r.series));
       box.append(row);
     });
+    return box;
+  }
+
+  // Field hardware icons: PLC chip, thermometer, gauge, sensor, watch agent.
+  const HW_ICONS = {
+    plc: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+    temp: "M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0zM12 10v6",
+    gauge: "M4.5 16a7.5 7.5 0 1 1 15 0M12 16l3.5-4.5",
+    sensor: "M12 13.5a1.5 1.5 0 1 0 0-3a1.5 1.5 0 1 0 0 3zM8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8",
+    watch: "M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6zM12 14.5a2.5 2.5 0 1 0 0-5a2.5 2.5 0 1 0 0 5z",
+    bearing: "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 5.6v.1M18.4 12h-.1M12 18.4v-.1M5.6 12h.1"
+  };
+
+  function hwIcon(kind) {
+    const box = el("span", "hw-icon");
+    const s = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+    s.append(svg("path", { d: HW_ICONS[kind] }));
+    box.append(s);
+    return box;
+  }
+
+  // Knowledge base card (no AI): machine → part, datasheet life (ISO 281), run counter,
+  // anonymized network experience, trend forecast. Every number comes from engine.knowledge().
+  function knowledge(signal, kb) {
+    const E = window.SynesisEngine;
+    const c = kb.component, l = kb.life, x = kb.experience;
+    const box = card("knowledge");
+    const head = el("div", "corr-head");
+    head.append(el("span", "fact-label", "Base de connaissance · sans IA"), el("span", "small muted", "fiche, compteur, réseau"));
+    const path = el("div", "kb-path");
+    path.append(hwIcon("bearing"), el("span", "", signal.label + " → " + c.location.toLowerCase() + " → "), el("strong", "", c.part.label.replace("Roulement rigide à billes", "roulement")), el("span", "small muted", c.part.ref));
+    // Life bar: 0 → datasheet L10. Marks: watch count and end of life seen on the network.
+    const life = el("div", "life");
+    const track = el("div", "life-track");
+    const pct = function (r) { return Math.min(100, r / l.l10 * 100).toFixed(1) + "%"; };
+    const fill = el("span", "life-fill" + (kb.open ? " open" : ""));
+    fill.style.width = pct(l.revs);
+    track.append(fill);
+    if (x) {
+      [["watch", x.watchRevs], ["end", x.lifeRevs]].forEach(function (m) {
+        const mark = el("span", "life-mark " + m[0]);
+        mark.style.left = pct(m[1]);
+        track.append(mark);
+      });
+    }
+    const now = el("span", "life-now");
+    now.style.left = pct(l.revs);
+    track.append(now);
+    const scale = el("div", "life-scale");
+    scale.append(el("span", "", "0"), el("span", "", "L10 de la fiche · " + E.revsText(l.l10) + " " + E.hoursText(l.l10h)));
+    const legend = el("ul", "life-legend");
+    const item = function (cls, text) { const li = el("li", ""); li.append(el("span", "life-key " + cls), el("span", "", text)); return li; };
+    legend.append(item("now", kb.renewed ? "Roulement neuf · compteur à 0" : "Ce roulement · " + E.revsText(l.revs) + " (" + Math.round(l.used * 100) + " %)"));
+    if (x) {
+      legend.append(item("watch", "Surveiller dès " + E.revsText(x.watchRevs)), item("end", "Fin de vie vue sur le réseau · " + E.revsText(x.lifeRevs)));
+    }
+    life.append(track, scale, legend);
+    const dl = el("dl", "source-list");
+    const row = function (k, v) { dl.append(el("dt", "", k), el("dd", "", v)); };
+    row("Fiche", "C = " + E.fr(c.part.C, 1) + " kN, charge " + E.fr(c.load, 1) + " kN, " + E.group(c.rpm) + " tr/min → L10 (ISO 281)");
+    row("Compteur", kb.renewed ? "remis à 0 h après le changement du roulement" : E.group(l.hours) + " h de marche depuis le dernier changement");
+    row("Réseau", !x ? "aucun retour pour ce roulement" : kb.ownLesson ? "leçon de ce site, partagée en " + x.antibody + " sans données brutes"
+      : "données anonymisées de " + x.plants + " autre usine, même roulement (" + x.antibody + ")");
+    const next = kb.forecast.filter(function (f) { return f.hours !== null && f.hours > 0; }).slice(0, 2);
+    const reached = kb.forecast.filter(function (f) { return f.hours === 0; }).pop();
+    if (kb.open && (next.length || reached)) {
+      const said = { "alarme": "alarme dépassée", "zone D": "zone D atteinte", "arrêt conseillé": "seuil d’arrêt atteint" };
+      const parts = (reached ? [said[reached.label]] : []).concat(next.map(function (f) { return f.label + " (" + E.fr(f.level, 1) + " " + signal.unit + ") dans " + E.hoursText(f.hours); }));
+      row("Prévision", parts.join(" · ") + " — tendance des 8 dernières mesures, prolongée");
+      row("Durée restante", E.hoursText(kb.leftDatasheet) + " selon la fiche" + (kb.leftNetwork !== null ? ", " + E.hoursText(kb.leftNetwork) + " selon le réseau" : ""));
+    }
+    box.append(head, path, life, dl);
+    if (kb.open) {
+      const tone = x && !kb.ownLesson ? "ab" : "alarm";
+      const verdict = el("p", "kb-verdict " + tone);
+      verdict.append(stateIcon(tone), el("span", "", "Palier possiblement en fin de vie précoce par rapport à la fiche technique : " + Math.round(l.used * 100) + " % de la durée L10" +
+        (tone === "ab" && kb.tempRise !== null ? ", palier +" + E.fr(kb.tempRise, 1) + " °C sur sa base" : "")));
+      box.append(verdict);
+    }
+    return box;
+  }
+
+  // The data path: sensors → PLC → site agent. Only the alert leaves the site.
+  function chain(signal, related) {
+    const box = el("div", "chain");
+    box.setAttribute("aria-label", "Chemin de la mesure : capteurs, automate, agent de veille du site " + signal.site);
+    // Sensor tags only: computed values ("Calcul : ...") and MES data are not field sensors.
+    const tags = [signal.tag];
+    (related || []).forEach(function (r) { if (/^[A-Z]{2}-\d+$/.test(r.tag) && tags.indexOf(r.tag) === -1) tags.push(r.tag); });
+    [["sensor", "Capteurs", tags.join(" · ")], ["plc", "Automate", signal.source.short], ["watch", "Agent", "Veille " + signal.site]].forEach(function (n, i) {
+      if (i) box.append(el("span", "chain-arrow", "→"));
+      const node = el("div", "chain-node");
+      const text = el("span", "chain-text");
+      text.append(el("span", "chain-label", n[1]), el("span", "", n[2]));
+      node.append(hwIcon(n[0]), text);
+      box.append(node);
+    });
+    return box;
+  }
+
+  // Scale of a series for the overlay: its own range, never zoomed under 12 % of the sensor range.
+  function scale(s, min, max) {
+    let lo = Math.min.apply(null, s), hi = Math.max.apply(null, s);
+    const floor = (max - min) * 0.12;
+    if (hi - lo < floor) { const mid = (hi + lo) / 2; lo = mid - floor / 2; hi = mid + floor / 2; }
+    return function (v) { return (v - lo) / (hi - lo); };
+  }
+
+  // Correlation card of the diagnostic agent: the signal and its related measures on one chart
+  // (each on its own scale), r for each measure, and what it means. All numbers are computed.
+  function correlation(signal, corr) {
+    const box = card("correlation");
+    const head = el("div", "corr-head");
+    head.append(el("span", "fact-label", "Corrélations · Agent Diagnostic"), el("span", "small muted", "20 mesures, 48 h"));
+    const w = 600, h = 150, pad = 10;
+    const root = svg("svg", { viewBox: "0 0 " + w + " " + h, preserveAspectRatio: "none", class: "overlay", role: "img",
+      "aria-label": signal.label + " et " + corr.pairs.map(function (p) { return p.label; }).join(", ") + " sur 48 heures" });
+    const lines = [{ s: corr.series, min: signal.min, max: signal.max, cls: "curve" }].concat(corr.pairs.map(function (p, i) {
+      return { s: p.series, min: p.min, max: p.max, cls: "curve-" + (i + 2) };
+    }));
+    lines.slice().reverse().forEach(function (l) {
+      const f = scale(l.s, l.min, l.max);
+      const d = l.s.map(function (v, i) { return (i ? "L " : "M ") + (i * w / (l.s.length - 1)).toFixed(1) + " " + (h - pad - f(v) * (h - 2 * pad)).toFixed(1); }).join(" ");
+      root.append(svg("path", { d: d, class: l.cls }));
+    });
+    const legend = el("ul", "corr-legend");
+    const row = function (cls, tag, label, text, r) {
+      const li = el("li", "");
+      const name = el("span", "corr-name");
+      name.append(el("span", "corr-key " + cls), el("span", "", label), el("span", "small muted", tag));
+      li.append(name, el("span", "small muted", text), r === null ? el("span", "corr-r", "") : el("strong", "corr-r", "r = " + fr(r, 2)));
+      return li;
+    };
+    const fr = window.SynesisEngine.fr;
+    const fmt = function (x, s) { return fr(s[0], digits(x)) + " → " + fr(s[s.length - 1], digits(x)) + " " + x.unit; };
+    legend.append(row("curve", signal.tag, signal.label, fmt(signal, corr.series), null));
+    corr.pairs.forEach(function (p, i) { legend.append(row("curve-" + (i + 2), p.tag.replace(/^Calcul : /, ""), p.label, fmt(p, p.series), p.r)); });
+    box.append(head, root, legend);
+    if (corr.text) {
+      const out = el("p", "corr-text");
+      out.append(el("span", "fact-label", "Déduction"), el("span", "", corr.text));
+      box.append(out);
+    }
     return box;
   }
 
@@ -298,5 +457,5 @@ window.SynesisUI = (function () {
     return b;
   }
 
-  return { reduced: reduced, count: count, reading: reading, rise: rise, enter: enter, flash: flash, el: el, svg: svg, button: button, num: num, euro: euro, value: value, pill: pill, ticketPill: ticketPill, fact: fact, card: card, who: who, gauge: gauge, track: track, chart: chart, spark: spark, sources: sources, explanation: explanation, explainButton: explainButton };
+  return { reduced: reduced, count: count, reading: reading, rise: rise, enter: enter, flash: flash, el: el, svg: svg, button: button, num: num, euro: euro, value: value, pill: pill, stateIcon: stateIcon, ticketPill: ticketPill, fact: fact, card: card, who: who, gauge: gauge, track: track, chart: chart, spark: spark, sources: sources, knowledge: knowledge, chain: chain, correlation: correlation, hwIcon: hwIcon, explanation: explanation, explainButton: explainButton };
 })();

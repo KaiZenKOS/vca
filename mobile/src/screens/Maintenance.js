@@ -9,7 +9,7 @@ import { Button, Card, Chart, Fact, Gauge, LinkButton, Pill, Spark, T, Who } fro
 import { Explanation } from './Network';
 
 function statePill(t) {
-  if (t.status === 'done') return <Pill label="Résolu" />;
+  if (t.status === 'done') return <Pill label="Résolu" tone="ok" />;
   if (t.status === 'doing') return <Pill label="En cours" tone={toneOf(t)} />;
   if (t.severity === 'prev') return <Pill label="Préventif" tone="ab" />;
   if (t.severity === 'check') return <Pill label="À vérifier" />;
@@ -31,7 +31,7 @@ function Closure({ ticket, act, say }) {
   };
   return (
     <View style={s.stack}>
-      <T size={12} tone={color.muted}>{rules.label + ' (valeur simulée)'}</T>
+      <T size={12} tone={color.muted}>{rules.label}</T>
       <View style={s.input}>
         <TextInput
           value={measure}
@@ -63,7 +63,7 @@ export default function Maintenance({ act, go, say, explain, explained, selected
         <T size={32}>Tickets</T>
         <Card style={s.empty}>
           <T size={18} medium>Aucun ticket</T>
-          <T tone={color.soft} style={s.middle}>Les règles de détection surveillent les signaux. Lancez une dérive simulée depuis l’écran Réseau.</T>
+          <T tone={color.soft} style={s.middle}>Les règles de détection surveillent les signaux. Aucun ticket ouvert.</T>
           <Button primary label="Aller au réseau" onPress={() => go('network')} />
         </Card>
       </>
@@ -87,7 +87,7 @@ export default function Maintenance({ act, go, say, explain, explained, selected
               <T size={22} medium>{value(x.signal, last(x.asset))}</T>
               <Spark signal={x.signal} series={store.series(x.asset)} style={s.mini} />
             </View>
-            <T size={12} tone={color.muted}>{x.status === 'done' ? 'Clôturé' : x.lossPerHour ? 'Perte estimée ' + euro(x.lossPerHour) + ' / h · simulé' : 'Détecté avant la casse'}</T>
+            <T size={12} tone={color.muted}>{x.status === 'done' ? 'Clôturé' : x.lossPerHour ? 'Perte estimée ' + euro(x.lossPerHour) + ' / h' : 'Détecté avant la casse'}</T>
           </Card>
         ))}
       </ScrollView>
@@ -106,7 +106,7 @@ export default function Maintenance({ act, go, say, explain, explained, selected
         {t.status === 'doing' && <Closure key={t.id} ticket={t} act={act} say={say} />}
         {t.status === 'done' && (
           <View style={s.stack}>
-            <Fact label="Mesure après intervention (simulée)">{store.formatMeasure(t.asset, store.ticket(t.asset).measure)}</Fact>
+            <Fact label="Mesure après intervention">{store.formatMeasure(t.asset, store.ticket(t.asset).measure)}</Fact>
             {!t.rejected && created && !created.shared && (
               <Button primary label={'Partager l’anticorps ' + created.id} onPress={() => { say(created.id + ' partagé avec les autres sites'); act(() => store.share(created.id)); }} />
             )}

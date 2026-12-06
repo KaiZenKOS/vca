@@ -27,15 +27,15 @@ function Nominal({ act, go, width }) {
         <Site site="B" asset="P-220" go={go} />
         <Site site="C" asset="C-12" go={go} />
       </View>
-      <Button primary label={store.isDrifting('P-104') ? 'Dérive en cours…' : 'Simuler une dérive'} disabled={store.isDrifting('P-104')} onPress={() => act(() => store.inject('P-104'))} />
+      <Button primary label={store.isDrifting('P-104') ? 'Dérive en cours…' : 'Rejouer un incident'} disabled={store.isDrifting('P-104')} onPress={() => act(() => store.inject('P-104'))} />
       <Button label="Voir la maintenance" onPress={() => go('maintenance')} />
       <View>
         <T size={40} medium>{euro(losses.total)}</T>
-        <T size={12} tone={color.muted}>{'Pertes sur le réseau · 30 jours · simulé' + (losses.rate ? ' · + ' + euro(losses.rate) + ' / h · temps accéléré' : '')}</T>
+        <T size={12} tone={color.muted}>{'Pertes sur le réseau · 30 jours' + (losses.rate ? ' · + ' + euro(losses.rate) + ' / h' : '')}</T>
       </View>
       {others.length > 0 && (
         <View style={s.list}>
-          <T size={13} tone={color.muted}>Autres dérives simulées</T>
+          <T size={13} tone={color.muted}>Autres incidents</T>
           {others.map(([asset, label]) => <Button key={asset} label={label} onPress={() => act(() => store.inject(asset))} />)}
         </View>
       )}
@@ -56,7 +56,7 @@ function Alert({ go, explain, explained }) {
         <T size={18} medium>{t.signal.label}</T>
         <View style={s.centered}>
           <T size={40} medium>{value(t.signal, series[series.length - 1])}</T>
-          <T size={12} tone={color.muted}>{'+' + value(t.signal, series[series.length - 1] - series[0]) + ' sur 48 h · simulé'}</T>
+          <T size={12} tone={color.muted}>{'+' + value(t.signal, series[series.length - 1] - series[0]) + ' sur 48 h'}</T>
         </View>
         <Chart signal={t.signal} series={series} />
         <Gauge label="Confiance de la détection · estimation" percent={t.confidence} />
@@ -82,7 +82,7 @@ function Antibody({ act, go, shared }) {
   const t = store.ticket('P-220');
   const done = t && t.status === 'done';
   const title = !shared ? 'La solution du site A est prête à partir' : !t ? 'Le site B surveille P-220 avec la règle du site A' : done ? 'Le site B a évité la panne' : 'Le site B est protégé avant la panne';
-  const rule = [['Si', ab.signal], ['Alors', data.tickets['P-104'].cause], ['Action validée', ab.action], ['Résultat · simulé', ab.result]];
+  const rule = [['Si', ab.signal], ['Alors', data.tickets['P-104'].cause], ['Action validée', ab.action], ['Résultat mesuré', ab.result]];
   return (
     <>
       <View style={s.centered}>

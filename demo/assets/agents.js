@@ -30,27 +30,81 @@
     spread: c(12, 12, 1.6) + "M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"
   };
 
-  const RULES = { seuil: "alarme 4,5 mm/s, zone C", anticorps: "AB-017, avant l’alarme", fuite: "fuite d’air", capteur: "verre pH fissuré", rebuts: "rebuts > 3 %", rosee: "AB-021, avant les rebuts" };
+  const RULES = { seuil: "alarme 4,5 mm/s, zone C", anticorps: "AB-017 : roulement 6309 surveillé, palier qui chauffe", fuite: "fuite d’air", capteur: "verre pH fissuré", rebuts: "rebuts > 3 %", rosee: "AB-021, avant les rebuts" };
   const BASE_RULES = 4; // vibration alarm, air leak, pH glass, reject rate (engine.js)
   // Pauses between the steps of one event, so each agent can be seen at work (ms)
-  const T = { create: 400, cause: 2200, route: 2800, rule: 1600, sent: 1200, learn: 1800 };
+  const T = { create: 400, corr: 600, kb: 1800, cause: 3400, route: 4000, rule: 1600, sent: 1200, learn: 1800 };
 
   function site(asset) { return data.signals[asset].site; }
   function ticketId(asset) { return data.tickets[asset].id; }
   function lower(text) { return text.charAt(0).toLowerCase() + text.slice(1); }
 
-  // Log lines from the timestamped facts. A line with a time in the future waits.
+  // The tags a site agent reads for an asset (main signal and related measures).
+  function tags(asset) {
+    const s = data.signals[asset];
+    const list = [s.tag].concat((s.related || []).map(function (r) { return r.tag.replace(/^Calcul : /, ""); }));
+    return list.filter(function (t, i) { return list.indexOf(t) === i && t.indexOf(" ") === -1; }).join(", ");
+  }
+
+  // The correlations the diagnostic agent computed when the rule fired (same code as the cards).
+  function correlationText(asset, rule) {
+    const E = window.SynesisEngine;
+    const s = data.signals[asset];
+    const plan = E.firstAlert(s, rule === "anticorps" || rule === "rosee");
+    if (!plan || !s.related) return "";
+    return "corrèle " + s.tag + " avec " + E.correlate(s, plan.step).map(function (p) { return lower(p.label) + " (r = " + E.fr(p.r, 2) + ")"; }).join(", ");
+  }
+
+  // What the knowledge base says at the alert (no AI): part, share of its datasheet life.
+  function knowledgeText(asset, rule) {
+    const E = window.SynesisEngine;
+    const s = data.signals[asset];
+    if (!s.component) return "";
+    const knows = rule === "anticorps";
+    const plan = E.firstAlert(s, knows);
+    if (!plan) return "";
+    const kb = E.knowledge(s, plan.step, knows, false);
+    return "roulement " + s.component.part.label.split(" ").pop() + " à " + E.revsText(kb.life.revs) + ", " + Math.round(kb.life.used * 100) + " % de sa durée L10" +
+      (kb.experience ? ", au-delà du seuil réseau" : "") + " : fin de vie précoce";
+  }
+
+  // A site that loads a network experience: which of its machines it now watches.
+  function watching(site, antibodyId) {
+    const E = window.SynesisEngine;
+    const list = Object.keys(data.signals).filter(function (a) {
+      const s = data.signals[a];
+      return s.site === site && s.watch && s.watch.antibody === antibodyId && s.component;
+    }).map(function (a) {
+      const s = data.signals[a];
+      const life = E.bearingLife(s.component, 0);
+      return a + " (" + s.component.part.label.split(" ").pop() + " à " + E.revsText(life.revs) + (life.revs >= s.watch.watchRevs ? ", déjà au-delà du seuil" : "") + ")";
+    });
+    return list.length ? " · surveille " + list.join(", ") : "";
+  }
+
+  // The PLCs a site agent reads.
+  function plcs(site) {
+    const list = Object.keys(data.signals).filter(function (a) { return data.signals[a].site === site; })
+      .map(function (a) { return data.signals[a].source.short.split(" · ")[0]; });
+    return list.filter(function (p, i) { return list.indexOf(p) === i; }).join(", ");
+  }
+
   function online() { return !!(window.SynesisLink && window.SynesisLink.status.mode === "online"); }
 
+  // Log lines from the timestamped facts. A line with a time in the future waits.
+  // "who" is the agent that says the line (its name lights up). "spawn" marks the line that
+  // creates the agent "to": that agent leaves the orchestrator, so no message dot is needed.
   function lines() {
     const out = [];
     const meta = store.agents();
     const live = online();
-    function add(at, key, from, to, text, tone) { out.push({ at: at, key: key, from: from, to: to, text: text, tone: tone || "" }); }
+    function add(at, key, from, to, text, tone, extra) {
+      out.push(Object.assign({ at: at, key: key, from: from, to: to, text: text, tone: tone || "", who: from || to, spawn: false }, extra));
+    }
     store.history().forEach(function (h) {
       const a = h.asset;
       if (h.type === "drift") {
-        add(h.at, "drift:" + a, null, "watch-" + site(a), "Simulation · dérive de " + data.signals[a].label + " (scénario de démo)", "muted");
+        add(h.at, "drift:" + a, null, "watch-" + site(a), "Veille " + site(a) + " · lit " + tags(a) + " sur l’automate " + data.signals[a].source.short, "muted");
       } else if (h.type === "open") {
         const id = ticketId(a);
         const tpl = data.tickets[a];
@@ -58,8 +112,14 @@
         // With the server engine: real creation time, and the cause appears when the agent has finished.
         const m = meta["diag:" + a];
         const born = m && m.at ? Math.max(m.at, h.at + 200) : h.at + T.create;
-        const found = m && m.doneAt ? Math.max(m.doneAt, born + 1200) : live && m ? Infinity : h.at + T.cause;
-        add(born, "diag:" + a, "hub", "diag-" + a, "Orchestrateur · crée l’agent Diagnostic " + id + (m && m.instance ? " · instance " + m.instance : ""));
+        // The agent first correlates the measures (line shown about 1.2 s), then gives the cause.
+        const found = m && m.doneAt ? Math.max(m.doneAt, born + T.cause - T.create) : live && m ? Infinity : h.at + T.cause;
+        // The server instance id stays in the tooltip of the agent: the log stays short.
+        add(born, "diag:" + a, "hub", "diag-" + a, "Orchestrateur · crée l’agent Diagnostic " + id, "", { spawn: true });
+        const corr = correlationText(a, h.rule);
+        if (corr) add(born + T.corr, "corr:" + a, null, "diag-" + a, "Diagnostic " + id + " · " + corr);
+        const kb = knowledgeText(a, h.rule);
+        if (kb) add(born + T.kb, "kb:" + a, null, "diag-" + a, "Diagnostic " + id + " · base de connaissance : " + kb);
         add(found, "cause:" + a, "diag-" + a, "hub", "Diagnostic " + id + " · cause probable : " + lower(tpl.cause) + " (" + tpl.confidence + " %)" + (m && m.model ? " · explication IA prête" : ""));
         add(m ? found + 600 : h.at + T.route, "route:" + a, "hub", "human", "Orchestrateur · " + id + " envoyé au technicien");
       } else if (h.type === "take") {
@@ -69,16 +129,16 @@
       } else if (h.type === "close") {
         add(h.at, "close:" + a, "human", "hub", "Technicien · clôture " + ticketId(a) + ", mesure " + store.formatMeasure(a, h.measure));
         if (h.antibody) {
-          add(h.at + T.create, "ab:" + h.antibody, "hub", "ab-" + h.antibody, "Orchestrateur · crée l’agent Anticorps " + h.antibody, "ab");
+          add(h.at + T.create, "ab:" + h.antibody, "hub", "ab-" + h.antibody, "Orchestrateur · crée l’agent Anticorps " + h.antibody, "ab", { spawn: true });
           add(h.at + T.rule, "rule:" + h.antibody, "ab-" + h.antibody, "hub", "Anticorps " + h.antibody + " · règle écrite, validée par le technicien", "ab");
         }
       } else if (h.type === "share") {
         const ab = store.antibodies().find(function (x) { return x.id === h.id; });
         if (!ab) return;
-        add(h.at, "spread:" + h.id, "hub", "spread-" + h.id, "Orchestrateur · crée l’agent Diffusion " + h.id, "ab");
+        add(h.at, "spread:" + h.id, "hub", "spread-" + h.id, "Orchestrateur · crée l’agent Diffusion " + h.id, "ab", { spawn: true });
         add(h.at + T.sent, "sent:" + h.id, "spread-" + h.id, "hub", "Diffusion " + h.id + " · règle envoyée, les mesures brutes restent sur site", "ab");
         ab.sharedTo.forEach(function (s, i) {
-          add(h.at + T.learn + i * 500, "learn:" + s + ":" + h.id, "spread-" + h.id, "watch-" + s, "Veille " + s + " · nouvelle règle " + h.id + " chargée", "ab");
+          add(h.at + T.learn + i * 500, "learn:" + s + ":" + h.id, "spread-" + h.id, "watch-" + s, "Veille " + s + " · nouvelle règle " + h.id + " chargée" + watching(s, h.id), "ab", { who: "watch-" + s });
         });
       }
     });
@@ -91,11 +151,12 @@
     return online() && l.instances && l.instances.sites && l.instances.sites[site] ? " · instance " + l.instances.sites[site] : "";
   }
 
-  // The agents on screen. "shown" = log lines already visible (key -> time).
+  // The agents on screen, the orchestrator first. "shown" = log lines already visible (key -> time).
+  // "state" is the short text under an agent, empty when nothing happens; "tip" is the full text.
   function agents(shown) {
     const tickets = store.tickets();
     const antibodies = store.antibodies();
-    const list = data.sites.map(function (s) {
+    const watch = data.sites.map(function (s) {
       const known = antibodies.filter(function (a) {
         if (a.origin === s.id) return true;
         if (a.sharedTo.indexOf(s.id) === -1) return false;
@@ -106,8 +167,9 @@
       const prev = open.find(function (t) { return t.severity === "prev"; });
       const live = Object.keys(data.signals).some(function (a) { return data.signals[a].site === s.id && store.isLive(a); });
       return {
-        key: "watch-" + s.id, icon: "watch", name: "Veille " + s.id, sub: (BASE_RULES + known) + " règles" + instance(s.id),
-        state: alarm ? "alerte " + alarm.id : prev ? "préventif " + prev.id : open.length ? "à vérifier" : live ? "mesures en direct" : "surveille",
+        key: "watch-" + s.id, icon: "watch", name: "Veille " + s.id, sub: (BASE_RULES + known) + " règles · " + plcs(s.id) + instance(s.id),
+        state: alarm ? "alarme" : prev ? "préventif" : open.length ? "à vérifier" : live ? "en direct" : "",
+        tip: alarm ? "alarme " + alarm.id : prev ? "préventif " + prev.id : open.length ? "à vérifier" : live ? "lit les mesures en direct" : "surveille",
         tone: alarm ? "alarm" : prev ? "ab" : "", working: live && !alarm && !prev, permanent: true
       };
     });
@@ -117,9 +179,11 @@
       const a = t.asset;
       if (!shown.has("diag:" + a)) return;
       const found = shown.has("cause:" + a);
+      const m = meta["diag:" + a];
+      const state = !found ? "analyse…" : t.status !== "done" ? "cause · " + t.confidence + " %" : t.rejected ? "cause rejetée" : "terminé";
       created.push({
-        at: shown.get("diag:" + a), key: "diag-" + a, icon: "diag", name: "Diagnostic", sub: t.id + (meta["diag:" + a] ? " · instance " + meta["diag:" + a].instance : ""),
-        state: !found ? "analyse…" : t.status !== "done" ? "cause · " + t.confidence + " %" : t.rejected ? "cause rejetée" : "terminé",
+        at: shown.get("diag:" + a), key: "diag-" + a, icon: "diag", name: "Diagnostic", sub: t.id + (m ? " · instance " + m.instance : ""),
+        state: state, tip: found ? state : shown.has("kb:" + a) ? "lit la base de connaissance" : shown.has("corr:" + a) ? "corrélations calculées" : "corrèle les mesures",
         working: !found, dim: t.status === "done"
       });
     });
@@ -129,13 +193,15 @@
       const waiting = routed.find(function (t) { return t.status === "new"; });
       created.push({
         at: Math.min.apply(null, routed.map(function (t) { return shown.get("route:" + t.asset); })), key: "human", icon: "human", name: "Technicien", sub: "humain",
-        state: doing ? "intervient · " + doing.id : waiting ? "ticket reçu · " + waiting.id : "disponible", working: !!doing, human: true
+        state: doing ? "intervient" : waiting ? "ticket reçu" : "disponible",
+        tip: doing ? "intervient · " + doing.id : waiting ? "ticket reçu · " + waiting.id : "disponible",
+        working: !!doing, human: true
       });
     }
     antibodies.filter(function (a) { return a.isNew; }).forEach(function (ab) {
       if (shown.has("ab:" + ab.id)) {
         const written = shown.has("rule:" + ab.id);
-        created.push({ at: shown.get("ab:" + ab.id), key: "ab-" + ab.id, icon: "ab", name: "Anticorps", sub: ab.id, state: !written ? "écrit la règle…" : ab.shared ? "partagé" : "règle validée", tone: "ab", working: !written });
+        created.push({ at: shown.get("ab:" + ab.id), key: "ab-" + ab.id, icon: "ab", name: "Anticorps", sub: ab.id, state: !written ? "écrit la règle" : ab.shared ? "partagé" : "règle validée", tone: "ab", working: !written });
       }
       if (shown.has("spread:" + ab.id)) {
         const sent = shown.has("sent:" + ab.id);
@@ -143,10 +209,19 @@
       }
     });
     created.sort(function (x, y) { return x.at - y.at; });
-    return list.concat(created);
+    const made = created.filter(function (a) { return !a.human; }).length;
+    const l = window.SynesisLink;
+    const hub = {
+      key: "hub", icon: "hub", name: "Orchestrateur", state: "", permanent: true, hub: true,
+      sub: "4 agents permanents · " + made + (made > 1 ? " créés" : " créé") + " à la demande" + (online() && l.instances ? " · instance " + l.instances.orchestrator + " · réseau " + l.net : "")
+    };
+    return [hub].concat(watch, created);
   }
 
   // ----- DOM -----
+  const EASE = "cubic-bezier(.2, .8, .2, 1)";
+  const FULL = "inset(0 0 0 0 round 24px)";
+
   function orb(name) {
     const o = el("span", "agent-orb");
     const s = ui.svg("svg", { viewBox: "0 0 24 24", class: "agent-icon", "aria-hidden": "true" });
@@ -155,48 +230,90 @@
     return o;
   }
 
+  // One glass capsule: the bus with the orchestrator and its agents, then the latest step.
   const dock = el("section", "dock");
   dock.setAttribute("aria-label", "Agents Synesis");
-  const hub = el("div", "dock-hub");
-  const hubText = el("div", "dock-hub-text");
-  const hubHead = el("div", "dock-hub-head");
-  const hubCount = el("span", "dock-count");
-  hubHead.append(el("strong", "", "Orchestrateur"), hubCount);
-  const log = el("div", "dock-log");
-  log.setAttribute("aria-live", "polite");
-  hubText.append(hubHead, log);
-  const hubOrb = orb("hub");
-  hub.append(hubText, hubOrb);
   const scroller = el("div", "agent-scroll");
   const track = el("div", "agent-track");
   scroller.append(track);
-  // Reduce the dock to one line (the orchestrator and its latest step). The choice is kept.
+  const log = el("div", "dock-log");
+  log.setAttribute("aria-live", "polite");
+  // Reduce the dock to one round button with the orchestrator icon, at the bottom center.
+  // The button still shows the state (alarm, agents at work) and glows on each new step.
+  // The choice is kept between pages.
   const toggle = el("button", "dock-toggle");
   toggle.type = "button";
-  const chevron = ui.svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+  const chevron = ui.svg("svg", { viewBox: "0 0 24 24", class: "icon-chevron", "aria-hidden": "true" });
   chevron.append(ui.svg("path", { d: "M6 9l6 6 6-6" }));
-  toggle.append(chevron);
-  dock.append(hub, scroller, toggle);
+  const hubIcon = ui.svg("svg", { viewBox: "0 0 24 24", class: "agent-icon icon-hub", "aria-hidden": "true" });
+  hubIcon.append(ui.svg("path", { d: ICONS.hub }));
+  toggle.append(chevron, hubIcon);
+  dock.append(scroller, log, toggle);
   page.append(dock);
   document.body.classList.add("has-dock");
+
+  function motion() { return !ui.reduced() && typeof dock.animate === "function"; }
+
   const MIN_KEY = "synesis-dock-min";
+  let lastText = "";
+  let wantSmall = false;
+  let morph = []; // running open / close animations
   function small() { return dock.classList.contains("min"); }
-  function setSmall(on) {
+  function label() {
+    const on = small();
+    const text = on ? "Afficher les agents" + (lastText ? " · " + lastText : "") : "Réduire le panneau des agents";
+    if (toggle.getAttribute("aria-label") !== text) toggle.setAttribute("aria-label", text);
+    if (toggle.title !== text) toggle.title = text;
+  }
+  function stopMorph() { morph.forEach(function (a) { a.cancel(); }); morph = []; }
+  // Where the round button sits: bottom center of the fixed dock, top center of the card on a phone page.
+  function buttonShape() {
+    return getComputedStyle(dock).position === "fixed"
+      ? "inset(calc(100% - 52px) calc(50% - 26px) 0 calc(50% - 26px) round 26px)"
+      : "inset(0 calc(50% - 26px) calc(100% - 52px) calc(50% - 26px) round 26px)";
+  }
+  function apply(on) {
     dock.classList.toggle("min", on);
     document.body.classList.toggle("dock-min", on);
     toggle.setAttribute("aria-expanded", String(!on));
-    toggle.setAttribute("aria-label", on ? "Afficher les agents" : "Réduire le panneau des agents");
-    toggle.title = on ? "Afficher les agents" : "Réduire";
+    label();
     try { window.localStorage.setItem(MIN_KEY, on ? "1" : ""); } catch (e) { /* memory only */ }
   }
-  toggle.addEventListener("click", function () { setSmall(!small()); });
+  // Close: the dock folds into the round button. Open: the button grows into the dock.
+  function setSmall(on, animate) {
+    wantSmall = on;
+    stopMorph();
+    const moving = animate && motion();
+    if (on && moving && !small()) {
+      const fold = dock.animate([{ clipPath: FULL }, { clipPath: buttonShape() }], { duration: 340, easing: "cubic-bezier(.4, 0, .2, 1)" });
+      morph = [fold].concat([scroller, log].map(function (n) { return n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-in", fill: "forwards" }); }));
+      fold.onfinish = function () { stopMorph(); apply(true); ui.flash(dock, "closing"); };
+      return;
+    }
+    dock.classList.remove("closing");
+    apply(on);
+    if (!on && moving) {
+      morph = [dock.animate([{ clipPath: buttonShape() }, { clipPath: FULL }], { duration: 560, easing: EASE })].concat(
+        [scroller, log].map(function (n) { return n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 160, easing: EASE, fill: "backwards" }); }));
+      morph[0].onfinish = function () { morph = []; };
+    }
+  }
+  toggle.addEventListener("click", function () { setSmall(!wantSmall, true); });
   let startSmall = false;
   try { startSmall = window.localStorage.getItem(MIN_KEY) === "1"; } catch (e) { /* ignore */ }
-  setSmall(startSmall);
+  setSmall(startSmall, false);
+
+  // First page of the visit: the dock rises, then its agents come in one by one.
+  let intro = false;
+  try { intro = !window.sessionStorage.getItem("synesis-dock-intro"); window.sessionStorage.setItem("synesis-dock-intro", "1"); } catch (e) { /* ignore */ }
+  if (intro && motion() && !startSmall) {
+    dock.classList.add("intro");
+    setTimeout(function () { dock.classList.remove("intro"); }, 2400);
+  }
 
   const pods = new Map();
   let seen = null; // log keys visible at the last draw
-  let logSig = "";
+  let logSig = null; // key of the line on screen ("" = the line without history)
 
   function pod() {
     const node = el("div", "agent");
@@ -214,40 +331,51 @@
     return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) { return String(n).padStart(2, "0"); }).join(":");
   }
 
-  function logLine(l, fresh, old) {
-    const p = el("p", "log-line" + (l.tone ? " " + l.tone : "") + (fresh ? " new" : "") + (old ? " old" : ""));
-    p.append(el("time", "", clock(l.at)), document.createTextNode(l.text));
+  // One log line: who says it and when, then what.
+  function logLine(l) {
+    const p = el("p", "log-line" + (l.tone ? " " + l.tone : ""));
+    const cut = l.text.indexOf(" · ");
+    const what = cut > 0 ? l.text.slice(cut + 3) : l.text;
+    const head = el("span", "log-head");
+    if (cut > 0) head.append(el("span", "log-who", l.text.slice(0, cut)));
+    head.append(el("time", "", clock(l.at)));
+    p.append(head, el("span", "log-text", what.charAt(0).toUpperCase() + what.slice(1)));
     return p;
   }
 
-  // Middle of an agent on the track. The hub sits just left of the track.
+  // Middle of an agent on the bus.
   function center(key) {
-    if (key === "hub") return 0;
     const p = pods.get(key);
     return p ? p.node.offsetLeft + p.node.offsetWidth / 2 : null;
   }
 
   function glow(node) {
-    if (ui.reduced() || !node.animate) return;
+    if (!node || !motion()) return;
     node.animate([{ boxShadow: "0 0 0 0 rgba(240, 237, 248, .8)" }, { boxShadow: "0 0 0 12px rgba(240, 237, 248, 0)" }], { duration: 700, easing: "ease-out" });
   }
 
-  // A message runs on the bus: source -> orchestrator -> target.
+  // A message runs on the bus at a steady speed: source -> orchestrator -> target.
   function packet(l, delay) {
-    if (!l.from || ui.reduced() || !track.animate || small()) return;
+    if (!l.from || l.spawn || !motion() || small()) return;
     setTimeout(function () {
       const keys = l.from === "hub" || l.to === "hub" ? [l.from, l.to] : [l.from, "hub", l.to];
       const xs = keys.map(center);
       if (xs.some(function (x) { return x === null; })) return;
-      const dot = el("span", "packet" + (l.tone ? " " + l.tone : ""));
-      track.append(dot);
       let dist = 0;
       for (let i = 1; i < xs.length; i++) dist += Math.abs(xs[i] - xs[i - 1]);
-      const run = dot.animate(xs.map(function (x) { return { transform: "translateX(" + x + "px)" }; }), { duration: Math.min(1500, 450 + dist * 1.1), easing: "cubic-bezier(.45, 0, .55, 1)" });
+      if (dist < 1) return;
+      let done = 0;
+      const frames = xs.map(function (x, i) {
+        if (i) done += Math.abs(x - xs[i - 1]);
+        return { transform: "translateX(" + x + "px)", offset: done / dist };
+      });
+      const dot = el("span", "packet" + (l.tone ? " " + l.tone : ""));
+      track.append(dot);
+      const run = dot.animate(frames, { duration: Math.min(1500, 450 + dist * 1.1), easing: "cubic-bezier(.45, 0, .55, 1)" });
       run.onfinish = function () {
         dot.remove();
-        const target = l.to === "hub" ? hubOrb : pods.get(l.to) && pods.get(l.to).node.querySelector(".agent-orb");
-        if (target) glow(target);
+        const p = pods.get(l.to);
+        if (p) glow(p.icon);
       };
     }, delay);
   }
@@ -258,56 +386,99 @@
     const shown = new Map(visible.map(function (l) { return [l.key, l.at]; }));
     const first = seen === null;
     const model = agents(shown);
+    const latest = visible[visible.length - 1];
+    const speaker = latest ? latest.who : "hub";
 
-    // Agents: add the new ones (with the creation animation), update the others
+    // Agents: remove the old ones, add the new ones, update all. The capsule width follows smoothly.
     const keys = new Set(model.map(function (a) { return a.key; }));
+    const changed = model.some(function (a) { return !pods.has(a.key); }) || Array.from(pods.keys()).some(function (k) { return !keys.has(k); });
+    const flip = !first && changed && motion() && !small() && !morph.length;
+    const before = flip ? dock.getBoundingClientRect().width : 0;
     pods.forEach(function (p, k) { if (!keys.has(k)) { p.node.remove(); pods.delete(k); } });
     let prev = null;
     let firstCreated = true;
-    let newest = null;
-    model.forEach(function (a) {
+    const fresh = [];
+    model.forEach(function (a, i) {
       let p = pods.get(a.key);
       if (!p) {
         p = pod();
         pods.set(a.key, p);
-        if (!first && !a.permanent) { p.node.classList.add("spawned"); newest = p.node; }
+        if (first) p.node.style.setProperty("--i", i);
+        else if (!small()) fresh.push({ node: p.node, agent: a });
       }
       if (p.iconName !== a.icon) { const o = orb(a.icon); p.icon.replaceWith(o); p.icon = o; p.iconName = a.icon; }
       const cls = p.node.classList;
+      cls.toggle("hub", !!a.hub);
       cls.toggle("alarm", a.tone === "alarm");
       cls.toggle("ab", a.tone === "ab");
       cls.toggle("working", !!a.working);
       cls.toggle("dim", !!a.dim);
       cls.toggle("human", !!a.human);
+      cls.toggle("speaking", a.key === speaker);
       cls.toggle("first-created", !a.permanent && firstCreated);
       if (!a.permanent) firstCreated = false;
       set(p.name, a.name);
-      const tip = a.name + " · " + a.sub + " · " + a.state;
-      if (p.node.title !== tip) p.node.title = tip;
       set(p.state, a.state);
-      const before = prev ? prev.nextSibling : track.firstChild;
-      if (p.node !== before) track.insertBefore(p.node, before);
+      const tip = [a.name, a.sub, a.tip || a.state].filter(Boolean).join(" · ");
+      if (p.node.title !== tip) p.node.title = tip;
+      const next = prev ? prev.nextSibling : track.firstChild;
+      if (p.node !== next) track.insertBefore(p.node, next);
       prev = p.node;
     });
-    // Narrow screen: the track scrolls. Bring a new agent into view.
-    if (newest && scroller.scrollWidth > scroller.clientWidth) {
-      const left = Math.max(0, newest.offsetLeft + newest.offsetWidth / 2 - scroller.clientWidth / 2);
-      if (scroller.scrollTo) scroller.scrollTo({ left: left, behavior: ui.reduced() ? "auto" : "smooth" });
-      else scroller.scrollLeft = left;
-    }
-    const made = model.filter(function (a) { return !a.permanent && !a.human; }).length;
-    const l = window.SynesisLink;
-    const hubTip = online() && l.instances ? "Orchestrateur · instance " + l.instances.orchestrator + " · réseau " + l.net : "Orchestrateur";
-    if (hubOrb.title !== hubTip) hubOrb.title = hubTip;
-    set(hubCount, "4 permanents · " + made + (made > 1 ? " créés" : " créé") + " à la demande");
 
-    // Log: the latest line, written in
-    const last = visible.slice(-1);
-    const sig = last.map(function (l) { return l.key; }).join("|");
+    if (fresh.length) {
+      const overflow = scroller.scrollWidth > scroller.clientWidth + 1;
+      const hub = pods.get("hub").node;
+      fresh.forEach(function (f) {
+        const n = f.node;
+        n.classList.add("spawned");
+        // An agent leaves the orchestrator and glides to its place. The technician (a human) just appears.
+        if (motion() && !overflow && !f.agent.human) {
+          n.animate([
+            { transform: "translateX(" + (hub.offsetLeft - n.offsetLeft) + "px) scale(.35)", opacity: 0 },
+            { opacity: 1, offset: .3 },
+            { transform: "translateX(0) scale(1)", opacity: 1 }
+          ], { duration: 820, easing: EASE });
+        } else n.classList.add("pop");
+        // Remove the classes after the animations: else they play again when the dock opens.
+        setTimeout(function () { n.classList.remove("spawned", "pop"); }, 1800);
+      });
+      // Narrow screen: the bus scrolls. Bring the newest agent into view.
+      if (overflow) {
+        const last = fresh[fresh.length - 1].node;
+        const left = Math.max(0, last.offsetLeft + last.offsetWidth / 2 - scroller.clientWidth / 2);
+        if (scroller.scrollTo) scroller.scrollTo({ left: left, behavior: motion() ? "smooth" : "auto" });
+        else scroller.scrollLeft = left;
+      }
+    }
+    if (flip) {
+      const after = dock.getBoundingClientRect().width;
+      if (Math.abs(after - before) > 1) dock.animate([{ width: before + "px" }, { width: after + "px" }], { duration: 620, easing: EASE });
+    }
+    // The round button (reduced dock) keeps the meaning of the colors: red = alarm, violet = antibody.
+    dock.classList.toggle("has-alarm", model.some(function (a) { return a.tone === "alarm"; }));
+    dock.classList.toggle("has-ab", model.some(function (a) { return a.tone === "ab" && a.working; }));
+    dock.classList.toggle("has-work", model.some(function (a) { return a.working; }));
+
+    // Log: the latest line. The old line leaves upward, the new one comes in from below.
+    const sig = latest ? latest.key : "";
     if (sig !== logSig) {
       logSig = sig;
-      if (!last.length) log.replaceChildren(logLine({ at: now, text: "Veille active sur 3 sites · aucune alerte", tone: "muted" }, false, false));
-      else log.replaceChildren.apply(log, last.map(function (l, i) { return logLine(l, !first && i === last.length - 1, i < last.length - 1); }));
+      const l = latest || { at: now, text: "Orchestrateur · veille active sur 3 sites, aucune alerte", tone: "muted" };
+      const line = logLine(l);
+      const old = Array.prototype.filter.call(log.children, function (n) { return !n.classList.contains("leaving"); });
+      log.append(line);
+      if (!first && motion() && !small()) {
+        old.forEach(function (o) {
+          o.classList.add("leaving");
+          o.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-10px)" }], { duration: 260, easing: "ease-in", fill: "forwards" });
+          // A timer, not onfinish: in a hidden tab the animation waits, the old line must still go.
+          setTimeout(function () { o.remove(); }, 300);
+        });
+        line.animate([{ opacity: 0, transform: "translateY(10px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 520, delay: 140, easing: EASE, fill: "backwards" });
+      } else old.forEach(function (o) { o.remove(); });
+      lastText = l.text;
+      label();
     }
 
     // Messages on the bus for the lines that just appeared
@@ -318,7 +489,7 @@
         packet(l, n * 280);
         n++;
       });
-      if (n) glow(hubOrb);
+      if (n) glow(small() ? toggle : pods.get("hub").icon);
     }
     seen = new Set(shown.keys());
   }

@@ -51,11 +51,31 @@ export function LinkButton({ label, onPress }) {
 
 const toneColor = (tone) => (tone === 'alarm' ? color.alarm : tone === 'ab' ? color.ab : color.soft);
 
+// State icons, the same paths as the web demo (ui.js): "!" alarm, antibody, tick, pulse line.
+const STATE_ICONS = {
+  alarm: 'M12 7v6M12 16.6v.1',
+  ab: 'M11 20v-5.6L7.2 10.6M13 20v-5.6l3.8-3.8M3.7 8.8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M16.9 8.8a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0',
+  ok: 'M7.5 12.5l3 3 6-6.5',
+  check: 'M3 12.5h3.6l2-4.6 3.2 9 2.2-6.4 1.6 2H21',
+};
+
+export function StateIcon({ tone }) {
+  const stroke = tone === 'alarm' ? color.alarm : tone === 'ab' ? color.ab : tone === 'ok' ? color.text : color.soft;
+  return (
+    <View style={[s.pillIcon, tone === 'alarm' && s.pillIconAlarm, tone === 'ab' && s.pillIconAb]}>
+      <Svg width={14} height={14} viewBox="0 0 24 24">
+        <Path d={STATE_ICONS[tone] || STATE_ICONS.check} stroke={stroke} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+    </View>
+  );
+}
+
+// State label: a round icon and colored text, no box.
 export function Pill({ label, tone }) {
   return (
-    <View style={[s.pill, tone === 'alarm' && { backgroundColor: color.alarmBg, borderColor: color.alarmLine }, tone === 'ab' && { backgroundColor: color.abBg, borderColor: color.abLine }]}>
-      <View style={[s.dot, { backgroundColor: toneColor(tone) }]} />
-      <T size={12} medium>{label}</T>
+    <View style={s.pill}>
+      <StateIcon tone={tone} />
+      <T size={13} medium tone={tone === 'alarm' ? '#fda4af' : tone === 'ab' ? '#cfc9ee' : color.text}>{label}</T>
     </View>
   );
 }
@@ -277,7 +297,10 @@ const s = StyleSheet.create({
   center: { textAlign: 'center' },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'center', paddingHorizontal: 8 },
   underline: { textDecorationLine: 'underline' },
-  pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 6, borderRadius: 99, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.glass },
+  pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pillIcon: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: '#13111c', alignItems: 'center', justifyContent: 'center' },
+  pillIconAlarm: { borderColor: color.alarmLine, backgroundColor: '#1c0f14' },
+  pillIconAb: { borderColor: color.abLine, backgroundColor: '#15132a' },
   dot: { width: 8, height: 8, borderRadius: 4 },
   avatar: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: color.glass, alignItems: 'center', justifyContent: 'center' },
   avatarBig: { width: 64, height: 64, borderRadius: 32 },

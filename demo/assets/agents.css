@@ -1,109 +1,129 @@
-/* Agent dock: orchestrator on the left, agents on a bus. Fixed at the bottom on a computer,
-   at the end of the page on a phone. Color keeps its meaning: red = alarm, violet = antibody. */
-.dock { position: fixed; z-index: 15; left: 24px; right: 24px; bottom: 12px; max-width: 1392px; margin: 0 auto; display: grid; grid-template-columns: 340px minmax(0, 1fr) 28px; gap: 12px; align-items: start; padding: 8px 14px; border-radius: 20px; border: 1px solid var(--line-strong); background: rgba(13, 12, 18, .84); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 -16px 48px rgba(0, 0, 0, .45); }
-body.has-dock .wrap { padding-bottom: 112px; }
+/* Agent dock: one glass capsule at the bottom center. The orchestrator and its agents sit on a bus;
+   the latest step is written on the right. On a phone the dock is a card at the end of the page.
+   Color keeps its meaning: red = alarm, violet = antibody. An idle agent shows only its name. */
+.dock { position: fixed; z-index: 15; left: 0; right: 0; bottom: 12px; width: -moz-fit-content; width: fit-content; max-width: min(1392px, calc(100% - 48px)); margin: 0 auto; display: flex; align-items: center; gap: 20px; padding: 8px 10px 8px 14px; border-radius: 24px; border: 1px solid var(--line-strong); background: rgba(13, 12, 18, .82); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 64px rgba(0, 0, 0, .55); }
+body.has-dock .wrap { padding-bottom: 120px; }
 
-/* Orchestrator: the latest step on one line, then its orb, linked to the bus */
-.dock-hub { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 10px; align-items: start; }
-.dock-hub::after { content: ""; position: absolute; top: 19px; right: -12px; width: 12px; height: 1px; background: rgba(240, 237, 248, .4); }
-.dock-hub-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 2px; }
-.dock-hub-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
-.dock-hub-head strong { font-size: 13px; font-weight: 500; }
-.dock-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: var(--muted); }
-.dock-log { min-height: 17px; }
-.log-line { margin: 0; font-size: 12px; line-height: 1.4; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.log-line time { margin-right: 8px; color: var(--muted); }
-.log-line.alarm { color: #fda4af; }
-.log-line.ab { color: #cfc9ee; }
-.log-line.muted { color: var(--soft); }
-.log-line.new { animation: sweep .7s steps(28) both; }
-.dock-hub .agent-orb { width: 36px; height: 36px; margin: 1px 0 0; color: var(--text); }
-.dock-hub .agent-icon { width: 20px; height: 20px; }
-.dock-hub .agent-orb::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px dashed var(--line-strong); animation: spin 14s linear infinite; }
-
-/* Reduce / show button */
-.dock-toggle { align-self: center; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: #13111c; color: var(--soft); cursor: pointer; transition: color .2s, border-color .2s; }
-.dock-toggle:hover { color: var(--text); border-color: rgba(255, 255, 255, .4); }
-.dock-toggle:focus-visible { outline: 2px solid var(--ab); outline-offset: 2px; }
-.dock-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: rotate .3s var(--ease); }
-
-/* Reduced: one pill, bottom right. The orchestrator orb, its latest step, the button. */
-.dock.min { left: auto; right: 24px; width: min(440px, calc(100% - 48px)); margin: 0; grid-template-columns: minmax(0, 1fr) 28px; gap: 8px; align-items: center; padding: 6px 6px 6px 8px; border-radius: 99px; animation: show .3s ease-out; }
-.dock.min .agent-scroll, .dock.min .dock-hub-head, .dock.min .dock-hub::after { display: none; }
-.dock.min .dock-hub { grid-template-columns: 30px minmax(0, 1fr); align-items: center; }
-.dock.min .dock-hub .agent-orb { order: -1; width: 30px; height: 30px; margin: 0; }
-.dock.min .dock-hub .agent-icon { width: 16px; height: 16px; }
-.dock.min .dock-hub-text { padding-top: 0; }
-.dock.min .dock-toggle svg { rotate: 180deg; }
-body.has-dock.dock-min .wrap { padding-bottom: 72px; }
-
-/* The bus and its agents */
-.agent-scroll { overflow-x: auto; scrollbar-width: none; }
+/* The bus. The padding gives room to the glows; the negative margin keeps the layout. */
+.agent-scroll { flex: 0 1 auto; min-width: 0; margin: -10px; padding: 10px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .agent-scroll::-webkit-scrollbar { display: none; }
-.agent-track { position: relative; display: flex; gap: 4px; min-width: max-content; padding-top: 4px; }
-.agent-track::before { content: ""; position: absolute; left: 0; right: 0; top: 19px; height: 1px; background: linear-gradient(90deg, rgba(240, 237, 248, .4), rgba(240, 237, 248, .1)); }
-.agent { position: relative; z-index: 1; flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 0; text-align: center; }
-.agent.first-created { margin-left: 20px; }
-.agent.first-created::before { content: ""; position: absolute; left: -12px; top: 2px; width: 1px; height: 30px; background: var(--line-strong); }
-.agent-orb { position: relative; width: 30px; height: 30px; margin-bottom: 4px; border-radius: 50%; display: grid; place-items: center; background: #13111c; border: 1px solid var(--line-strong); color: var(--soft); }
+.agent-track { position: relative; display: flex; min-width: max-content; }
+.agent-track::before { content: ""; position: absolute; left: 40px; right: 40px; top: 18px; height: 1px; background: linear-gradient(90deg, rgba(240, 237, 248, .35), rgba(240, 237, 248, .08)); }
+.agent { position: relative; z-index: 1; flex: none; width: 80px; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity .4s; }
+.agent.first-created { margin-left: 16px; }
+.agent-orb { position: relative; width: 32px; height: 32px; margin: 2px 0 6px; border-radius: 50%; display: grid; place-items: center; background: #13111c; border: 1px solid var(--line-strong); color: var(--soft); transition: color .4s, border-color .4s; }
 .agent-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
-.agent-name { font-size: 11px; font-weight: 500; line-height: 1.35; }
-.agent-state { max-width: 100%; font-size: 11px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.agent-state { color: var(--soft); }
+.agent-name { font-size: 11px; font-weight: 500; line-height: 15px; color: var(--soft); white-space: nowrap; transition: color .4s; }
+.agent-state { max-width: 100%; min-height: 15px; font-size: 11px; line-height: 15px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The orchestrator: a larger orb, lit from the top */
+.agent.hub .agent-orb { width: 36px; height: 36px; margin-top: 0; color: var(--text); border-color: rgba(240, 237, 248, .3); background: radial-gradient(circle at 35% 30%, #2c2839, #13111c 72%); }
+.agent.hub .agent-icon { width: 20px; height: 20px; }
+/* The agent that wrote the latest line */
+.agent.speaking .agent-name { color: var(--text); }
+.agent.speaking .agent-orb { color: var(--text); border-color: rgba(240, 237, 248, .45); }
 .agent.alarm .agent-orb { border-color: var(--alarm-line); color: var(--alarm); background: #1c0f14; animation: alarm 1.8s ease-out infinite; }
 .agent.alarm .agent-state { color: #fda4af; }
 .agent.ab .agent-orb { border-color: var(--ab-line); color: var(--ab); background: #15132a; }
 .agent.ab .agent-state { color: #cfc9ee; }
-.agent.human .agent-orb { border-style: dashed; color: var(--text); }
-.agent.dim { opacity: .5; }
+.agent.human .agent-orb { border-style: dashed; }
+.agent.dim { opacity: .45; }
 
-/* At work: a light turns around the orb */
-.agent.working .agent-orb::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; background: conic-gradient(transparent 0 65%, rgba(240, 237, 248, .95)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px)); animation: spin 1.1s linear infinite; }
-.agent.ab.working .agent-orb::after { background: conic-gradient(transparent 0 65%, #9e97cf); }
+/* At work: a light runs around the orb */
+.agent.working .agent-orb::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(transparent 0 62%, rgba(240, 237, 248, .9)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px)); mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px)); animation: spin 1.4s linear infinite; }
+.agent.ab.working .agent-orb::after { background: conic-gradient(transparent 0 62%, #9e97cf); }
 @keyframes spin { to { rotate: 360deg; } }
 
-/* Created by the orchestrator (class "spawned", not "born": styles.css uses .born for cards): the orb opens, a ring leaves it, the icon draws itself, the name follows */
-.agent.spawned .agent-orb { animation: spawn .8s var(--ease) both; }
-.agent.spawned .agent-orb::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid currentColor; animation: burst 1.1s ease-out .35s both; pointer-events: none; }
-.agent.spawned .agent-icon path { stroke-dasharray: 1; animation: draw-icon 1s ease-out .3s both; }
-.agent.spawned .agent-name, .agent.spawned .agent-state { animation: rise .6s var(--ease) .5s both; }
-@keyframes spawn { from { transform: scale(0); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } to { transform: scale(1); } }
-@keyframes burst { from { transform: scale(1); opacity: .9; } to { transform: scale(2); opacity: 0; } }
+/* Created by the orchestrator (class "spawned", not "born": styles.css uses .born for cards).
+   agents.js moves the agent from the orchestrator to its place; then the icon draws itself,
+   a ring leaves the orb and the name comes in. "pop": the agent appears in place (phone, human). */
+.agent.spawned { z-index: 3; }
+.agent.spawned .agent-icon path { stroke-dasharray: 1; animation: draw-icon .9s ease-out .3s both; }
+.agent.spawned .agent-orb::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid currentColor; animation: burst 1s ease-out .6s both; pointer-events: none; }
+.agent.spawned .agent-name, .agent.spawned .agent-state { animation: label-in .5s var(--ease) .45s both; }
+.agent.spawned.pop .agent-orb { animation: spawn .7s var(--ease) both; }
+@keyframes spawn { from { transform: scale(0); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } to { transform: scale(1); } }
+@keyframes burst { from { transform: scale(1); opacity: .8; } to { transform: scale(1.7); opacity: 0; } }
 @keyframes draw-icon { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes label-in { from { opacity: 0; translate: 0 4px; } }
 
 /* A message on the bus */
-.packet { position: absolute; z-index: 2; left: 0; top: 19px; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px 3px rgba(240, 237, 248, .75); pointer-events: none; }
-.packet.ab { background: #e4e0fb; box-shadow: 0 0 12px 3px rgba(158, 151, 207, .9); }
-.packet.alarm { background: #ffe4e8; box-shadow: 0 0 12px 3px rgba(251, 113, 133, .85); }
+.packet { position: absolute; z-index: 4; left: 0; top: 18px; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px rgba(240, 237, 248, .7); pointer-events: none; }
+.packet.ab { background: #e4e0fb; box-shadow: 0 0 10px 3px rgba(158, 151, 207, .9); }
+.packet.alarm { background: #ffe4e8; box-shadow: 0 0 10px 3px rgba(251, 113, 133, .85); }
+
+/* The latest step: who and when, then what (two lines at most). The old and new lines share one cell. */
+.dock-log { flex: none; width: clamp(260px, 27vw, 400px); height: 56px; display: grid; align-items: center; padding-left: 20px; border-left: 1px solid var(--line); }
+.log-line { grid-area: 1 / 1; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.log-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 11px; line-height: 16px; white-space: nowrap; }
+.log-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--soft); }
+.log-head time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.log-text { font-size: 13px; line-height: 18px; color: var(--text); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.log-line.alarm .log-who, .log-line.alarm .log-text { color: #fda4af; }
+.log-line.ab .log-text { color: #cfc9ee; }
+.log-line.muted .log-text { color: var(--soft); }
+
+/* Reduce / show button */
+.dock-toggle { flex: none; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 0; background: none; color: var(--muted); cursor: pointer; transition: color .2s, background-color .2s, border-color .2s; }
+.dock-toggle:hover { color: var(--text); background: rgba(240, 237, 248, .08); }
+.dock-toggle:focus-visible { outline: 2px solid var(--ab); outline-offset: 2px; }
+.dock-toggle .icon-chevron { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dock-toggle .icon-hub { display: none; }
+
+/* Reduced: one round button with the orchestrator icon, at the bottom center.
+   Red ring = an alarm is open, a turning light = agents at work (violet for an antibody). */
+.dock.min { padding: 0; gap: 0; border: 0; border-radius: 50%; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.dock.min .agent-scroll, .dock.min .dock-log, .dock.min .icon-chevron { display: none; }
+.dock.min .dock-toggle { position: relative; width: 52px; height: 52px; border: 1px solid var(--line-strong); color: var(--text); background: rgba(13, 12, 18, .9); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 8px 32px rgba(0, 0, 0, .5); }
+.dock.min .dock-toggle:hover { border-color: rgba(240, 237, 248, .4); background: rgba(19, 17, 28, .95); }
+.dock.min .dock-toggle .icon-hub { display: block; width: 24px; height: 24px; }
+.dock.min.has-work .dock-toggle::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(transparent 0 62%, rgba(240, 237, 248, .95)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px)); mask: radial-gradient(farthest-side, transparent calc(100% - 1.5px), #000 calc(100% - 1px)); animation: spin 1.4s linear infinite; pointer-events: none; }
+.dock.min.has-ab .dock-toggle::after { background: conic-gradient(transparent 0 62%, #9e97cf); }
+.dock.min.has-alarm .dock-toggle { border-color: var(--alarm-line); color: var(--alarm); background: rgba(28, 15, 20, .92); animation: alarm 1.8s ease-out infinite; }
+body.has-dock.dock-min .wrap { padding-bottom: 84px; }
+/* After the fold, the button appears with a small pop */
+.dock.min.closing .dock-toggle { animation: pop-in .35s var(--ease); }
+.dock.min.closing.has-alarm .dock-toggle { animation: pop-in .35s var(--ease), alarm 1.8s ease-out .35s infinite; }
+
+/* First page of the visit: the capsule rises, the agents come in one by one */
+.dock.intro { animation: dock-rise .7s var(--ease) both; }
+.dock.intro .agent { animation: agent-in .55s var(--ease) both; animation-delay: calc(.2s + var(--i, 0) * 70ms); }
+.dock.intro .dock-log, .dock.intro .dock-toggle { animation: agent-in .55s var(--ease) .55s both; }
+@keyframes dock-rise { from { opacity: 0; translate: 0 24px; } }
+@keyframes agent-in { from { opacity: 0; translate: 0 8px; } }
 
 @media (max-width: 1100px) {
-  .dock { grid-template-columns: 260px minmax(0, 1fr) 28px; }
+  .dock { gap: 16px; }
+  .dock-log { width: clamp(240px, 30vw, 320px); padding-left: 16px; }
 }
-/* Phone and narrow screens: the dock is a card at the end of the page */
+/* Phone and narrow screens: the dock is a card at the end of the page, the latest step on top */
 @media (max-width: 900px) {
-  .dock { position: relative; inset: auto; z-index: auto; grid-template-columns: minmax(0, 1fr); margin: 0; box-shadow: none; padding: 12px 14px; }
+  .dock { position: relative; inset: auto; z-index: auto; width: auto; max-width: none; margin: 0; flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 16px 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
   body.has-dock .wrap, body.has-dock.dock-min .wrap { padding-bottom: 112px; }
-  /* The button sits top right; the orchestrator orb moves left of it */
-  .dock-toggle { position: absolute; top: 15px; right: 14px; }
-  .dock-hub { padding-right: 38px; }
-  .dock.min { width: auto; grid-template-columns: minmax(0, 1fr); border-radius: 20px; padding: 8px 14px; }
-  .dock.min .dock-toggle { top: 9px; }
-  .dock-hub::after { display: none; }
-  /* The track scrolls: a fade on the right shows that more agents follow */
-  .agent-scroll { margin-right: -14px; padding-right: 24px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+  .dock-log { order: -1; width: auto; height: auto; min-height: 56px; padding: 0 40px 0 0; border: 0; }
+  .dock-toggle { position: absolute; top: 12px; right: 10px; }
+  /* The bus scrolls: a fade on the right shows that more agents follow */
+  .agent-scroll { margin: -10px -16px -10px -10px; padding: 10px 26px 10px 10px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+  /* Reduced on a phone: the round button stays at the end of the page, in place of the dock */
+  .dock.min { width: max-content; margin: 0 auto; padding: 0; }
+  .dock.min .dock-toggle { position: relative; top: auto; right: auto; }
 }
 
 /* Engine badge (top bar) and the phone QR code. Neutral colors: the engine state is not an alarm. */
 .topbar-end { position: relative; justify-self: end; display: flex; align-items: center; gap: 8px; }
-.engine { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 12px; padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line-strong); background: #0d0c12; color: var(--text); white-space: nowrap; cursor: pointer; }
-.engine-detail { color: var(--muted); }
-.engine-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.engine { position: relative; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: #0d0c12; color: var(--soft); cursor: pointer; transition: color .2s, border-color .2s; }
+.engine:hover, .engine[aria-expanded="true"] { color: var(--text); border-color: rgba(255, 255, 255, .4); }
+.engine:focus-visible { outline: 2px solid var(--ab); outline-offset: 2px; }
+.engine-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* The state: a small dot on the edge of the circle */
+.engine-dot { position: absolute; right: 1px; bottom: 1px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #060507; background: var(--muted); }
+.engine.online { color: var(--text); }
 .engine.online .engine-dot { background: var(--text); box-shadow: 0 0 0 0 rgba(240, 237, 248, .6); animation: engine-beat 2.4s ease-out infinite; }
 .engine.connecting .engine-dot { animation: engine-wait 1s ease-in-out infinite alternate; }
 @keyframes engine-beat { to { box-shadow: 0 0 0 6px rgba(240, 237, 248, 0); } }
 @keyframes engine-wait { to { opacity: .2; } }
 .engine-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 280px; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: rgba(13, 12, 18, .96); }
 .engine-pop strong { font-size: 14px; font-weight: 500; }
+.engine-state { font-size: 12px; color: var(--soft); }
 .engine-pop p { margin: 0; }
 .engine-pop .qr { width: 100%; height: auto; border-radius: 12px; }
 .engine-code { font-size: 12px; color: var(--soft); letter-spacing: .04em; }
@@ -111,9 +131,5 @@ body.has-dock.dock-min .wrap { padding-bottom: 72px; }
   .topbar-end { grid-column: 2; grid-row: 1; }
 }
 @media (max-width: 640px) {
-  /* Phone: the badge keeps only its dot; its name stays in aria-label */
-  .engine-name, .engine-detail { display: none; }
-  .engine { padding: 12px; }
-  .engine-dot { width: 8px; height: 8px; }
   .engine-pop { position: fixed; left: 16px; right: 16px; top: 72px; width: auto; }
 }

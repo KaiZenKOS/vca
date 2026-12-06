@@ -27,8 +27,22 @@ const TICKETS = {
 };
 const SYSTEM_PROMPT =
   "Tu es l'agent Diagnostic de SYNESIS. Les données sont synthétiques. " +
-  "Explique en français simple, en 3 phrases courtes maximum : la cause probable, la preuve, l'action conseillée. " +
+  "Explique en français simple, en 3 phrases courtes maximum : la cause probable, la preuve (appuie-toi sur les corrélations calculées et la base de connaissance), l'action conseillée. " +
   "N'invente aucun chiffre qui n'est pas dans le contexte.";
+
+// Correlations computed by the agent on the 48 h window at the alert point (same code as the pages).
+function correlationContext(ticketId) {
+  const asset = ASSETS.find(function (a) { return data.tickets[a].id === ticketId; });
+  const signal = asset && data.signals[asset];
+  if (!signal || !signal.related) return "";
+  const plan = engine.firstAlert(signal, false) || engine.firstAlert(signal, true);
+  if (!plan) return "";
+  const pairs = engine.correlate(signal, plan.step);
+  const list = pairs.map(function (p) { return p.label + " " + p.tag + " : r = " + engine.fr(p.r, 2); }).join(" ; ");
+  const text = engine.deduce(signal, pairs, plan.step);
+  const kb = engine.knowledgeText(signal, engine.knowledge(signal, plan.step, plan.rule === "anticorps", false));
+  return " Corrélations calculées par l'agent sur 48 h (20 mesures), avec " + signal.label + " " + signal.tag + " : " + list + "." + (text ? " Lecture de la règle : " + text : "") + (kb ? " " + kb : "");
+}
 
 function short(id) { return id.toString().slice(0, 8); }
 function own(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
@@ -49,7 +63,7 @@ function timeout(promise, ms) {
 async function writeExplanation(env, ticketId) {
   const messages = [
     { role: "system", content: SYSTEM_PROMPT },
-    { role: "user", content: "Contexte du ticket " + ticketId + " : " + TICKETS[ticketId] }
+    { role: "user", content: "Contexte du ticket " + ticketId + " : " + TICKETS[ticketId] + correlationContext(ticketId) }
   ];
   if (env.AI_API_URL && env.AI_API_KEY && env.AI_MODEL) {
     try {

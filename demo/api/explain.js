@@ -24,8 +24,29 @@ const TICKETS = {
 
 const SYSTEM_PROMPT =
   "Tu es l'assistant de maintenance de SYNESIS. Les données sont synthétiques. " +
-  "Explique en français simple, en 3 phrases courtes maximum : la cause probable, la preuve, l'action conseillée. " +
+  "Explique en français simple, en 3 phrases courtes maximum : la cause probable, la preuve (appuie-toi sur les corrélations calculées et la base de connaissance), l'action conseillée. " +
   "N'invente aucun chiffre qui n'est pas dans le contexte.";
+
+// Correlations at the alert point, computed with the same code as the pages (demo/assets/engine.js).
+// If the files cannot load, the prompt keeps the whitelist text only.
+function correlationContext(ticketId) {
+  try {
+    const data = require("../assets/data.js");
+    const engine = require("../assets/engine.js");
+    const asset = Object.keys(data.tickets).find(function (a) { return data.tickets[a].id === ticketId; });
+    const signal = asset && data.signals[asset];
+    if (!signal || !signal.related) return "";
+    const plan = engine.firstAlert(signal, false) || engine.firstAlert(signal, true);
+    if (!plan) return "";
+    const pairs = engine.correlate(signal, plan.step);
+    const list = pairs.map(function (p) { return p.label + " " + p.tag + " : r = " + engine.fr(p.r, 2); }).join(" ; ");
+    const text = engine.deduce(signal, pairs, plan.step);
+    const kb = engine.knowledgeText(signal, engine.knowledge(signal, plan.step, plan.rule === "anticorps", false));
+    return " Corrélations calculées sur 48 h (20 mesures), avec " + signal.label + " " + signal.tag + " : " + list + "." + (text ? " Lecture de la règle : " + text : "") + (kb ? " " + kb : "");
+  } catch (e) {
+    return "";
+  }
+}
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
@@ -58,7 +79,7 @@ module.exports = async function handler(req, res) {
         max_tokens: 220,
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: "Contexte du ticket " + ticketId + " : " + TICKETS[ticketId] }
+          { role: "user", content: "Contexte du ticket " + ticketId + " : " + TICKETS[ticketId] + correlationContext(ticketId) }
         ]
       }),
       signal: controller.signal

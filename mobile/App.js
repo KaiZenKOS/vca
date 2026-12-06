@@ -69,9 +69,6 @@ function Main() {
               <View style={s.logo} />
               <T size={18} medium>Synesis</T>
             </View>
-            <View style={s.badge}>
-              <T size={11} tone={color.soft}>Données synthétiques</T>
-            </View>
           </View>
           <KeyboardAvoidingView style={s.safe} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
             <ScrollView ref={scroll} style={s.safe} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -114,7 +111,6 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: color.text },
-  badge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 99, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: '#0d0c12' },
   content: { padding: 20, paddingBottom: 32, gap: 16 },
   toast: { position: 'absolute', left: 20, right: 20, bottom: 84, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: color.abLine, backgroundColor: color.solid, alignItems: 'center' },
   tabs: { flexDirection: 'row', gap: 4, marginHorizontal: 16, marginVertical: 8, padding: 4, borderRadius: 99, borderWidth: 1, borderColor: color.lineStrong, backgroundColor: '#0d0c12' },

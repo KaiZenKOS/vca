@@ -6,6 +6,20 @@
 (function (root) {
   "use strict";
 
+  // Knowledge base (no AI), written before any detection: the parts of each machine and their datasheet.
+  // C: basic dynamic load rating (kN), SKF catalogue. See docs/recherche/materiel-simule.md, section 8.
+  const parts = {
+    "6309": { ref: "SKF 6309-2Z/C3", label: "Roulement rigide à billes 6309", C: 55.3 }
+  };
+
+  // Network experience carried by antibody AB-017. Learned on P-104 and shared without raw data or site name:
+  // the bearing type, its life at the end (P-104 counter at the alert: 16 238 h × 2 950 tr/min = 2,87 billion
+  // revolutions), the watch count (85 % of that life) and the signature seen on P-104 when its vibration
+  // rose by 1,0 mm/s: the bearing was then +1,1 °C over its base (rule: +1 °C).
+  const experience = {
+    "AB-017": { antibody: "AB-017", part: "6309", lifeRevs: 2.874e9, watchRevs: 2.44e9, tempRise: 1, vibRise: 1.0, plants: 1 }
+  };
+
   // 20 points over 48 h for each signal (one point = 2.4 h).
   // "related": other measures of the same asset, on the same time window.
   // "learn": the antibody whose rule this signal can use, once the site knows it.
@@ -24,11 +38,14 @@
       }],
       source: {
         sensor: "VT-1041A · transmetteur de vibration 4–20 mA HART, palier côté accouplement",
-        plc: "Siemens S7-1500", link: "OPC UA",
+        plc: "Siemens S7-1500", link: "OPC UA", short: "S7-1500 · OPC UA",
         address: "ns=3;s=\"DB_P104\".\"VT_1041A\".\"PV\"",
         levels: "N1 capteur → N2 automate → N3 historien",
         norm: "ISO 10816-7, cat. I : A/B 2,5 · B/C 4,0 · C/D 6,6 mm/s"
-      }
+      },
+      // Pump 2 poles at 50 Hz. hours: PLC run counter since the last bearing change (synthetic).
+      component: { location: "Palier côté accouplement", part: parts["6309"], rpm: 2950, load: 3.3, hours: 16200 },
+      watch: experience["AB-017"]
     },
     "P-220": {
       site: "B", kind: "vibration", label: "Pompe P-220", tag: "VT-2201A", unit: "mm/s", digits: 1, min: 1, max: 8,
@@ -44,11 +61,13 @@
       }],
       source: {
         sensor: "VT-2201A · transmetteur de vibration 4–20 mA, palier côté accouplement",
-        plc: "Schneider Modicon M580", link: "Modbus TCP (port 502)",
+        plc: "Schneider Modicon M580", link: "Modbus TCP (port 502)", short: "M580 · Modbus TCP",
         address: "registre de maintien 1204 (float32)",
         levels: "N1 capteur → N2 automate → N3 historien",
         norm: "ISO 10816-7, cat. I : A/B 2,5 · B/C 4,0 · C/D 6,6 mm/s"
-      }
+      },
+      component: { location: "Palier côté accouplement", part: parts["6309"], rpm: 2950, load: 3.3, hours: 15300 },
+      watch: experience["AB-017"]
     },
     "C-12": {
       site: "C", kind: "air", label: "Compresseur C-12", tag: "FT-1202", unit: "m³/min", digits: 1, min: 9, max: 15,
@@ -67,7 +86,7 @@
       }],
       source: {
         sensor: "FT-1202 · débitmètre d’air en sortie de sécheur",
-        plc: "Contrôleur du compresseur", link: "Modbus TCP (port 502)",
+        plc: "Contrôleur du compresseur", link: "Modbus TCP (port 502)", short: "Contrôleur · Modbus TCP",
         address: "registres d’entrée 3010 et 3012 (float32)",
         levels: "N1 capteur → N2 contrôleur → N3 historien",
         norm: "Fuites : 20–30 % de l’air produit si le réseau est mal entretenu"
@@ -85,7 +104,7 @@
       }],
       source: {
         sensor: "AT-0701 · électrode pH en verre, laveur de gaz à la soude (consigne pH 10,5)",
-        plc: "Siemens S7-1500", link: "OPC UA · diagnostic HART du transmetteur",
+        plc: "Siemens S7-1500", link: "OPC UA · diagnostic HART du transmetteur", short: "S7-1500 · OPC UA",
         address: "ns=3;s=\"DB_LAV07\".\"AT_0701\".\"PV\"",
         levels: "N1 capteur → N2 automate → N3 historien",
         norm: "Impédance normale du verre : 20–500 MΩ · verre fissuré : environ pH 7"
@@ -110,7 +129,7 @@
       }],
       source: {
         sensor: "Caméra de contrôle en sortie de presse · granulés du silo extérieur SILO-2",
-        plc: "Siemens S7-1500 (cellule IM-03)", link: "OPC UA · modèle PackML",
+        plc: "Siemens S7-1500 (cellule IM-03)", link: "OPC UA · modèle PackML", short: "S7-1500 · PackML",
         address: "ns=4;s=IM03.Admin.ProdDefectiveCount[1].Count",
         levels: "N1 capteurs → N2 automate → N3 MES → N4 ERP (SAP CO11N, avis Q3)",
         norm: "Rebut interne moyen en injection : environ 2 %"
@@ -123,21 +142,21 @@
   const tickets = {
     "P-104": {
       id: "MT-0231", title: "Pompe P-104 : vibration en zone C",
-      cause: "Usure du roulement côté accouplement",
-      proof: "4,9 mm/s : zone C de l’ISO 10816-7 (limite B/C 4,0). Palier TT-1042 encore à 71 °C : l’usure se voit en vibration avant la chaleur",
+      cause: "Usure précoce du roulement 6309 côté accouplement",
+      proof: "4,9 mm/s : zone C de l’ISO 10816-7 (limite B/C 4,0). Roulement à 61 % de sa durée L10 (fiche) : fin de vie précoce. Palier TT-1042 encore à 71 °C : l’usure se voit en vibration avant la chaleur",
       action: "Remplacer le roulement au prochain arrêt, avant la zone D (6,6 mm/s)", confidence: 85, lossPerHour: 0, avoided: 0,
       measure: { label: "Vibration mesurée après intervention", unit: "mm/s", suggested: "2,0", max: 2.5 },
       antibody: {
-        id: "AB-017", title: "Usure de roulement de pompe centrifuge",
-        signal: "Vibration +1,0 mm/s au-dessus de sa base (25 % de la limite B/C), encore sous l’alarme de 4,5 mm/s",
+        id: "AB-017", title: "Usure précoce du roulement 6309 de pompe centrifuge",
+        signal: "Roulement 6309 au-delà de 2,44 milliards de tours (seuil du réseau) : vibration +1,0 mm/s et palier +1 °C au-dessus de leur base, encore sous l’alarme",
         action: "Remplacer le roulement côté accouplement", resultLabel: "Vibration ramenée de 7,1 à"
       }
     },
     "P-220": {
-      id: "MT-0232", title: "Pompe P-220 : même profil que P-104",
-      cause: "Début d’usure du roulement côté accouplement",
-      proof: "3,0 mm/s, soit +1,0 mm/s sur sa base, encore en zone B : profil de l’anticorps AB-017 reconnu avant l’alarme",
-      action: "Planifier le remplacement du roulement", confidence: 85, lossPerHour: 0, avoided: 4200,
+      id: "MT-0232", title: "Pompe P-220 : roulement 6309 en fin de vie précoce",
+      cause: "Roulement 6309 côté accouplement en fin de vie précoce",
+      proof: "Roulement à 2,72 milliards de tours, au-delà du seuil du réseau (2,44). Palier TT-2202 +3,5 °C et vibration 3,0 mm/s (+1,0 sur sa base, zone B) : profil AB-017, avant l’alarme",
+      action: "Remplacer le roulement au prochain arrêt, avant l’alarme prévue par la tendance", confidence: 85, lossPerHour: 0, avoided: 4200,
       measure: { label: "Vibration mesurée après intervention", unit: "mm/s", suggested: "1,9", max: 2.5 },
       antibody: {
         id: "AB-018", title: "Usure de roulement confirmée sur un 2e site",
@@ -190,6 +209,8 @@
       { id: "C", name: "Site C · Dunkerque", short: "Site C" }
     ],
     signals: signals,
+    parts: parts,
+    experience: experience,
     tickets: tickets,
 
     baseAntibodies: [
@@ -205,8 +226,8 @@
     fallbackExplanations: {
       "MT-0229": "L’impédance du verre de l’électrode AT-0701 est tombée à 19 MΩ, sous la plage normale de 20 à 500 MΩ, et la mesure glisse de pH 10,5 vers 7. Une membrane fissurée lit environ pH 7 : la régulation croit le laveur trop acide et dose la soude au maximum. Action conseillée : remplacer l’électrode par un verre adapté à la soude chaude, puis comparer avec un pH labo.",
       "MT-0230": "Le débit d’air FT-1202 monte de plus de 15 % alors que la production ne change pas. La puissance spécifique reste à 6,6 kW par m³/min : le compresseur n’est pas en cause, l’air part dans des fuites. Action conseillée : ronde ultrason, réparer les fuites, puis contrôler le débit de nuit.",
-      "MT-0231": "La vibration de P-104 atteint 4,9 mm/s, en zone C de l’ISO 10816-7 (limite B/C 4,0 mm/s), après 48 h de hausse. Le palier est encore à 71 °C : l’usure du roulement se voit en vibration avant la chaleur. Action conseillée : remplacer le roulement côté accouplement avant la zone D (6,6 mm/s).",
-      "MT-0232": "La vibration de P-220 est à 3,0 mm/s, 1,0 mm/s au-dessus de sa base, encore en zone B. C’est le profil de l’anticorps AB-017 créé sur P-104 au site A : début d’usure du roulement. Action conseillée : planifier le remplacement au prochain arrêt.",
+      "MT-0231": "La vibration de P-104 atteint 4,9 mm/s, en zone C de l’ISO 10816-7 (limite B/C 4,0 mm/s), après 48 h de hausse. La base de connaissance donne pour le roulement 6309 une durée L10 de 4,71 milliards de tours ; il en est à 2,87 milliards (61 %) : fin de vie précoce par rapport à la fiche. Le palier est encore à 71 °C : l’usure se voit en vibration avant la chaleur. Action conseillée : remplacer le roulement côté accouplement avant la zone D (6,6 mm/s).",
+      "MT-0232": "Une autre usine du réseau a usé un roulement 6309 à 2,87 milliards de tours (données anonymisées, anticorps AB-017). Celui de P-220 en est à 2,72 milliards, au-delà du seuil de surveillance de 2,44. Son palier a pris +3,5 °C et la vibration +1,0 mm/s (3,0 mm/s, encore en zone B) : fin de vie précoce probable par rapport à la fiche (58 % de la L10). Action conseillée : remplacer le roulement au prochain arrêt, avant l’alarme.",
       "MT-0233": "La caméra de la presse IM-03 rejette 3,2 % des pièces au lieu de 1,5 %. Depuis environ 7 h, les granulés du silo extérieur (2,2 °C) sont sous le point de rosée du hall (5,3 °C) : l’eau condense sur les granulés et marque les pièces. Action conseillée : réchauffer les granulés en trémie et trier le lot bloqué."
     }
   };

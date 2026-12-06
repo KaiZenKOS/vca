@@ -29,11 +29,11 @@ export default function Manager({ act, say }) {
       <View>
         <T size={22} tone={color.soft}>Santé du réseau</T>
         <T size={52} medium style={s.big}>{euro(losses.avoided)}</T>
-        <T tone={color.soft}>de pertes évitées en 30 jours · simulé</T>
+        <T tone={color.soft}>de pertes évitées en 30 jours</T>
       </View>
       <Card style={s.gap16}>
         <View>
-          <T size={15} medium>Pertes subies par type de dérive · simulé</T>
+          <T size={15} medium>Pertes subies par type de dérive</T>
           <T size={24} medium>{euro(losses.total)}</T>
         </View>
         {types.map(([label, key]) => (
@@ -58,7 +58,7 @@ export default function Manager({ act, say }) {
         return (
           <Card key={site.id} tone={tone}>
             <Who letter={site.id} name={site.short} sub={site.name.split(' · ')[1]} />
-            <Pill label={label} tone={tone} />
+            <Pill label={label} tone={t ? tone : 'ok'} />
             <View style={s.spread}>
               {counts.map(([name, n]) => (
                 <View key={name} style={s.count}>
@@ -92,13 +92,13 @@ export default function Manager({ act, say }) {
           <T size={18} medium>{current.title}</T>
           <Fact label="Signal">{current.signal}</Fact>
           <Fact label="Action validée">{current.action}</Fact>
-          <Fact label="Résultat mesuré · simulé">{current.result}</Fact>
+          <Fact label="Résultat mesuré">{current.result}</Fact>
           <Fact label="Diffusé à">{siteList(current.sharedTo)}</Fact>
           {!current.shared && <Button primary label="Partager l’anticorps" onPress={() => { say(current.id + ' partagé avec les autres sites'); act(() => store.share(current.id)); }} />}
           <T size={12} tone={color.muted}>Seule la règle quitte le site d’origine, les mesures brutes restent sur place</T>
         </Card>
       )}
-      <LinkButton label="Réinitialiser la démo" onPress={() => { setQuery(''); setSelected(''); act(() => store.reset(), true); }} />
+      <LinkButton label="Réinitialiser" onPress={() => { setQuery(''); setSelected(''); act(() => store.reset(), true); }} />
     </>
   );
 }

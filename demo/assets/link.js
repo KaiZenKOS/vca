@@ -90,20 +90,24 @@
     if (everOnline || failures < 2) setTimeout(connect, Math.min(15000, 1000 * Math.pow(2, failures)));
   }
 
-  // ----- Engine badge in the top bar, and the QR code to join from a phone -----
+  // ----- Engine icon in the top bar (round button), and the QR code to join from a phone -----
+  // The state is in the icon (a dot that beats when the engine answers); the words are in the
+  // tooltip, the accessible name and the popover.
   const topbar = document.querySelector(".topbar");
-  const synthetic = topbar && topbar.querySelector(".synthetic");
+  let end = topbar && topbar.querySelector(".topbar-end");
+  if (topbar && !end) { end = el("div", "topbar-end"); topbar.append(end); }
   let badge = null;
   let pop = null;
-  if (topbar && synthetic) {
-    const end = el("div", "topbar-end");
-    synthetic.replaceWith(end);
+  if (end) {
     badge = el("button", "engine");
     badge.type = "button";
     badge.setAttribute("aria-haspopup", "dialog");
     badge.setAttribute("aria-expanded", "false");
-    badge.append(el("span", "engine-dot"), el("span", "engine-name", "Moteur"), el("span", "engine-detail", ""));
-    end.append(badge, synthetic);
+    // Globe: the engine runs on the edge network
+    const icon = ui.svg("svg", { viewBox: "0 0 24 24", class: "engine-icon", "aria-hidden": "true" });
+    icon.append(ui.svg("path", { d: "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M3.5 12h17M12 3.5c2.5 2.4 3.7 5.2 3.7 8.5s-1.2 6.1-3.7 8.5M12 3.5c-2.5 2.4-3.7 5.2-3.7 8.5s1.2 6.1 3.7 8.5" }));
+    badge.append(icon, el("span", "engine-dot"));
+    end.append(badge);
     badge.addEventListener("click", function () { if (pop) close(); else open(); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && pop) { close(); badge.focus(); } });
     document.addEventListener("click", function (e) { if (pop && !end.contains(e.target)) close(); });
@@ -113,6 +117,7 @@
       pop.setAttribute("role", "dialog");
       pop.setAttribute("aria-label", "Moteur Synesis");
       const online = link.status.mode === "online";
+      pop.append(el("p", "engine-state", words().join(" · ")));
       pop.append(el("strong", "", online ? "Rejoindre ce réseau sur un téléphone" : "Moteur local"));
       if (online) {
         const url = window.location.origin + "/maintenance.html?net=" + net;
@@ -130,7 +135,7 @@
           el("p", "engine-code", "Réseau " + net)
         );
       } else {
-        pop.append(el("p", "small muted", "Le moteur serveur ne répond pas. Les règles tournent dans ce navigateur, avec les mêmes données synthétiques."));
+        pop.append(el("p", "small muted", "Le moteur serveur ne répond pas. Les règles tournent dans ce navigateur."));
       }
       badge.parentNode.append(pop);
       badge.setAttribute("aria-expanded", "true");
@@ -145,16 +150,26 @@
 
   function setMode(mode) { link.status.mode = mode; paint(); }
 
+  // "Moteur edge", data center, round trip time.
+  function words() {
+    const s = link.status;
+    const name = s.mode === "online" ? "Moteur edge" : s.mode === "local" ? "Moteur local" : "Connexion au moteur";
+    if (s.mode !== "online") return [name];
+    return [name].concat([s.colo && s.colo !== "local" ? s.colo : "", s.rtt !== null ? s.rtt + " ms" : ""].filter(Boolean));
+  }
+
   function paint() {
     if (!badge) return;
     const s = link.status;
     badge.className = "engine " + s.mode;
-    badge.querySelector(".engine-name").textContent = s.mode === "online" ? "Moteur edge" : s.mode === "local" ? "Moteur local" : "Moteur…";
-    badge.querySelector(".engine-detail").textContent = s.mode === "online" ? [s.colo && s.colo !== "local" ? s.colo : "", s.rtt !== null ? s.rtt + " ms" : ""].filter(Boolean).map(function (x) { return " · " + x; }).join("") : "";
-    badge.setAttribute("aria-label", badge.querySelector(".engine-name").textContent + badge.querySelector(".engine-detail").textContent + " · détails");
-    badge.title = s.mode === "online"
-      ? "Agents serveur sur Cloudflare (Durable Objects), réseau " + net
-      : s.mode === "local" ? "Moteur serveur indisponible : les règles tournent dans le navigateur" : "Connexion au moteur";
+    const text = words().join(" · ");
+    const label = text + " · détails";
+    if (badge.getAttribute("aria-label") !== label) badge.setAttribute("aria-label", label);
+    const tip = s.mode === "online" ? text + " · agents serveur sur Cloudflare, réseau " + net
+      : s.mode === "local" ? "Moteur local : les règles tournent dans le navigateur" : text;
+    if (badge.title !== tip) badge.title = tip;
+    const state = pop && pop.querySelector(".engine-state");
+    if (state) state.textContent = text;
   }
 
   paint();

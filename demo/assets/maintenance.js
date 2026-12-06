@@ -49,7 +49,7 @@
     const row = el("span", "ticket-row");
     row.append(el("strong", "reading", reading(t)), ui.spark(t.signal, store.series(t.asset)));
     const note = t.status === "done" ? "Clôturé"
-      : t.lossPerHour ? "Perte estimée " + ui.euro(t.lossPerHour) + " / h · simulé" : "Détecté avant la casse";
+      : t.lossPerHour ? "Perte estimée " + ui.euro(t.lossPerHour) + " / h" : "Détecté avant la casse";
     const foot = el("span", "ticket-foot");
     foot.append(ui.ticketPill(t), el("span", "small muted", note));
     b.append(ui.who(t.site, t.signal.label, t.id + " · Site " + t.site), row, foot);
@@ -68,7 +68,7 @@
     input.value = draft[t.id] !== undefined ? draft[t.id] : t.measure.suggested;
     input.addEventListener("input", function () { draft[t.id] = input.value; });
     box.append(input, el("span", "small muted", t.measure.unit));
-    label.append(document.createTextNode(t.measure.label + " (valeur simulée)"), box);
+    label.append(document.createTextNode(t.measure.label), box);
     const submit = el("button", "btn", t.rejected ? "Clôturer sans anticorps" : "Clôturer et créer l’anticorps");
     submit.type = "submit";
     form.append(label, submit);
@@ -116,7 +116,9 @@
     conf.append(ui.gauge("Confiance de la détection · estimation", t.confidence));
     // Related measures only while the ticket is open: after the repair they are back to normal.
     const src = ui.sources(t.signal, t.status === "done" ? [] : store.related(t.asset));
-    aside.replaceChildren.apply(aside, ui.rise([facts, src, conf, el("p", "safety", "Synesis lit les automates et n’écrit jamais dedans. Un humain valide et intervient")], 2));
+    const kb = store.knowledge(t.asset);
+    const cards = [facts].concat(kb ? [ui.knowledge(t.signal, kb)] : [], [src, conf, el("p", "safety", "Synesis lit les automates et n’écrit jamais dedans. Un humain valide et intervient")]);
+    aside.replaceChildren.apply(aside, ui.rise(cards, 2));
   }
 
   function renderDetail(t, fresh) {
@@ -125,7 +127,7 @@
       const empty = el("div", "empty");
       const a = el("a", "btn", "Aller au réseau");
       a.href = "index.html";
-      empty.append.apply(empty, ui.rise([el("h2", "", "Aucun ticket"), el("p", "", "Les règles de détection surveillent les signaux. Lancez une dérive simulée depuis la page Réseau."), a]));
+      empty.append.apply(empty, ui.rise([el("h2", "", "Aucun ticket"), el("p", "", "Les règles de détection surveillent les signaux. Aucun ticket ouvert."), a]));
       detail.replaceChildren(empty);
       return;
     }
@@ -136,7 +138,14 @@
     const now = ui.reading(t.signal, store.series(t.asset), fresh);
     now.className = "detail-reading";
     head.append(title, now);
-    const nodes = [head, ui.chart(t.signal, store.series(t.asset), fresh)];
+    // Data path (sensors → PLC → site agent) and the correlations of the diagnostic agent.
+    const nodes = [head, ui.chart(t.signal, store.series(t.asset), fresh), ui.chain(t.signal, t.status === "done" ? [] : store.related(t.asset))];
+    const corr = t.status === "done" ? null : store.correlations(t.asset);
+    if (corr) {
+      const c = ui.correlation(t.signal, corr);
+      c.classList.add("inset");
+      nodes.push(c);
+    }
     ui.rise([head]);
     const ex = ui.explanation(t.id);
     if (ex) nodes.push(ex);
@@ -155,7 +164,7 @@
       }
       foot.append(ui.explainButton(t.id, render, "link-btn"));
     } else {
-      foot.append(ui.fact("Mesure après intervention (simulée)", store.formatMeasure(t.asset, t.measure)));
+      foot.append(ui.fact("Mesure après intervention", store.formatMeasure(t.asset, t.measure)));
       if (!t.rejected) foot.append(antibodyActions({ antibody: data.tickets[t.asset].antibody }));
       foot.append(ui.explainButton(t.id, render, "link-btn"));
     }

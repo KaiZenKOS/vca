@@ -90,7 +90,7 @@
     const c = function (key) { return channel(signal, key, progress); };
     if (signal.kind === "vibration") {
       if (vibrationThreshold(s, signal.threshold)) return "seuil";
-      return knows && vibrationTrend(s, signal.zones[1]) ? "anticorps" : null;
+      return knows && bearingWatch(signal, s, c("temp"), progress) ? "anticorps" : null;
     }
     if (signal.kind === "air") return airLeak(s, c("power"), c("production")) ? "fuite" : null;
     if (signal.kind === "sensor") return sensorFault(s, c("impedance"), signal.neutral) ? "capteur" : null;
@@ -99,6 +99,168 @@
       return knows && dewPointMargin(c("margin")) ? "rosee" : null;
     }
     return null;
+  }
+
+  // Pearson correlation of two series of the same length, from −1 to 1. 0 when one series is flat.
+  function pearson(a, b) {
+    const ma = mean(a), mb = mean(b);
+    let ab = 0, aa = 0, bb = 0;
+    for (let i = 0; i < a.length; i++) {
+      const x = a[i] - ma, y = b[i] - mb;
+      ab += x * y; aa += x * x; bb += y * y;
+    }
+    return aa && bb ? ab / Math.sqrt(aa * bb) : 0;
+  }
+
+  // French number: comma, true minus sign.
+  function fr(v, digits) {
+    const text = Math.abs(v).toFixed(digits).replace(".", ",");
+    return (v < 0 && Number(Math.abs(v).toFixed(digits)) !== 0 ? "−" : "") + text;
+  }
+
+  function change(list, digits, unit) {
+    const d = last(list) - list[0];
+    if (Number(Math.abs(d).toFixed(digits)) === 0) return "stable";
+    return (d < 0 ? "−" : "+") + fr(Math.abs(d), digits) + " " + unit;
+  }
+
+  // The diagnostic agent compares the signal with the other measures of the asset,
+  // on the same 48 h window (20 measures): correlation r for each measure.
+  function correlate(signal, progress) {
+    const s = series(signal, progress);
+    return (signal.related || []).map(function (c) {
+      const ch = channel(signal, c.key, progress);
+      return { key: c.key, tag: c.tag, label: c.label, unit: c.unit, digits: c.digits, min: c.min, max: c.max, r: pearson(s, ch), series: ch };
+    });
+  }
+
+  // What the correlations show, in two sentences. Every number comes from correlate().
+  // Empty text when no measure follows the signal (|r| < 0.6).
+  function deduce(signal, pairs, progress) {
+    const s = series(signal, progress);
+    const by = function (key) { return pairs.find(function (p) { return p.key === key; }); };
+    const r = function (p) { return "r = " + fr(p.r, 2); };
+    const moved = function (p) { return change(p.series, p.digits, p.unit); };
+    if (signal.kind === "vibration") {
+      const t = by("temp");
+      if (!t || t.r < 0.6) return "";
+      return "La température du palier suit la vibration (" + r(t) + ") : vibration " + change(s, signal.digits, signal.unit) + ", palier " + moved(t) +
+        ". Les deux montent sur le même palier : usure mécanique du roulement.";
+    }
+    if (signal.kind === "air") {
+      const p = by("power"), q = by("production");
+      if (!p || !q || p.r < 0.6) return "";
+      return "Débit et puissance montent ensemble (" + r(p) + "), la cadence des lignes ne suit pas (" + r(q) + ", " + moved(q) +
+        "). L’air en plus ne sert pas la production : il part dans des fuites.";
+    }
+    if (signal.kind === "sensor") {
+      const z = by("impedance");
+      if (!z || z.r < 0.6) return "";
+      return "Le pH et l’impédance du verre chutent ensemble (" + r(z) + ", impédance " + moved(z) +
+        "). Une vraie baisse du pH ne change pas l’impédance du verre : l’électrode est fissurée.";
+    }
+    if (signal.kind === "quality") {
+      const m = by("margin"), g = by("pellet");
+      if (!m || !g) return "";
+      // Antibody AB-021 fires before the rejects: they do not follow yet, the margin already falls.
+      if (m.r > -0.6) {
+        return last(m.series) < 2 ? "Les rebuts ne suivent pas encore (" + r(m) + "), mais les granulés refroidissent (" + moved(g) + ") et la marge au point de rosée tombe à " +
+          fr(last(m.series), 1) + " K. L’eau va condenser : les rebuts vont monter." : "";
+      }
+      return "Les rebuts montent quand les granulés refroidissent (" + r(g) + ", " + moved(g) + ") et passent sous le point de rosée du hall (" + r(m) +
+        "). L’eau condense sur les granulés froids.";
+    }
+    return "";
+  }
+
+  // ---- Knowledge base (no AI): part datasheet, run counter, network experience, trend ----
+  const HOURS_PER_POINT = 2.4; // one measure = 2.4 plant hours (20 measures = 48 h)
+
+  // Bearing life from its datasheet (ISO 281, ball bearing: L10 = (C/P)^3 million revolutions)
+  // and the run counter (hours since the last bearing change, plus the plant hours of the drift).
+  function bearingLife(component, extraHours) {
+    const perHour = 60 * component.rpm;
+    const hours = component.hours + (extraHours || 0);
+    const l10 = Math.pow(component.part.C / component.load, 3) * 1e6;
+    return { hours: hours, revs: hours * perHour, l10: l10, l10h: l10 / perHour, used: hours * perHour / l10, perHour: perHour };
+  }
+
+  // Rise of a measure over its own base: mean of the last 3 measures minus mean of the first 5.
+  function rise(list) { return mean(list.slice(-3)) - mean(list.slice(0, 5)); }
+
+  // Rule carried by antibody AB-017 (network experience, anonymized): the same bearing type is past the
+  // watch count of the network, its location gets warmer and the vibration leaves its base.
+  function bearingWatch(signal, s, temp, progress) {
+    const w = signal.watch;
+    if (!vibrationTrend(s, signal.zones[1])) return false;
+    if (!w || !signal.component || !temp) return true;
+    const life = bearingLife(signal.component, steps(signal, progress) * HOURS_PER_POINT);
+    return life.revs >= w.watchRevs && rise(temp) >= w.tempRise;
+  }
+
+  // Least-squares slope of the last 8 measures, in units per plant hour.
+  function slope(list) {
+    const pts = list.slice(-8);
+    const mx = (pts.length - 1) / 2, my = mean(pts);
+    let num = 0, den = 0;
+    pts.forEach(function (v, i) { num += (i - mx) * (v - my); den += (i - mx) * (i - mx); });
+    return den ? num / den / HOURS_PER_POINT : 0;
+  }
+
+  // Plant hours until each level if the trend goes on (linear extrapolation).
+  // hours 0: level already reached; null: the measure does not go up.
+  function forecast(list, levels) {
+    const k = slope(list), v = last(list);
+    return levels.map(function (l) {
+      return { label: l.label, level: l.level, hours: v >= l.level ? 0 : k > 0 ? (l.level - v) / k : null };
+    });
+  }
+
+  // Levels of a vibration signal: alarm, zone D, trip advised (1,25 × C/D, Europump guideline).
+  function levels(signal) {
+    if (!signal.zones) return [];
+    return [{ label: "alarme", level: signal.threshold }, { label: "zone D", level: signal.zones[2] },
+      { label: "arrêt conseillé", level: Math.round(signal.zones[2] * 12.5) / 10 }];
+  }
+
+  // What the knowledge base says about an asset at this point of the drift.
+  // knows: the site has the network experience of signal.watch. renewed: the part was replaced.
+  function knowledge(signal, progress, knows, renewed) {
+    const c = signal.component;
+    if (!c) return null;
+    const k = steps(signal, progress);
+    const life = renewed ? bearingLife(Object.assign({}, c, { hours: 0 }), 0) : bearingLife(c, k * HOURS_PER_POINT);
+    const exp = knows && signal.watch ? signal.watch : null;
+    const temp = channel(signal, "temp", k);
+    return {
+      component: c, life: life, experience: exp,
+      watched: !!exp && life.revs >= exp.watchRevs,
+      leftDatasheet: Math.max(0, (life.l10 - life.revs) / life.perHour),
+      leftNetwork: exp ? Math.max(0, (exp.lifeRevs - life.revs) / life.perHour) : null,
+      tempRise: temp && k && !renewed ? rise(temp) : null,
+      forecast: k && !renewed ? forecast(series(signal, k), levels(signal)) : []
+    };
+  }
+
+  // Number with thin spaces between thousands: 16 238.
+  function group(v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+  function revsText(r) { return r >= 1e9 ? fr(r / 1e9, 2) + " milliards de tours" : group(r / 1e6) + " millions de tours"; }
+  function hoursText(h) { return h < 48 ? "≈ " + Math.max(1, Math.round(h)) + " h" : h < 1000 ? "≈ " + group(Math.round(h / 10) * 10) + " h" : "≈ " + group(Math.round(h / 100) * 100) + " h"; }
+
+  // The knowledge base in sentences (AI context and fallback). Every number comes from knowledge().
+  function knowledgeText(signal, kb) {
+    if (!kb) return "";
+    const c = kb.component, l = kb.life;
+    let text = "Base de connaissance (sans IA) : " + signal.label + ", " + c.location.toLowerCase() + ", " + c.part.label.toLowerCase() + " (" + c.part.ref + ", C = " + fr(c.part.C, 1) + " kN). " +
+      "Fiche : durée L10 de " + revsText(l.l10) + ", soit " + hoursText(l.l10h) + " à " + group(c.rpm) + " tr/min sous " + fr(c.load, 1) + " kN (ISO 281). " +
+      "Compteur : " + group(l.hours) + " h depuis le dernier changement, soit " + revsText(l.revs) + " (" + Math.round(l.used * 100) + " % de la L10).";
+    if (kb.experience) {
+      text += " Retour réseau (données anonymisées d’une autre usine, même roulement) : fin de vie à " + revsText(kb.experience.lifeRevs) +
+        ", surveiller dès " + revsText(kb.experience.watchRevs) + (kb.watched ? " : ce roulement est au-delà, sous surveillance." : ".");
+    }
+    const next = kb.forecast.filter(function (f) { return f.hours !== null && f.hours > 0; }).slice(0, 2);
+    if (next.length) text += " Tendance : " + next.map(function (f) { return f.label + " (" + fr(f.level, 1) + " " + signal.unit + ") dans " + hoursText(f.hours); }).join(", ") + ".";
+    return text;
   }
 
   // A live drift, planned ahead: the first measure (1 to 20) where a rule fires, or null.
@@ -114,7 +276,10 @@
   const engine = {
     vibrationThreshold: vibrationThreshold, vibrationTrend: vibrationTrend, airLeak: airLeak, sensorFault: sensorFault,
     rejectRate: rejectRate, dewPointMargin: dewPointMargin, severity: severity,
-    detect: detect, series: series, channel: channel, firstAlert: firstAlert
+    detect: detect, series: series, channel: channel, firstAlert: firstAlert,
+    pearson: pearson, correlate: correlate, deduce: deduce, fr: fr,
+    HOURS_PER_POINT: HOURS_PER_POINT, bearingLife: bearingLife, rise: rise, slope: slope, forecast: forecast, levels: levels,
+    knowledge: knowledge, knowledgeText: knowledgeText, revsText: revsText, hoursText: hoursText, group: group
   };
   root.SynesisEngine = engine;
   if (typeof module !== "undefined" && module.exports) module.exports = engine;
