@@ -1,7 +1,7 @@
 # CLAUDE.md — SYNESIS (VCA 2026)
 
 Read this file first. It gives the full context of the project to any Claude instance or team member.
-Last update: Sunday 6 December 2026, 11:26.
+Last update: Sunday 6 December 2026, 11:49.
 
 ## 1. Rules for every agent
 
@@ -153,7 +153,7 @@ Open http://localhost:8000. `/api/explain` does not exist locally: the fallback 
 
 ### Deploy (Vercel, backup without engine)
 
-**Deployed Sunday 11:07: https://synesis-mu.vercel.app** (Vercel project `kaizen-s-projects/synesis`, deployed with the Vercel CLI from `demo/`, not linked to Git; redeploy: `vercel deploy --prod` in `demo/`). Checked 11:08–11:11: landing, « Tester la démo » → full tour with « Suivant » (local engine), Clerk box on `/login`, security headers on `/` and `/login`. Fix 11:08: `"trailingSlash": false` in `vercel.json` (`/login/` served the login page without CSP; now 308 to `/login`). No AI key set: `/api/explain` answers 503 and the page shows the rule text. Harmless console errors: WebSocket to `/engine/ws` (no Worker), `/auth/me` 404 on the landing, Clerk bot-protection probes on other ports blocked by the CSP. Not checked: the Clerk e-mail code on this domain, a phone.
+**Deployed Sunday 11:07: https://synesis-mu.vercel.app** (Vercel project `kaizen-s-projects/synesis`, deployed with the Vercel CLI from `demo/`, not linked to Git; redeploy: `vercel deploy --prod` in `demo/`). Checked 11:08–11:11: landing, « Tester la démo » → full tour with « Suivant » (local engine), Clerk box on `/login`, security headers on `/` and `/login`. Fix 11:08: `"trailingSlash": false` in `vercel.json` (`/login/` served the login page without CSP; now 308 to `/login`). No AI key set: `/api/explain` answers 503 and the page shows the rule text. Harmless console errors: WebSocket to `/engine/ws` (no Worker), `/auth/me` 404 on the landing, Clerk bot-protection probes on other ports blocked by the CSP. Not checked: the Clerk e-mail code on this domain, a phone. **Redeployed Sunday 11:47** (state of commit `5fa6f6b`: phone layout of the landing, Clerk key from `/api/config`, AI veracity check, no engine icon on a static host). Checked 11:48 on the public URL: the served `landing.css` and `landing.js` have the phone fix; at 390×844 the network stays between the text and the legend (text bottom 555 px, drawing 603–821, legend 836); `/api/config` gives a `pk_test_` key (Vercel variable `CLERK_PUBLISHABLE_KEY`); Clerk box with its e-mail field on `/login`; Réseau page as a guest, no JS error; security headers still on `/` and `/landing`.
 
 Other way (Git import):
 
