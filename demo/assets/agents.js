@@ -170,9 +170,29 @@
   const scroller = el("div", "agent-scroll");
   const track = el("div", "agent-track");
   scroller.append(track);
-  dock.append(hub, scroller);
+  // Reduce the dock to one line (the orchestrator and its latest step). The choice is kept.
+  const toggle = el("button", "dock-toggle");
+  toggle.type = "button";
+  const chevron = ui.svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+  chevron.append(ui.svg("path", { d: "M6 9l6 6 6-6" }));
+  toggle.append(chevron);
+  dock.append(hub, scroller, toggle);
   page.append(dock);
   document.body.classList.add("has-dock");
+  const MIN_KEY = "synesis-dock-min";
+  function small() { return dock.classList.contains("min"); }
+  function setSmall(on) {
+    dock.classList.toggle("min", on);
+    document.body.classList.toggle("dock-min", on);
+    toggle.setAttribute("aria-expanded", String(!on));
+    toggle.setAttribute("aria-label", on ? "Afficher les agents" : "Réduire le panneau des agents");
+    toggle.title = on ? "Afficher les agents" : "Réduire";
+    try { window.localStorage.setItem(MIN_KEY, on ? "1" : ""); } catch (e) { /* memory only */ }
+  }
+  toggle.addEventListener("click", function () { setSmall(!small()); });
+  let startSmall = false;
+  try { startSmall = window.localStorage.getItem(MIN_KEY) === "1"; } catch (e) { /* ignore */ }
+  setSmall(startSmall);
 
   const pods = new Map();
   let seen = null; // log keys visible at the last draw
@@ -214,7 +234,7 @@
 
   // A message runs on the bus: source -> orchestrator -> target.
   function packet(l, delay) {
-    if (!l.from || ui.reduced() || !track.animate) return;
+    if (!l.from || ui.reduced() || !track.animate || small()) return;
     setTimeout(function () {
       const keys = l.from === "hub" || l.to === "hub" ? [l.from, l.to] : [l.from, "hub", l.to];
       const xs = keys.map(center);
