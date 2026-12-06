@@ -340,7 +340,7 @@
     if (ui.reduced() || ++beat % 4) return;
     view.querySelectorAll(".site-value strong").forEach(function (s) {
       if (s._base === undefined) return;
-      const text = ui.num(s._base + (Math.random() * 2 - 1) * s._amp, s._digits);
+      const text = ui.num(s._base + (window.crypto.getRandomValues(new Uint32Array(1))[0] / 2147483648 - 1) * s._amp, s._digits);
       if (text !== s.textContent) { s.textContent = text; ui.flash(s, "blip"); }
     });
   }

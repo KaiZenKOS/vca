@@ -641,7 +641,7 @@
       if (!document.hidden || elsewhere.has(e.key) || !alertsOn()) return;
       const name = "sent:" + e.key;
       if (get(name)) return;
-      const token = Math.random().toString(36).slice(2);
+      const token = Array.prototype.map.call(window.crypto.getRandomValues(new Uint32Array(2)), function (n) { return n.toString(36); }).join("");
       put(name, token);
       setTimeout(function () {
         if (get(name) !== token) return;

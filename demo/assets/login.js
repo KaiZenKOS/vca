@@ -147,12 +147,19 @@
       }, function () { /* the guest and team forms still work */ });
   }
 
-  // ----- Static host: Clerk key from assets/config.js, no team accounts (they need the server) -----
+  // ----- Static host: Clerk key from GET /api/config (Vercel environment variable, demo/api/config.js),
+  // else from assets/config.js (a host without functions). No team accounts (they need the server). -----
   if (gate) {
     team.hidden = true;
     if (params.get("out") === "1") gate.clear();
-    const key = window.SYNESIS_CONFIG && window.SYNESIS_CONFIG.clerkPublishableKey;
-    if (typeof key === "string") startClerk(key);
+    const local = window.SYNESIS_CONFIG && window.SYNESIS_CONFIG.clerkPublishableKey;
+    fetch("/api/config", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (cfg) {
+        const key = cfg && typeof cfg.clerkPublishableKey === "string" ? cfg.clerkPublishableKey : local;
+        if (typeof key === "string" && key) startClerk(key);
+      });
   }
 
   // ----- Clerk (e-mail code) -----

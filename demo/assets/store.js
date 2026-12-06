@@ -11,6 +11,14 @@
   const assets = Object.keys(data.tickets);
   // Live demo: one new measure every STEP ms. 20 measures = 48 h, so 1 s is about 5 h (accelerated time).
   const STEP = 500;
+
+  // A 32-bit seed for a random scenario: the crypto random source when it exists (browser, Worker, Node),
+  // else the clock (React Native without crypto). Not a secret: it only chooses a demo variant.
+  function randomSeed() {
+    const c = typeof globalThis !== "undefined" ? globalThis.crypto : null;
+    if (c && typeof c.getRandomValues === "function") return c.getRandomValues(new Uint32Array(1))[0];
+    return (Date.now() * 2654435761) >>> 0;
+  }
   const POINTS = 20;
   // Plant time: 20 measures = 48 h. A loss runs for at most 48 h of plant time (the window on screen).
   const HOURS = 48;
@@ -354,9 +362,10 @@
     // Start a new story with a checked variant picked from the seed (a random seed if none), never the same
     // variants as now when another one exists. The seed and the variant go in the shared state: every screen
     // and the server engine run the same scenario. Returns the scenario.
+    // The seed of a new scenario: the crypto random source when it exists (browser, Worker, Node), else the clock.
     randomScenario: function (seed) {
       if (!scenarios) return null;
-      let s = seed === undefined || seed === null ? Math.floor(Math.random() * 4294967296) : Number(seed) >>> 0;
+      let s = seed === undefined || seed === null ? randomSeed() : Number(seed) >>> 0;
       const before = scenarios.key(load().scenario);
       let sc = scenarios.pick(s);
       for (let i = 0; i < 16 && scenarios.key(sc) === before; i++) sc = scenarios.pick(s = (s + 1) >>> 0);

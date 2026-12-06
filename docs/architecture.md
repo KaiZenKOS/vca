@@ -46,7 +46,7 @@ Le même code de règles tourne dans le navigateur et dans le Worker : `demo/ass
 | Page | Rôle | Scripts principaux |
 |---|---|---|
 | `landing.html` | Accueil public : le problème, les 4 étapes, les agents, les données. Boutons « Tester la démo » et « Se connecter » | `landing.js` (animations canvas) |
-| `login.html` | Connexion : code e-mail (Clerk), « Tester sans compte », accès équipe | `login.js`, `gate.js`, `config.js` |
+| `login.html` | Connexion : code e-mail (Clerk), « Tester sans compte », accès équipe | `login.js`, `gate.js`, `config.js`, `api/config.js` (Vercel) |
 | `index.html` | Réseau : nominal → alerte → anticorps → site B protégé | `reseau.js` |
 | `maintenance.html` | Tickets : preuves, cause, prise en charge, clôture avec mesure | `maintenance.js` |
 | `manager.html` | Santé du réseau, pertes évitées, sites, anticorps | `manager.js` |
@@ -149,7 +149,7 @@ python -m http.server 8765 --bind 127.0.0.1
 - Une police (Geist 400 et 500), une grille de 4 px. Couleur = sens : rouge = alarme, violet = anticorps, neutre = normal.
 - Respecter `prefers-reduced-motion` : pas d’animation qui tourne.
 - `mobile/src/core/` est une copie de `demo/assets/` (`npm run sync` dans `mobile/`). Les fichiers doivent rester identiques.
-- Aucun secret dans `demo/` ni dans le code. La clé publique Clerk de `config.js` n’est pas un secret.
+- Aucun secret dans `demo/` ni dans le code. La clé publique Clerk vient d’une variable d’environnement (`/auth/config` sur le Worker, `/api/config` sur Vercel).
 
 ## 7. Déployer
 

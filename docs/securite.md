@@ -50,7 +50,7 @@
 ## 3. Les limites connues (nous les disons au jury)
 
 1. **Hébergeur statique (Vercel) : contrôle dans le navigateur seulement.** `gate.js` cache l’app jusqu’à la connexion, mais une personne qui ouvre les outils de développement peut lire les fichiers. C’est acceptable parce que les données sont synthétiques et qu’aucun secret n’est dans `demo/`. Pour un vrai contrôle d’accès : le Worker.
-2. **La clé publique Clerk est dans `demo/assets/config.js`.** Elle est publique par nature (chaque navigateur qui montre la boîte Clerk la reçoit). La clé secrète Clerk n’est jamais dans le dépôt.
+2. **La clé publique Clerk n’est plus dans le code** (depuis le 6 décembre, 11:40). Sur Vercel, la page de connexion la lit avec `GET /api/config`, qui lit la variable d’environnement `CLERK_PUBLISHABLE_KEY` et ne renvoie qu’une clé `pk_test_` ou `pk_live_`. Elle reste publique par nature (chaque navigateur qui montre la boîte Clerk la reçoit), et elle est encore dans l’ancien historique git. La clé secrète Clerk n’est jamais dans le dépôt.
 3. **Instance Clerk de développement.** Pour une vraie mise en production : une instance de production, un domaine vérifié et des quotas.
 4. **`style-src 'unsafe-inline'`.** Nécessaire pour les styles calculés (positions, couleurs des graphiques). Aucun script en ligne n’est permis.
 5. **Limites de débit par IP.** Plusieurs personnes d’un même événement partagent une IP : la limite invité est donc large (30 par minute).

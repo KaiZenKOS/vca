@@ -1,7 +1,8 @@
-// SYNESIS - public configuration for a static host (Vercel, Netlify), where no Worker gives GET /auth/config.
-// The Clerk publishable key is PUBLIC by design: every browser that shows the Clerk box receives it.
-// It is not a secret. Never put a secret key (sk_...) here or anywhere in demo/.
-// With the Worker, the login page uses GET /auth/config (the CLERK_PUBLISHABLE_KEY variable) and ignores this file.
+// SYNESIS - public configuration for a static host without functions (python http.server, Netlify).
+// No key is written here. On Vercel the login page gets the Clerk publishable key from GET /api/config
+// (demo/api/config.js reads the environment variable CLERK_PUBLISHABLE_KEY). With the Worker, from GET /auth/config.
+// For a local test with Clerk, put your own publishable key (pk_test_...) here, and do not commit it.
+// Never put a secret key (sk_...) here or anywhere in demo/.
 window.SYNESIS_CONFIG = {
-  clerkPublishableKey: "pk_test_Y2xlYW4tbXVkZmlzaC0xMzkyLmNsZXJrLmFjY291bnRzLmRldiQ"
+  clerkPublishableKey: null
 };

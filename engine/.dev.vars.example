@@ -2,17 +2,17 @@
 # Save it as UTF-8. Keep each value on one line. Placeholders only in this file.
 #
 # SESSION_SECRET: 32 characters or more. Make one with: node scripts/account.mjs --secret
-# (This placeholder is too short on purpose: the Worker refuses it and login stays off.)
-SESSION_SECRET="CHANGE_ME"
+# (Empty: the Worker refuses it and login stays off.)
+SESSION_SECRET=""
 #
 # ACCOUNTS: a JSON array, in single quotes. Make each entry with:
 #   node scripts/account.mjs --email ana@example.com --name "Ana Martin" --company "Groupe Exemple" --role manager
 # role: "manager" or "technicien". password: the hash printed by the script, never the password itself.
-ACCOUNTS='[{"email":"ana@example.com","name":"Ana Martin","company":"Groupe Exemple","role":"manager","password":"pbkdf2-sha256$100000$REPLACE_SALT$REPLACE_HASH"}]'
+ACCOUNTS='[{"email":"ana@example.com","name":"Ana Martin","company":"Groupe Exemple","role":"manager","password":"<hash from scripts/account.mjs>"}]'
 #
 # CLERK_PUBLISHABLE_KEY (optional): sign-in with an e-mail code. The public key of your Clerk instance
 # (Clerk dashboard, API keys). Without it, the login page hides the e-mail code block.
-CLERK_PUBLISHABLE_KEY="pk_test_REPLACE_ME"
+CLERK_PUBLISHABLE_KEY=""
 #
 # CLERK_JWKS_URL: tests only (a local JWKS file). Ignored unless the Worker runs on 127.0.0.1 or localhost.
 # CLERK_JWKS_URL="http://127.0.0.1:8798/jwks.json"
