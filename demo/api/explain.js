@@ -1,4 +1,4 @@
-// Vercel serverless function: POST /api/explain  { "ticketId": "MT-0232" }
+// Vercel serverless function: POST /api/explain  { "ticketId": "MT-0232", "scenario": null }
 // Returns { text, model } or an error status. The browser shows a pre-written
 // fallback when this fails, labelled as such.
 //
@@ -29,12 +29,13 @@ const SYSTEM_PROMPT =
 
 // Correlations at the alert point, computed with the same code as the pages (demo/assets/engine.js).
 // If the files cannot load, the prompt keeps the whitelist text only.
-function correlationContext(ticketId) {
+// sc: a scenario checked by scenarios.valid (variant numbers only), null for the battle story.
+function correlationContext(ticketId, sc) {
   try {
     const data = require("../assets/data.js");
     const engine = require("../assets/engine.js");
     const asset = Object.keys(data.tickets).find(function (a) { return data.tickets[a].id === ticketId; });
-    const signal = asset && data.signals[asset];
+    const signal = asset && require("../assets/scenarios.js").view(sc).signals[asset];
     if (!signal || !signal.related) return "";
     const plan = engine.firstAlert(signal, false) || engine.firstAlert(signal, true);
     if (!plan) return "";
@@ -79,7 +80,7 @@ module.exports = async function handler(req, res) {
         max_tokens: 220,
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: "Contexte du ticket " + ticketId + " : " + TICKETS[ticketId] + correlationContext(ticketId) }
+          { role: "user", content: "Contexte du ticket " + ticketId + " : " + ticketContext(ticketId, body.scenario) }
         ]
       }),
       signal: controller.signal
@@ -100,6 +101,17 @@ module.exports = async function handler(req, res) {
     clearTimeout(timer);
   }
 };
+
+// The whitelist text of the ticket (the checked text of its variant in a random scenario), then the computed facts.
+function ticketContext(ticketId, scenario) {
+  let sc = null, text = null;
+  try {
+    const scenarios = require("../assets/scenarios.js");
+    sc = scenarios.valid(scenario);
+    text = scenarios.context(ticketId, sc);
+  } catch (e) { sc = null; text = null; }
+  return (text || TICKETS[ticketId]) + correlationContext(ticketId, sc);
+}
 
 function safeParse(s) {
   try { return JSON.parse(s); } catch (e) { return null; }

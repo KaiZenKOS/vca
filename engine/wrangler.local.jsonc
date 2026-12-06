@@ -22,5 +22,11 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Orchestrator", "SiteAgent", "DiagnosticAgent"] }
   ],
+  // Login: at most 10 tries per minute and IP (simulated by wrangler dev). Accounts: .dev.vars (see README.md).
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    // « Tester sans compte » and Clerk sign-in: 30 per minute and IP (people of one event share an IP).
+    { "name": "GUEST_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
+  ],
   "observability": { "enabled": true }
 }

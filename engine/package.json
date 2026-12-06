@@ -6,7 +6,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "check": "wrangler deploy --dry-run --outdir dist",
-    "dev:local": "wrangler dev --config wrangler.local.jsonc"
+    "dev:local": "wrangler dev --config wrangler.local.jsonc",
+    "account": "node scripts/account.mjs"
   },
   "devDependencies": {
     "wrangler": "4.171.0"

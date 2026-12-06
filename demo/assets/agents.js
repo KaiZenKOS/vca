@@ -77,7 +77,7 @@
     }).map(function (a) {
       const s = data.signals[a];
       const life = E.bearingLife(s.component, 0);
-      return a + " (" + s.component.part.label.split(" ").pop() + " à " + E.revsText(life.revs) + (life.revs >= s.watch.watchRevs ? ", déjà au-delà du seuil" : "") + ")";
+      return s.label.split(" ").pop() + " (" + s.component.part.label.split(" ").pop() + " à " + E.revsText(life.revs) + (life.revs >= s.watch.watchRevs ? ", déjà au-delà du seuil" : "") + ")";
     });
     return list.length ? " · surveille " + list.join(", ") : "";
   }
@@ -144,6 +144,8 @@
     });
     return out.sort(function (x, y) { return x.at - y.at; });
   }
+  // Notifications (notify.js) use the same lines, so the toasts come with the dock lines.
+  window.SynesisAgents = { lines: lines };
 
   // Server instance of a site agent, for the tooltip (engine online only).
   function instance(site) {

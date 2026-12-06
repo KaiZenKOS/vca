@@ -244,7 +244,7 @@
 
   // Number with thin spaces between thousands: 16 238.
   function group(v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
-  function revsText(r) { return r >= 1e9 ? fr(r / 1e9, 2) + " milliards de tours" : group(r / 1e6) + " millions de tours"; }
+  function revsText(r) { return r >= 1e9 ? fr(r / 1e9, 2) + (r < 2e9 ? " milliard de tours" : " milliards de tours") : group(r / 1e6) + " millions de tours"; }
   function hoursText(h) { return h < 48 ? "≈ " + Math.max(1, Math.round(h)) + " h" : h < 1000 ? "≈ " + group(Math.round(h / 10) * 10) + " h" : "≈ " + group(Math.round(h / 100) * 100) + " h"; }
 
   // The knowledge base in sentences (AI context and fallback). Every number comes from knowledge().

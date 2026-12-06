@@ -1,4 +1,5 @@
-// Manager view: losses, sites, antibodies received and sent, search ("Trouver") and detail.
+// Manager view: what the network avoided (physical quantities first, euros as an option), losses,
+// sites, antibodies received and sent, search ("Trouver") and detail.
 // Complexity: n antibodies, q query words. Search: O(n · q). n is small (< 50).
 (function () {
   "use strict";
@@ -93,7 +94,6 @@
     const l = store.losses();
     const max = Math.max.apply(null, lossTypes.map(function (x) { return l.byType[x[1]] || 0; }));
     ui.count(document.getElementById("kLoss"), l.total, ui.euro);
-    ui.count(document.getElementById("kAvoided"), l.avoided, ui.euro, 1800);
     if (!lossRows) {
       lossRows = lossTypes.map(function (x) {
         const row = el("div", "loss-row");
@@ -110,9 +110,322 @@
     });
   }
 
+  // ----- Avoided losses: what was avoided first (no money), then the euros as an option -----
+  // One line per event (store.avoided()). The euros come only from the cost hypotheses below.
+  // Events and demo costs are SYNTHETIC (data.js, docs/recherche/materiel-simule.md section 6): the page says so.
+  // The costs and the euro switch stay in this browser (localStorage). No personal data.
+  const COSTS_KEY = "synesis-costs";
+  const EUROS_KEY = "synesis-euros";
+  const DEMO = {};
+  data.costs.forEach(function (c) { DEMO[c.key] = c.value; });
+  const sw = document.getElementById("euros");
+  const money = document.getElementById("avoidMoney");
+  const basis = document.getElementById("avoidBasis");
+  const form = document.getElementById("costs");
+  const restore = document.getElementById("costsReset");
+  const status = document.getElementById("costsStatus");
+  const ledgerBody = document.getElementById("ledgerBody");
+  const qtyHead = document.getElementById("ledgerQty");
+  const kAvoided = document.getElementById("kAvoided");
+  const kTotal = document.getElementById("ledgerTotal");
+  const stats = { repair: "kRepair", stop: "kStop", parts: "kParts", kwh: "kKwh", soda: "kSoda" };
+  Object.keys(stats).forEach(function (k) { stats[k] = document.getElementById(stats[k]); });
+  const inputs = {};
+  const rows = new Map(); // event id -> its table row and cells
+  let painted = false; // after the first draw, a new row or a row that becomes counted glows once
+  let costs = readCosts();
+  let euros = readEuros();
+  let statusTimer = 0;
+
+  // A cost typed by the user: "1 200", "0,15" or "0.15". null if it is not a number from 0 to the maximum.
+  // Four decimals at most, so the formula on screen shows the price that the sum uses.
+  function parse(c, text) {
+    const t = String(text).replace(/[\s  ]/g, "").replace(",", ".");
+    if (!/^(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+    const v = Math.round(Number(t) * 10000) / 10000;
+    return isFinite(v) && v >= 0 && v <= c.max ? v : null;
+  }
+
+  // Still typing ("", "0,"): not an error yet.
+  function partial(text) { return /^\s*\d*[.,]?\s*$/.test(text); }
+
+  function readCosts() {
+    const out = Object.assign({}, DEMO);
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(COSTS_KEY));
+      data.costs.forEach(function (c) {
+        const v = saved && saved[c.key];
+        if (typeof v === "number" && isFinite(v) && v >= 0 && v <= c.max) out[c.key] = v;
+      });
+    } catch (e) { /* storage blocked or empty: demo values */ }
+    return out;
+  }
+
+  function isDemo() { return data.costs.every(function (c) { return costs[c.key] === c.value; }); }
+
+  function saveCosts() {
+    try {
+      if (isDemo()) window.localStorage.removeItem(COSTS_KEY);
+      else window.localStorage.setItem(COSTS_KEY, JSON.stringify(costs));
+    } catch (e) { /* memory only */ }
+  }
+
+  function readEuros() {
+    try { return window.localStorage.getItem(EUROS_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function saveEuros() {
+    try {
+      if (euros) window.localStorage.setItem(EUROS_KEY, "1");
+      else window.localStorage.removeItem(EUROS_KEY);
+    } catch (e) { /* memory only */ }
+  }
+
+  // French formats: 1 200 and 0,15. A price with cents keeps two decimals: 0,40 €/kg.
+  function whole(v) { return ui.num(Math.round(v), 0); }
+  function price(v) { return Number.isInteger(v) ? ui.num(v, 0) : v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 4 }); }
+  function field(v) { return Number.isInteger(v) ? String(v) : v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false }); }
+  function plural(n, one, many) { return Math.round(n) > 1 ? many : one; }
+
+  // How each quantity reads without money, and its unit in a formula.
+  const SAY = {
+    stop: function (n) { return whole(n) + " h d’arrêt"; },
+    repair: function (n) { return whole(n) + plural(n, " réparation", " réparations") + " d’urgence"; },
+    kwh: function (n) { return whole(n) + " kWh d’électricité"; },
+    soda: function (n) { return whole(n) + " kg de soude"; },
+    parts: function (n) { return whole(n) + plural(n, " pièce", " pièces"); }
+  };
+  const UNIT = { stop: "h", kwh: "kWh", soda: "kg", parts: "pièces" };
+  // Base rules of a site (engine.js keys), in words.
+  const RULES = { seuil: "alarme 4,5 mm/s", rebuts: "rebuts > 3 %", fuite: "fuite d’air", capteur: "verre pH fissuré" };
+
+  function used(e) { return data.costs.filter(function (c) { return e[c.key]; }); }
+
+  function quantities(e) {
+    return used(e).map(function (c) { return SAY[c.key](e[c.key]); }).join(" · ");
+  }
+
+  // Formula of one line: quantity × cost, for each quantity. One repair reads "1 200 €", not "1 × 1 200 €".
+  function formula(e) {
+    return used(e).map(function (c) {
+      const q = e[c.key];
+      if (c.key === "repair") return (q === 1 ? "" : whole(q) + " × ") + price(costs.repair) + " €";
+      return whole(q) + " " + UNIT[c.key] + " × " + price(costs[c.key]) + " " + c.unit;
+    }).join(" + ");
+  }
+
+  function byText(e) {
+    return e.antibody ? "Anticorps " + e.antibody + (e.from ? " · venu du site " + e.from : "") : "Règle du site · " + (RULES[e.rule] || e.rule);
+  }
+
+  function whenText(e) {
+    if (e.pending) return "en cours";
+    if (e.live) return "aujourd’hui";
+    return e.days === 1 ? "hier" : "il y a " + e.days + " jours";
+  }
+
+  // Open tickets that count only once closed with a confirmed cause (P-220 after the share).
+  function pending() {
+    const known = store.antibodies();
+    return store.tickets().filter(function (t) {
+      const block = data.tickets[t.asset].avoided;
+      return t.status !== "done" && !t.rejected && !!block && typeof block === "object";
+    }).map(function (t) {
+      const learned = t.severity === "prev" && t.signal.learn ? t.signal.learn : null;
+      const ab = learned && known.find(function (a) { return a.id === learned; });
+      return Object.assign({}, data.tickets[t.asset].avoided, {
+        id: t.id, pending: true, preventive: t.severity === "prev", site: t.site, machine: t.signal.label,
+        antibody: learned, rule: learned ? null : t.rule, from: ab ? ab.origin : null
+      });
+    });
+  }
+
+  function makeRow() {
+    const r = { tr: el("tr"), when: el("td", "when"), event: el("th", "event"), by: el("td", "by"), qty: el("td", "qty"), sum: el("td", "amount money") };
+    r.event.scope = "row";
+    r.title = el("span", "event-title");
+    r.where = el("span", "event-where");
+    r.event.append(r.title, r.where);
+    r.phys = el("span", "qty-main phys");
+    r.calc = el("span", "qty-main calc money");
+    r.note = el("span", "qty-detail");
+    r.qty.append(r.phys, r.calc, r.note);
+    r.tr.append(r.when, r.event, r.by, r.qty, r.sum);
+    // The glow plays once, then the class goes, so a row that moves does not glow again.
+    r.tr.addEventListener("animationend", function () { r.tr.classList.remove("fresh", "fresh-ab"); });
+    return r;
+  }
+
+  function fillRow(r, e) {
+    r.tr.classList.toggle("pending", !!e.pending);
+    r.when.textContent = whenText(e);
+    r.title.textContent = e.pending ? (e.preventive ? "Ticket préventif " : "Ticket ouvert ") + e.id : e.title;
+    r.where.textContent = "Site " + e.site + " · " + e.machine;
+    const by = byText(e);
+    if (r.byText !== by) { r.by.replaceChildren(ui.pill(by, e.antibody ? "ab" : "")); r.byText = by; }
+    r.phys.textContent = quantities(e);
+    r.note.textContent = e.pending ? "Compté à la clôture, si le technicien confirme la cause" : e.detail;
+  }
+
+  // Table rows are kept from one draw to the next: amounts count from their last value,
+  // and a pending line that becomes counted stays in place and glows.
+  function renderAvoided() {
+    const counted = store.avoided();
+    const all = pending().concat(counted);
+    const seen = new Set();
+    const trs = all.map(function (e) {
+      seen.add(e.id);
+      let r = rows.get(e.id);
+      const born = !r;
+      if (!r) { r = makeRow(); rows.set(e.id, r); }
+      const confirmed = !!r.entry && !!r.entry.pending && !e.pending;
+      r.entry = e;
+      fillRow(r, e);
+      if (painted && (born || confirmed)) ui.flash(r.tr, e.antibody ? "fresh-ab" : "fresh");
+      return r.tr;
+    });
+    rows.forEach(function (r, id) { if (!seen.has(id)) rows.delete(id); });
+    const kids = ledgerBody.children;
+    if (trs.length !== kids.length || trs.some(function (tr, i) { return kids[i] !== tr; })) ledgerBody.replaceChildren.apply(ledgerBody, trs);
+    painted = true;
+
+    // Totals of the counted events only, without money.
+    const total = { repair: 0, stop: 0, parts: 0, kwh: 0, soda: 0 };
+    counted.forEach(function (e) { Object.keys(total).forEach(function (k) { total[k] += e[k] || 0; }); });
+    Object.keys(stats).forEach(function (k) { ui.count(stats[k], total[k], whole, 1400); });
+    document.getElementById("kRepairLabel").textContent = plural(total.repair, "panne évitée", "pannes évitées");
+    document.getElementById("kStopLabel").textContent = plural(total.stop, "heure d’arrêt évitée", "heures d’arrêt évitées");
+    document.getElementById("kPartsLabel").textContent = plural(total.parts, "pièce non rebutée", "pièces non rebutées");
+    const open = all.length - counted.length;
+    document.getElementById("ledgerCount").textContent = counted.length + plural(counted.length, " événement", " événements") +
+      " sur 30 jours" + (open ? " · " + open + " à confirmer" : "");
+    renderMoney();
+  }
+
+  // Money view: the formula and the amount of each line, the total. Whole euros per line (store.worth),
+  // so the lines on screen add up to the total.
+  function renderMoney() {
+    let total = 0;
+    rows.forEach(function (r) {
+      const e = r.entry;
+      if (e.pending) {
+        r.calc.textContent = "Pas encore compté";
+        r.sum.textContent = "—";
+        r.sum._shown = undefined;
+        return;
+      }
+      const v = store.worth(e, costs);
+      total += v;
+      r.calc.textContent = formula(e) + " =";
+      ui.count(r.sum, v, ui.euro, 700);
+    });
+    ui.count(kAvoided, total, ui.euro, 1800);
+    ui.count(kTotal, total, ui.euro, 1800);
+    basis.textContent = !euros ? "Quantités physiques, sans hypothèse de prix."
+      : isDemo() ? "Calcul avec les coûts par défaut."
+      : "Calcul avec vos coûts.";
+    return total;
+  }
+
+  // Screen readers hear the new total once the user stops typing.
+  function announce(prefix) {
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(function () {
+      status.textContent = (prefix || "") + "Total : " + ui.euro(renderMoney()) + " de pertes évitées en 30 jours.";
+    }, 700);
+  }
+
+  function setEuros(on, animate) {
+    euros = on;
+    document.body.classList.toggle("show-euros", on);
+    sw.setAttribute("aria-checked", String(on));
+    money.hidden = !on;
+    form.hidden = !on;
+    qtyHead.textContent = on ? "Calcul" : "Évité";
+    if (on && animate) {
+      // The euros count up from 0, as if the page computed them now.
+      [kAvoided, kTotal].concat(Array.from(rows.values(), function (r) { return r.sum; })).forEach(function (n) {
+        if (!n._running && n.textContent !== "—") n._shown = 0;
+      });
+      ui.flash(money, "reveal");
+      ui.flash(form, "reveal");
+    }
+    renderMoney();
+  }
+
+  function markChanged(c) {
+    inputs[c.key].closest(".cost").classList.toggle("changed", costs[c.key] !== c.value);
+  }
+
+  // Show the current costs in the fields. The field being typed in keeps what the user types.
+  function fillInputs() {
+    data.costs.forEach(function (c) {
+      const input = inputs[c.key];
+      if (document.activeElement !== input) { input.value = field(costs[c.key]); input.removeAttribute("aria-invalid"); }
+      markChanged(c);
+    });
+  }
+
+  function buildForm() {
+    const grid = document.getElementById("costsGrid");
+    data.costs.forEach(function (c) {
+      const label = el("label", "cost");
+      const box = el("span", "cost-box");
+      const input = el("input");
+      input.type = "text";
+      input.id = "cost-" + c.key;
+      input.inputMode = "decimal";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.setAttribute("aria-describedby", "costsNote");
+      // Live: each valid number updates the formulas and the totals at once.
+      input.addEventListener("input", function () {
+        const v = parse(c, input.value);
+        if (v === null) {
+          // Still typing: wait. A wrong value: say it and keep the last good value.
+          if (partial(input.value)) input.removeAttribute("aria-invalid");
+          else input.setAttribute("aria-invalid", "true");
+          return;
+        }
+        input.removeAttribute("aria-invalid");
+        if (costs[c.key] === v) return;
+        costs[c.key] = v;
+        saveCosts();
+        markChanged(c);
+        renderMoney();
+        announce();
+      });
+      // Leaving the field: an empty or wrong value goes back to the last good one.
+      input.addEventListener("change", function () {
+        if (parse(c, input.value) === null) input.value = field(costs[c.key]);
+        input.removeAttribute("aria-invalid");
+      });
+      box.append(input, el("span", "cost-unit", c.unit));
+      label.append(el("span", "cost-name", c.label), box);
+      grid.append(label);
+      inputs[c.key] = input;
+    });
+    fillInputs();
+  }
+
+  buildForm();
+  form.addEventListener("submit", function (e) { e.preventDefault(); });
+  restore.addEventListener("click", function () {
+    costs = Object.assign({}, DEMO);
+    saveCosts();
+    fillInputs();
+    renderMoney();
+    announce("Coûts par défaut remis. ");
+  });
+  sw.addEventListener("click", function () {
+    setEuros(!euros, true);
+    saveEuros();
+  });
+
   function render() {
     renderSites();
     renderLosses();
+    renderAvoided();
     renderAntibodies();
   }
 
@@ -121,9 +434,24 @@
     store.reset();
     query.value = "";
     selected = "";
+    // A clean demo also starts with the demo costs and the view without euros.
+    costs = Object.assign({}, DEMO);
+    saveCosts();
+    fillInputs();
+    setEuros(false, false);
+    saveEuros();
     render();
   });
-  window.addEventListener("storage", function () { store.refresh(); render(); });
+  window.addEventListener("storage", function (e) {
+    // Another tab changed the costs or the euro switch: follow it.
+    if (e.key === COSTS_KEY || e.key === EUROS_KEY || e.key === null) {
+      costs = readCosts();
+      fillInputs();
+      setEuros(readEuros(), false);
+    }
+    store.refresh();
+    render();
+  });
   // Server engine: redraw when a ticket or a share changed, else only the losses move.
   let seen = "";
   function signature() {
@@ -135,8 +463,9 @@
   setInterval(function () { if (store.update()) render(); else renderLosses(); }, 500);
   // Entrance on the first draw only. After that, changes slide in place.
   const page = document.querySelector(".wrap");
-  ui.rise([].slice.call(document.querySelectorAll(".summary > *, .columns > *")));
+  ui.rise([].slice.call(document.querySelectorAll(".summary > *, .ledger-card, .columns > *")));
   ui.enter(page, true);
+  setEuros(euros, false);
   render();
   setTimeout(function () { ui.enter(page, false); }, 2400);
 })();

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SYNESIS · Le système immunitaire de l’industrie</title>
+  <meta name="description" content="SYNESIS détecte une dérive sur une machine. Le technicien règle la panne. La leçon part vers les autres usines. Une usine apprend. Toutes sont immunisées.">
+  <meta name="theme-color" content="#060507">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SYNESIS · Le système immunitaire de l’industrie">
+  <meta property="og:description" content="Une usine apprend. Toutes sont immunisées.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Absolute paths: the Worker serves this page at / and at /landing -->
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/landing.css">
+</head>
+<body class="landing">
+  <a class="skip" href="#main">Aller au contenu</a>
+
+  <header class="bar" id="bar">
+    <div class="bar-in">
+      <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Synesis</a>
+      <nav class="bar-nav" id="bar-nav" aria-label="Sections de la page">
+        <a href="#probleme">Le problème</a>
+        <a href="#comment">Comment ça marche</a>
+        <a href="#agents">Les agents</a>
+        <a href="#donnees">Vos données</a>
+        <a class="nav-login" href="/login" data-login>Se connecter</a>
+      </nav>
+      <!-- Buttons: landing.js changes them (logged in, or a static host without the Worker) -->
+      <div class="bar-end">
+        <a class="btn-ghost btn-sm bar-login" href="/login" data-login>Se connecter</a>
+        <!-- "next": where the Worker sends a new guest after /auth/guest (the Réseau page with the guided tour) -->
+        <form class="guest" method="post" action="/auth/guest" data-guest>
+          <input type="hidden" name="next" value="/?tour=1">
+          <button class="btn btn-sm" type="submit">Tester la démo</button>
+        </form>
+        <a class="btn btn-sm" href="/" data-open hidden>Ouvrir SYNESIS</a>
+        <button class="bar-menu" type="button" aria-expanded="false" aria-controls="bar-nav" aria-label="Menu des sections">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-open" d="M4 8h16M4 16h16"/><path class="i-close" d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <span class="bar-read" aria-hidden="true"></span>
+  </header>
+
+  <main id="main">
+
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <canvas class="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-in">
+        <div class="hero-text">
+          <p class="eyebrow rise-in" style="--i:0">Maintenance industrielle multi-sites</p>
+          <h1 class="hero-title rise-in" id="hero-title" style="--i:1">Le système <span class="grad">immunitaire</span> de l’industrie.</h1>
+          <p class="hero-motto rise-in" style="--i:2">Une usine apprend. <span>Toutes sont immunisées.</span></p>
+          <p class="hero-desc rise-in" style="--i:3">SYNESIS détecte une dérive sur une machine. Le technicien règle la panne. La leçon part vers les autres usines.</p>
+          <div class="hero-cta rise-in" style="--i:4">
+            <div class="actions">
+              <form class="guest" method="post" action="/auth/guest" data-guest>
+                <input type="hidden" name="next" value="/?tour=1">
+                <button class="btn" type="submit" aria-describedby="guest-note">Tester la démo</button>
+              </form>
+              <a class="btn" href="/" data-open hidden>Ouvrir SYNESIS</a>
+              <a class="btn-ghost" href="/login" data-login>Se connecter</a>
+            </div>
+            <p class="hero-note" id="guest-note" data-guest-note>Sans inscription&nbsp;: un réseau de démo privé, des scénarios tirés au hasard.</p>
+          </div>
+        </div>
+        <div class="hero-foot rise-in" style="--i:5">
+          <ul class="legend" aria-label="Légende de l’animation">
+            <li><span class="key alarm" aria-hidden="true"></span>Panne</li>
+            <li><span class="key ab" aria-hidden="true"></span>Anticorps</li>
+            <li><span class="key safe" aria-hidden="true"></span>Usine protégée</li>
+          </ul>
+          <p class="hero-caption" aria-hidden="true"><span class="cap-dot"></span><span class="cap-text">Chaque usine est surveillée.</span></p>
+          <button class="motion-toggle" type="button" aria-label="Mettre les animations en pause" title="Mettre les animations en pause">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M9 6.5v11M15 6.5v11"/><path class="i-play" d="M8.5 6v12l10-6z"/></svg>
+          </button>
+        </div>
+        <p class="sr-only">Animation : un réseau d’usines. Une usine tombe en panne. La leçon devient un anticorps. Une lumière part vers les autres usines, qui deviennent protégées.</p>
+      </div>
+    </section>
+
+    <section class="sec problem" id="probleme" aria-labelledby="probleme-title">
+      <div class="sec-in">
+        <div class="problem-top">
+          <div class="stat" data-reveal>
+            <p class="eyebrow"><b>01</b> Le problème</p>
+            <p class="stat-num" aria-hidden="true"><span class="stat-val" data-count="11">11</span><span class="stat-unit">&nbsp;%</span></p>
+            <h2 class="stat-text" id="probleme-title"><span class="sr-only">11&nbsp;% </span>du chiffre d’affaires des 500&nbsp;plus grandes entreprises du monde part dans les arrêts non planifiés.</h2>
+            <p class="source">Source&nbsp;: Siemens, <cite>The True Cost of Downtime</cite>, 2024.</p>
+          </div>
+          <div class="waffle-box" data-reveal style="--d:1">
+            <div class="waffle" aria-hidden="true"></div>
+            <ul class="waffle-note" aria-hidden="true">
+              <li><span class="key alarm"></span>Arrêts non planifiés</li>
+              <li><span class="key cell"></span>Reste du chiffre d’affaires</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="story card" data-reveal>
+          <p class="story-intro">Imaginez.</p>
+          <ol class="story-line">
+            <li class="beat alarm">
+              <span class="beat-dot" aria-hidden="true"></span>
+              <span class="beat-when">Un site du Hainaut</span>
+              <span class="beat-what">Une pompe casse.</span>
+            </li>
+            <li class="beat fix">
+              <span class="beat-dot" aria-hidden="true"></span>
+              <span class="beat-when">Deux jours plus tard</span>
+              <span class="beat-what">Le technicien trouve la cause.</span>
+            </li>
+            <li class="beat alarm late">
+              <span class="beat-dot" aria-hidden="true"></span>
+              <span class="beat-when">Trois semaines plus tard</span>
+              <span class="beat-what">La même pompe casse sur un site à Dunkerque.</span>
+            </li>
+          </ol>
+          <p class="story-punch">Personne ne lui a dit.</p>
+          <p class="story-ask">Combien de fois votre entreprise a-t-elle payé la même panne&nbsp;?</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec how" id="comment" aria-labelledby="comment-title">
+      <div class="sec-in">
+        <header class="sec-head" data-reveal>
+          <p class="eyebrow"><b>02</b> Comment ça marche</p>
+          <h2 class="h2" id="comment-title">De la panne à l’immunité, en quatre étapes.</h2>
+          <p class="lead">Des agents font le travail de fond. Un humain valide la leçon avant qu’elle parte.</p>
+        </header>
+        <div class="how-body">
+          <ol class="how-steps">
+            <li class="how-step" data-step="0">
+              <div class="how-text">
+                <span class="how-num" aria-hidden="true">1</span>
+                <h3>Détecter</h3>
+                <p>Un agent surveille chaque machine. Les mesures vont des capteurs à l’automate, puis à l’agent. Quand une courbe passe le seuil, l’agent donne l’alerte et crée un ticket.</p>
+              </div>
+              <div class="how-visual" aria-hidden="true"></div>
+            </li>
+            <li class="how-step" data-step="1">
+              <div class="how-text">
+                <span class="how-num" aria-hidden="true">2</span>
+                <h3>Diagnostiquer</h3>
+                <p>L’orchestrateur crée un agent Diagnostic. Il compare les mesures&nbsp;: la vibration et la température montent ensemble. La base de connaissance donne la durée de vie de la pièce, sans IA.</p>
+              </div>
+              <div class="how-visual" aria-hidden="true"></div>
+            </li>
+            <li class="how-step" data-step="2">
+              <div class="how-text">
+                <span class="how-num" aria-hidden="true">3</span>
+                <h3>Créer l’anticorps</h3>
+                <p>Le technicien répare et valide. SYNESIS écrit la leçon sous forme de règle&nbsp;: signal, cause, action, résultat mesuré. C’est l’anticorps.</p>
+              </div>
+              <div class="how-visual" aria-hidden="true"></div>
+            </li>
+            <li class="how-step" data-step="3">
+              <div class="how-text">
+                <span class="how-num" aria-hidden="true">4</span>
+                <h3>Immuniser</h3>
+                <p>La règle part vers les autres sites. Chaque site l’applique à ses propres mesures. Il voit la même dérive plus tôt et se protège avant la panne.</p>
+              </div>
+              <div class="how-visual" aria-hidden="true"></div>
+            </li>
+          </ol>
+          <div class="how-stage" aria-hidden="true">
+            <div class="stage card">
+              <div class="stage-bars"><span></span><span></span><span></span><span></span></div>
+              <div class="stage-scenes"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec agents" id="agents" aria-labelledby="agents-title">
+      <div class="sec-in agents-grid">
+        <div class="agents-text" data-reveal>
+          <p class="eyebrow"><b>03</b> Les agents</p>
+          <h2 class="h2" id="agents-title">Des agents qui coopèrent. Un humain qui décide.</h2>
+          <p class="lead">L’orchestrateur coordonne le travail. Un agent Veille surveille chaque site. Les autres agents naissent quand une étape a besoin d’eux.</p>
+          <ol class="agent-steps">
+            <li>Veille&nbsp;A détecte une dérive.</li>
+            <li>L’orchestrateur crée un agent Diagnostic.</li>
+            <li>Le Diagnostic donne la cause probable.</li>
+            <li>Le technicien répare et valide.</li>
+            <li>L’agent Anticorps écrit la règle.</li>
+            <li>L’agent Diffusion l’envoie aux sites B et C.</li>
+          </ol>
+          <p class="human-line"><span class="human-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 7.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M4.5 20.5c.9-4 3.8-6.2 7.5-6.2s6.6 2.2 7.5 6.2"/></svg></span>Un humain valide chaque leçon.</p>
+        </div>
+        <div class="agents-figure" data-reveal style="--d:1" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="sec data" id="donnees" aria-labelledby="donnees-title">
+      <div class="sec-in data-grid">
+        <div class="data-figure card" data-reveal aria-hidden="true">
+          <canvas class="data-canvas"></canvas>
+        </div>
+        <div class="data-text" data-reveal style="--d:1">
+          <p class="eyebrow"><b>04</b> Vos données</p>
+          <h2 class="h2" id="donnees-title">Les données restent sur chaque site&nbsp;: seules les leçons circulent.</h2>
+          <div class="data-cols">
+            <div class="data-col">
+              <h3><span class="key raw" aria-hidden="true"></span>Reste sur le site</h3>
+              <ul>
+                <li>Les mesures brutes des capteurs</li>
+                <li>L’historique des machines</li>
+              </ul>
+            </div>
+            <div class="data-col">
+              <h3><span class="key ab" aria-hidden="true"></span>Circule entre les sites</h3>
+              <ul>
+                <li>La règle validée&nbsp;: signal, cause, action, résultat mesuré</li>
+              </ul>
+            </div>
+          </div>
+          <p class="data-note">SYNESIS lit les machines. Il n’écrit jamais dans un automate&nbsp;: un humain valide et agit.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="norms" aria-labelledby="normes-title">
+      <h2 class="norms-title" id="normes-title">Seuils et formats de l’industrie</h2>
+      <div class="marquee">
+        <div class="marquee-track">
+          <ul class="chips">
+            <li class="chip"><strong>ISO 10816-7</strong><span>vibration des pompes</span></li>
+            <li class="chip"><strong>ISO 281</strong><span>durée de vie des roulements</span></li>
+            <li class="chip"><strong>OPC UA</strong><span>échange avec les automates</span></li>
+            <li class="chip"><strong>Modbus</strong><span>protocole des automates</span></li>
+            <li class="chip"><strong>ISA-95</strong><span>niveaux de l’usine</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing" aria-labelledby="closing-title">
+      <div class="closing-in" data-reveal>
+        <h2 class="closing-title" id="closing-title">
+          <span>Les copilotes IA donnent un cerveau à une usine.</span>
+          <span class="grad">SYNESIS donne un système immunitaire à tout un réseau d’usines.</span>
+        </h2>
+        <div class="actions">
+          <form class="guest" method="post" action="/auth/guest" data-guest>
+            <input type="hidden" name="next" value="/?tour=1">
+            <button class="btn" type="submit">Tester la démo</button>
+          </form>
+          <a class="btn" href="/" data-open hidden>Ouvrir SYNESIS</a>
+          <a class="btn-ghost" href="/login" data-login>Se connecter</a>
+        </div>
+      </div>
+      <canvas class="closing-wave" aria-hidden="true"></canvas>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <div class="foot-in">
+      <div class="foot-brand">
+        <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Synesis</a>
+        <p>Une usine apprend. Toutes sont immunisées.</p>
+      </div>
+      <nav class="foot-nav" aria-label="Sections, pied de page">
+        <a href="#probleme">Le problème</a>
+        <a href="#comment">Comment ça marche</a>
+        <a href="#agents">Les agents</a>
+        <a href="#donnees">Vos données</a>
+      </nav>
+      <p class="foot-note">Chiffre de 11&nbsp;%&nbsp;: Siemens, <cite>The True Cost of Downtime</cite>, 2024. Les animations sont des schémas&nbsp;: elles ne montrent aucune mesure réelle.</p>
+    </div>
+  </footer>
+
+  <script src="/assets/landing.js"></script>
+</body>
+</html>

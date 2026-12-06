@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SYNESIS · Connexion</title>
+  <meta name="description" content="Connexion entreprise à SYNESIS.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/login.css">
+</head>
+<body class="login-page">
+  <canvas class="login-field" id="field" aria-hidden="true"></canvas>
+  <div class="login">
+    <header class="login-top">
+      <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>Synesis</a>
+      <a class="btn-ghost btn-sm" href="/landing">Découvrir SYNESIS</a>
+    </header>
+
+    <main class="login-main enter">
+      <section class="card login-card rise" aria-labelledby="title">
+        <div class="login-head">
+          <h1 class="fade" id="title">Connexion</h1>
+          <p class="login-lead" id="lead">Testez SYNESIS sur votre propre réseau de démo.</p>
+        </div>
+
+        <p class="login-msg" id="msg" role="alert" hidden></p>
+
+        <!-- Clerk: sign-in with an e-mail code (no password). Shown by login.js when the Worker gives a Clerk key. -->
+        <div class="login-clerk" id="clerk" hidden>
+          <div class="clerk-box" id="clerk-box" aria-busy="true"><p class="clerk-wait" id="clerk-wait">Chargement…</p></div>
+        </div>
+
+        <div class="login-or" id="or" hidden><span>ou</span></div>
+
+        <!-- Guest: a session of 2 h on a new private demo network. -->
+        <form class="login-guest" id="guest" method="post" action="/auth/guest">
+          <button class="btn" id="guest-go" type="submit">Tester sans compte</button>
+          <p class="login-hint">Un réseau de démo privé, pendant 2 h. Rien à saisir.</p>
+        </form>
+
+        <!-- Team accounts (e-mail + password, the ACCOUNTS secret). -->
+        <details class="login-team" id="team">
+          <summary>Accès équipe</summary>
+          <form class="login-form" id="form" method="post" action="/auth/login">
+            <fieldset class="login-fields" id="fields">
+              <legend class="sr-only">Compte équipe</legend>
+              <p class="login-msg" id="team-msg" hidden></p>
+              <div class="field">
+                <label for="email">E-mail</label>
+                <span class="input">
+                  <input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required>
+                </span>
+              </div>
+              <div class="field">
+                <label for="password">Mot de passe</label>
+                <span class="input">
+                  <input id="password" name="password" type="password" autocomplete="current-password" maxlength="1024" required>
+                  <button class="reveal" id="reveal" type="button" aria-controls="password" aria-pressed="false" aria-label="Afficher le mot de passe" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path class="reveal-off" d="M4 4l16 16"/></svg>
+                  </button>
+                </span>
+              </div>
+              <input type="hidden" name="next" id="next" value="">
+              <button class="btn-ghost" id="submit" type="submit">Se connecter</button>
+            </fieldset>
+          </form>
+        </details>
+
+        <p class="login-note">Sur le terrain ? Scannez le QR code de l’écran Synesis. Pas besoin de mot de passe.</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="/assets/login.js"></script>
+</body>
+</html>

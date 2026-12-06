@@ -139,6 +139,7 @@
 
   // One ticket template per asset. The ticket exists only when a detection rule fires.
   // lossPerHour: euros per hour of plant time while the ticket is open (synthetic, see the research file).
+  // avoided: what a planned repair avoids, in physical terms (see store.avoided()). 0 = nothing is counted.
   const tickets = {
     "P-104": {
       id: "MT-0231", title: "Pompe P-104 : vibration en zone C",
@@ -156,7 +157,10 @@
       id: "MT-0232", title: "Pompe P-220 : roulement 6309 en fin de vie précoce",
       cause: "Roulement 6309 côté accouplement en fin de vie précoce",
       proof: "Roulement à 2,72 milliards de tours, au-delà du seuil du réseau (2,44). Palier TT-2202 +3,5 °C et vibration 3,0 mm/s (+1,0 sur sa base, zone B) : profil AB-017, avant l’alarme",
-      action: "Remplacer le roulement au prochain arrêt, avant l’alarme prévue par la tendance", confidence: 85, lossPerHour: 0, avoided: 4200,
+      action: "Remplacer le roulement au prochain arrêt, avant l’alarme prévue par la tendance", confidence: 85, lossPerHour: 0,
+      // Counted when the ticket is closed with a confirmed cause. Synthetic: a bearing that breaks in service
+      // stops the line about 6 h and needs an emergency repair (6 h × 500 €/h + 1 200 € = 4 200 € with the demo costs).
+      avoided: { title: "Casse de pompe évitée", detail: "Roulement changé à l’arrêt prévu, avant l’alarme", stop: 6, repair: 1 },
       measure: { label: "Vibration mesurée après intervention", unit: "mm/s", suggested: "1,9", max: 2.5 },
       antibody: {
         id: "AB-018", title: "Usure de roulement confirmée sur un 2e site",
@@ -220,7 +224,33 @@
 
     // Losses of the last 30 days before the demo starts (synthetic, basis in the research file).
     baseLosses: { air: 21300, vibration: 14900, sensor: 6400, quality: 1900 },
-    baseAvoided: 17800,
+
+    // Avoided-loss ledger (store.avoided, store.worth). SYNTHETIC events and costs, not real gains.
+    // Losses AVOIDED in the 30 days before the demo, one event per line, in physical terms:
+    // stop = hours of line stop, repair = emergency repairs, kwh = electricity, soda = kg of caustic soda 50 %,
+    // parts = parts not scrapped. days: days before the demo. kind: same keys as baseLosses.
+    // Thanks to: "antibody" (a rule learned from another site) or "rule" (a base rule of the site, engine.js key).
+    // The euros come only from "costs" below: with the demo costs the total is 17 800 €.
+    // Basis and why each value is possible: docs/recherche/materiel-simule.md, section 6.
+    avoidedBefore: [
+      { id: "EV-07", days: 4, kind: "vibration", site: "B", machine: "Pompe P-231", title: "Casse de pompe évitée", detail: "Alarme à 4,5 mm/s : roulement changé à l’arrêt prévu", rule: "seuil", stop: 6, repair: 1 },
+      { id: "EV-06", days: 7, kind: "quality", site: "C", machine: "Presse IM-01", title: "Rebuts évités", detail: "Cause réglée 20 h plus tôt : 4,5 % de rebut en moins sur 4 500 pièces/h", rule: "rebuts", parts: 4050 },
+      { id: "EV-05", days: 11, kind: "air", site: "B", machine: "Réseau d’air comprimé", title: "Fuites d’air réparées tôt", detail: "10 kW de fuites, 20 jours avant la ronde ultrason prévue", antibody: "AB-016", kwh: 4800 },
+      { id: "EV-04", days: 15, kind: "vibration", site: "C", machine: "Pompe P-305", title: "Casse de pompe évitée", detail: "Alarme à 4,5 mm/s : roulement changé à l’arrêt prévu", rule: "seuil", stop: 8, repair: 1 },
+      { id: "EV-03", days: 19, kind: "sensor", site: "A", machine: "Sonde pH-02 du laveur", title: "Surdosage de soude évité", detail: "Électrode changée le jour même : 75 h de surdosage évitées à 22,8 kg/h", antibody: "AB-015", soda: 1710 },
+      { id: "EV-02", days: 24, kind: "vibration", site: "A", machine: "Pompe P-108", title: "Casse de pompe évitée", detail: "Alarme à 4,5 mm/s : roulement changé à l’arrêt prévu", rule: "seuil", stop: 9, repair: 1 },
+      { id: "EV-01", days: 27, kind: "air", site: "A", machine: "Réseau d’air comprimé", title: "Fuites d’air réparées tôt", detail: "15 kW de fuites, 3 semaines avant la ronde ultrason prévue", antibody: "AB-016", kwh: 7560 }
+    ],
+
+    // Money view of the ledger: one cost per physical quantity. SYNTHETIC demo values, not real costs:
+    // the page says so, and each user can put the costs of his own site (max: the largest value accepted).
+    costs: [
+      { key: "stop", label: "Heure d’arrêt de ligne", unit: "€/h", value: 500, max: 10000000 },
+      { key: "repair", label: "Surcoût d’une réparation en urgence", unit: "€/panne", value: 1200, max: 10000000 },
+      { key: "kwh", label: "Prix du kWh", unit: "€/kWh", value: 0.15, max: 10 },
+      { key: "soda", label: "Soude à 50 %", unit: "€/kg", value: 0.4, max: 100 },
+      { key: "parts", label: "Pièce rebutée", unit: "€/pièce", value: 0.04, max: 10000 }
+    ],
 
     // Pre-written explanations. Used when the AI is not configured or does not answer.
     fallbackExplanations: {

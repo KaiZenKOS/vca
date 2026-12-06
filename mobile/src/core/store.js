@@ -5,6 +5,8 @@
   "use strict";
   const data = root.SYNESIS_DATA || require("./data.js");
   const engine = root.SynesisEngine || require("./engine.js");
+  // Random scenarios (scenarios.js): the state says which checked variant of the story runs. No scenario = the battle story.
+  const scenarios = root.SynesisScenarios || (typeof require === "function" ? require("./scenarios.js") : null);
   const KEY = "synesis-demo-v2";
   const assets = Object.keys(data.tickets);
   // Live demo: one new measure every STEP ms. 20 measures = 48 h, so 1 s is about 5 h (accelerated time).
@@ -23,16 +25,22 @@
 
   function initial() { return { drifts: {}, tickets: {}, shared: {} }; }
 
+  // Put the data of the state's scenario in SYNESIS_DATA (the battle story when there is none).
+  function useScenario(state) {
+    if (scenarios) scenarios.apply(state && state.scenario ? state.scenario : null);
+    return state;
+  }
+
   function load() {
     if (memory) return memory;
     try {
       const parsed = JSON.parse(root.localStorage.getItem(KEY));
       if (parsed && parsed.drifts && parsed.tickets && parsed.shared) {
-        memory = parsed;
+        memory = useScenario(parsed);
         return memory;
       }
     } catch (e) { /* storage blocked or empty: use memory */ }
-    memory = initial();
+    memory = useScenario(initial());
     return memory;
   }
 
@@ -191,20 +199,63 @@
 
   // Losses grow while a ticket stays open, in plant time. All amounts are synthetic.
   // rate: euros per plant hour of the losses that still grow.
+  // avoided: euros of the avoided-loss ledger with the demo costs (see avoided() and worth() below).
   function losses(when) {
     const at = when || now();
     const byType = Object.assign({}, data.baseLosses);
-    let avoided = data.baseAvoided;
     let rate = 0;
     tickets().forEach(function (t) {
       const hours = plantHours(t.openedAt, t.status === "done" ? t.closedAt : at);
       byType[t.signal.kind] = (byType[t.signal.kind] || 0) + t.lossPerHour * hours;
       if (t.status !== "done") { if (hours < HOURS) rate += t.lossPerHour; }
-      else if (!t.rejected) avoided += t.avoided;
     });
     const total = Object.keys(byType).reduce(function (sum, k) { return sum + byType[k]; }, 0);
-    return { byType: byType, total: total, avoided: avoided, rate: rate };
+    const saved = avoided().reduce(function (sum, e) { return sum + worth(e); }, 0);
+    return { byType: byType, total: total, avoided: saved, rate: rate };
   }
+
+  // ----- Avoided-loss ledger (data: data.avoidedBefore, data.costs, tickets[asset].avoided) -----
+  // One entry per avoided event, in physical terms (no money): what, where, thanks to what, when.
+  // 1. The demo tickets closed with a confirmed cause whose template has an "avoided" block
+  //    (P-220 protected by antibody AB-017). A rejected cause counts nothing.
+  // 2. The events of the 30 days before the demo (synthetic, data.avoidedBefore).
+  // Entry: { id, kind, site, machine, title, detail, antibody | rule, from (site of the antibody), days, at, live,
+  // and the quantities stop, repair, kwh, soda, parts }. Most recent first.
+  function avoided() {
+    const s = load();
+    const known = antibodies();
+    const origin = function (id) { const a = known.find(function (x) { return x.id === id; }); return a ? a.origin : null; };
+    const live = assets.filter(function (a) {
+      const t = s.tickets[a];
+      const block = data.tickets[a].avoided;
+      return t && t.status === "done" && !t.rejected && !!block && typeof block === "object";
+    }).sort(function (a, b) { return s.tickets[b].closedAt - s.tickets[a].closedAt; }).map(function (a) {
+      const signal = data.signals[a];
+      const t = s.tickets[a];
+      // A rule of severity "prev" is an antibody rule: the site learned it from another site.
+      const learned = engine.severity[t.rule] === "prev" && signal.learn ? signal.learn : null;
+      return Object.assign({ kind: signal.kind }, data.tickets[a].avoided, {
+        id: data.tickets[a].id, site: signal.site, machine: signal.label,
+        antibody: learned, rule: learned ? null : t.rule, from: learned ? origin(learned) : null,
+        days: 0, at: t.closedAt, live: true
+      });
+    });
+    const before = data.avoidedBefore.map(function (e) {
+      return Object.assign({ at: null, live: false, from: e.antibody ? origin(e.antibody) : null }, e);
+    });
+    return live.concat(before);
+  }
+
+  // Money of one avoided event, in whole euros: each quantity times its cost.
+  // costs: { stop, repair, kwh, soda, parts } in euros per unit. A missing cost uses the demo value (data.costs).
+  // Whole euros per line, so the lines on screen add up to the total.
+  function worth(entry, costs) {
+    return Math.round(data.costs.reduce(function (sum, c) {
+      const price = costs && typeof costs[c.key] === "number" && isFinite(costs[c.key]) ? costs[c.key] : c.value;
+      return sum + (entry[c.key] || 0) * price;
+    }, 0));
+  }
+  // ----- End of the avoided-loss ledger -----
 
   // Server side: a site agent found a drift. Same ticket fields as sync().
   function open(asset, rule, value, at) {
@@ -228,7 +279,7 @@
     // Take a full state from the server. Returns false if it is not a valid state.
     restore: function (state) {
       if (!state || typeof state !== "object" || !state.drifts || !state.tickets || !state.shared) return false;
-      memory = state;
+      memory = useScenario(state);
       save();
       return true;
     },
@@ -241,6 +292,8 @@
     ticket: ticket,
     antibodies: antibodies,
     losses: losses,
+    avoided: avoided,
+    worth: worth,
     progress: progress,
     history: history,
     isDrifting: function (asset) { return !!load().drifts[asset]; },
@@ -296,8 +349,33 @@
       save();
       tell("share", [antibodyId]);
     },
-    reset: function () {
+    // The scenario of this network: { seed, pump, air, ph, silo } (variant numbers), or null for the battle story.
+    scenario: function () { return load().scenario || null; },
+    // Start a new story with a checked variant picked from the seed (a random seed if none), never the same
+    // variants as now when another one exists. The seed and the variant go in the shared state: every screen
+    // and the server engine run the same scenario. Returns the scenario.
+    randomScenario: function (seed) {
+      if (!scenarios) return null;
+      let s = seed === undefined || seed === null ? Math.floor(Math.random() * 4294967296) : Number(seed) >>> 0;
+      const before = scenarios.key(load().scenario);
+      let sc = scenarios.pick(s);
+      for (let i = 0; i < 16 && scenarios.key(sc) === before; i++) sc = scenarios.pick(s = (s + 1) >>> 0);
+      store.loadScenario(sc);
+      return sc;
+    },
+    // Start a new story with this scenario (null: the battle story). Unknown variants are refused.
+    loadScenario: function (sc) {
+      const clean = scenarios && sc ? scenarios.valid(sc) : null;
+      if (sc && !clean) return false;
       memory = initial();
+      if (clean && scenarios.key(clean)) { clean.at = now(); memory.scenario = clean; }
+      useScenario(memory);
+      save();
+      tell("scenario", [memory.scenario || null]);
+      return true;
+    },
+    reset: function () {
+      memory = useScenario(initial());
       try { root.localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
       tell("reset", []);
     },

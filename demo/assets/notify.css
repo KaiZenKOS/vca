@@ -1,0 +1,107 @@
+/* Notifications: the bell in the top bar, its panel, the toasts (notify.js).
+   Same look as the engine icon and its popover (agents.css). Color keeps its meaning:
+   red = alarm, violet = antibody or a site protected by one, neutral = the rest. */
+
+/* Bell: the same round button as the engine icon. The count sits on its edge. */
+.nt-bell { position: relative; flex: none; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: #0d0c12; color: var(--soft); cursor: pointer; transition: color .2s, border-color .2s; }
+.nt-bell:hover, .nt-bell[aria-expanded="true"] { color: var(--text); border-color: rgba(255, 255, 255, .4); }
+.nt-bell:focus-visible { outline: 2px solid var(--ab); outline-offset: 2px; }
+.nt-bell.has-unread { color: var(--text); }
+.nt-bell-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nt-count { position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center; font-size: 11px; font-weight: 500; line-height: 1; color: var(--bg); background: var(--text); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+.nt-bell.has-alarm .nt-count { color: #1c0f14; background: var(--alarm); }
+.nt-count.pop { animation: nt-count .5s var(--ease); }
+@keyframes nt-count { from { transform: scale(.3); } 55% { transform: scale(1.18); } to { transform: scale(1); } }
+
+/* Panel: the engine popover, wider. Newest first, the list scrolls, the switch stays at the bottom.
+   Opaque: the top bar is a backdrop root (view-transition-name), so a blur here cannot reach the page,
+   and the text behind would show through a dense list. */
+.nt-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 384px; max-height: min(640px, calc(100vh - 120px)); display: flex; flex-direction: column; gap: 8px; padding: 16px 8px 8px; background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .015) 120px), #0d0c12; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 64px rgba(0, 0, 0, .6); outline: 0; animation: nt-open .24s var(--ease); }
+@keyframes nt-open { from { opacity: 0; translate: 0 -6px; } }
+.nt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 8px 4px; }
+.nt-heading { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.nt-heading strong { font-size: 14px; font-weight: 500; }
+.nt-sum { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.nt-readall { flex: none; padding: 4px 0; font-size: 12px; white-space: nowrap; }
+.nt-readall:disabled { opacity: .45; cursor: default; text-decoration: none; }
+.nt-list { list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.nt-list.more { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent); }
+.nt-empty { padding: 24px 8px; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; }
+
+/* One event: icon of its tone, title, sentence, then who speaks, the site and when */
+.nt-row { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 12px 32px 12px 8px; border-radius: 16px; color: var(--text); text-decoration: none; transition: background-color .2s; }
+a.nt-row:hover { background: rgba(255, 255, 255, .05); }
+.nt-row:focus-visible { outline: 2px solid var(--ab); outline-offset: -2px; }
+.nt-icon { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-strong); background: #13111c; color: var(--soft); }
+.nt-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.nt-alarm .nt-icon { border-color: var(--alarm-line); color: var(--alarm); background: #1c0f14; }
+.nt-alarm .nt-icon svg { stroke-width: 2; }
+.nt-antibody .nt-icon, .nt-protected .nt-icon { border-color: var(--ab-line); color: var(--ab); background: #15132a; }
+.nt-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 1px; }
+.nt-title { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--text); }
+.nt-alarm .nt-title { color: #fda4af; }
+.nt-antibody .nt-title, .nt-protected .nt-title { color: #cfc9ee; }
+.nt-text { font-size: 13px; line-height: 18px; color: var(--soft); overflow-wrap: anywhere; }
+.nt-meta { font-size: 12px; line-height: 16px; color: var(--muted); }
+.nt-who { font-weight: 500; color: var(--soft); }
+
+/* Unread: a soft background and a dot (red for an alarm) */
+.nt-item.is-unread .nt-row { background: rgba(255, 255, 255, .035); }
+.nt-item.is-unread a.nt-row:hover { background: rgba(255, 255, 255, .07); }
+.nt-dot { position: absolute; top: 19px; right: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--text); }
+.nt-item:not(.is-unread) .nt-dot { display: none; }
+.nt-item.nt-alarm .nt-dot { background: var(--alarm); }
+/* A new event while the panel is open: one soft glow */
+.nt-item.nt-new .nt-row { animation: nt-new 1.4s ease-out; }
+@keyframes nt-new { from { background-color: rgba(240, 237, 248, .14); } }
+
+/* Browser alerts switch */
+.nt-pref { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 4px; padding: 12px 8px 8px; border-top: 1px solid var(--line); }
+.nt-pref-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+.nt-pref-label { font-size: 13px; font-weight: 500; line-height: 18px; }
+.nt-hint { font-size: 12px; line-height: 16px; color: var(--muted); }
+.nt-hint.blocked { color: var(--soft); }
+.nt-switch { position: relative; flex: none; width: 40px; height: 24px; padding: 0; border-radius: 12px; border: 1px solid var(--line-strong); background: #0d0c12; cursor: pointer; transition: background-color .2s, border-color .2s; }
+.nt-switch:hover { border-color: rgba(255, 255, 255, .4); }
+.nt-switch:focus-visible { outline: 2px solid var(--ab); outline-offset: 2px; }
+.nt-knob { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--soft); transition: transform .25s var(--ease), background-color .2s; }
+.nt-switch[aria-checked="true"] { background: var(--text); border-color: var(--text); }
+.nt-switch[aria-checked="true"] .nt-knob { transform: translateX(16px); background: var(--bg); }
+.nt-switch:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Toasts: under the top bar, on the right edge of its buttons (notify.js sets --nt-top and --nt-right).
+   Above the page and the agent dock, under the top bar and its popovers. Newest on top. */
+.nt-toasts { position: fixed; z-index: 19; top: var(--nt-top, 92px); right: var(--nt-right, 48px); width: min(384px, calc(100vw - 32px)); display: flex; flex-direction: column; pointer-events: none; }
+.nt-slot { padding-bottom: 8px; pointer-events: auto; }
+.nt-slot.leaving { overflow: hidden; pointer-events: none; }
+.nt-toast { position: relative; overflow: hidden; border-radius: 20px; border: 1px solid var(--line-strong); background: rgba(13, 12, 18, .94); -webkit-backdrop-filter: blur(24px) saturate(1.2); backdrop-filter: blur(24px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 16px 48px rgba(0, 0, 0, .5); animation: nt-in .45s var(--ease) both; }
+.nt-toast.nt-alarm { border-color: var(--alarm-line); }
+.nt-toast.nt-antibody, .nt-toast.nt-protected { border-color: var(--ab-line); }
+.nt-toast .nt-row { padding: 12px 40px 14px 12px; border-radius: 19px; }
+.nt-toast a.nt-row:hover { background: rgba(255, 255, 255, .04); }
+/* A toast is a glance (short sentence, 3 lines at most); the panel has the full text */
+.nt-toast .nt-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.nt-close { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; transition: color .2s, background-color .2s; }
+.nt-close:hover { color: var(--text); background: rgba(240, 237, 248, .08); }
+.nt-close:focus-visible { outline: 2px solid var(--ab); outline-offset: 0; }
+.nt-close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* Time left: a thin line at the bottom (notify.js moves it, and stops it with the toast) */
+.nt-life { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(240, 237, 248, .22); transform-origin: left; pointer-events: none; }
+.nt-alarm .nt-life { background: rgba(251, 113, 133, .55); }
+.nt-antibody .nt-life, .nt-protected .nt-life { background: rgba(158, 151, 207, .55); }
+@keyframes nt-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes nt-drop { from { opacity: 0; transform: translateY(-12px); } }
+
+/* Phone: the panel and the toasts take the full width under the top bar */
+@media (max-width: 640px) {
+  .nt-panel { position: fixed; left: 16px; right: 16px; top: 72px; width: auto; max-height: calc(100vh - 168px); max-height: calc(100dvh - 168px); }
+  .nt-toasts { left: 16px; right: 16px; width: auto; }
+  .nt-toast { animation-name: nt-drop; }
+}
+
+/* Less motion: no movement, the final state at once */
+@media (prefers-reduced-motion: reduce) {
+  .nt-panel, .nt-toast, .nt-count.pop, .nt-item.nt-new .nt-row { animation: none; }
+  .nt-bell, .nt-row, .nt-switch, .nt-knob, .nt-close { transition: none; }
+  .nt-life { display: none; }
+}

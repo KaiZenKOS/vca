@@ -1,6 +1,7 @@
 /* Manager view */
 body { --beam-x: 74%; }
-.summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: end; }
+/* Top-aligned: the euro view makes the left column taller, the losses card must not move. */
+.summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
 .statement { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .statement h1 { font-size: 24px; font-weight: 400; color: var(--soft); }
 .big-number { font-size: clamp(56px, 6.4vw, 88px); font-weight: 500; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
@@ -13,12 +14,81 @@ body { --beam-x: 74%; }
 .loss-row { display: grid; grid-template-columns: 160px 1fr 80px; gap: 16px; align-items: center; font-size: 13px; color: var(--soft); }
 .loss-row strong { font-size: 15px; font-weight: 500; text-align: right; color: var(--text); white-space: nowrap; }
 
+/* Santé du réseau: what the network avoided, in physical terms first. Euros only with the switch. */
+.statement-head { align-self: stretch; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 24px; }
+.switch { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 0; background: none; border: 0; border-radius: 99px; color: var(--soft); font-size: 14px; font-weight: 500; cursor: pointer; }
+.switch:hover, .switch[aria-checked="true"] { color: var(--text); }
+.switch-track { position: relative; flex: none; width: 44px; height: 26px; border-radius: 99px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .08); transition: background-color .25s, border-color .25s; }
+.switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--soft); transition: translate .3s var(--ease), background-color .25s; }
+.switch:hover .switch-track { border-color: var(--select); }
+.switch[aria-checked="true"] .switch-track { background: var(--text); border-color: var(--text); }
+.switch[aria-checked="true"] .switch-track::after { translate: 18px 0; background: var(--bg); }
+.avoid-stats { align-self: stretch; list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px 40px; }
+.avoid-stats li { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.avoid-stats strong { font-size: clamp(44px, 4.6vw, 64px); font-weight: 500; letter-spacing: -.03em; line-height: 1; white-space: nowrap; }
+.avoid-stats span { font-size: 15px; line-height: 1.3; color: var(--soft); }
+.avoid-more { font-size: 15px; line-height: 1.5; color: var(--soft); }
+.avoid-more strong { font-weight: 500; color: var(--text); white-space: nowrap; }
+.avoid-money { align-self: stretch; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--line); }
+.avoid-money .big-number { font-size: clamp(48px, 4.6vw, 64px); }
+.avoid-money .statement-note { font-size: 18px; color: var(--soft); }
+.avoid-basis { font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+/* The ledger: one line per avoided event, the most recent first */
+.ledger-card { padding: 24px 32px 8px; display: flex; flex-direction: column; gap: 16px; }
+.ledger-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; }
+.ledger-head h2 { font-size: 15px; font-weight: 500; }
+.ledger { width: 100%; border-collapse: collapse; }
+.ledger th, .ledger td { text-align: left; vertical-align: top; padding: 16px 20px 16px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 400; line-height: 1.45; }
+.ledger thead th { padding: 4px 20px 12px 0; font-size: 12px; color: var(--muted); }
+.ledger tbody tr:last-child > * { border-bottom: 0; }
+.ledger .when { width: 128px; white-space: nowrap; color: var(--soft); }
+.ledger .by { width: 1%; white-space: nowrap; }
+.ledger .amount { width: 1%; padding-right: 0; text-align: right; white-space: nowrap; font-size: 15px; font-weight: 500; }
+.ledger thead .amount { font-size: 12px; font-weight: 400; }
+.event-title { display: block; font-size: 15px; font-weight: 500; }
+.event-where, .qty-detail { display: block; font-size: 13px; color: var(--muted); }
+.qty-main { display: block; }
+.ledger tr.pending .when, .ledger tr.pending .event-title, .ledger tr.pending .qty-main, .ledger tr.pending .amount { color: var(--soft); }
+.ledger tr.pending .event-title { font-weight: 400; }
+.ledger tfoot th, .ledger tfoot td { padding: 16px 0 20px; border-top: 1px solid var(--line-strong); border-bottom: 0; font-size: 15px; font-weight: 500; vertical-align: baseline; }
+.ledger tfoot .amount { font-size: 22px; }
+/* Physical view by default; the money view shows the formula of each line, the amounts and the total. */
+body:not(.show-euros) .ledger .money { display: none; }
+.show-euros .ledger .phys { display: none; }
+
+/* Cost hypotheses (money view): synthetic demo values, the user can put the costs of his site */
+.costs { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255, 255, 255, .03); }
+.costs-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 24px; }
+.costs-title { display: flex; flex-direction: column; gap: 4px; }
+.costs h3 { font-size: 15px; font-weight: 500; }
+.costs-note { font-size: 13px; line-height: 1.4; color: var(--soft); }
+.costs-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.cost { min-width: 0; display: grid; grid-template-rows: 1fr auto; gap: 8px; }
+.cost-name { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.cost-box { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgba(255, 255, 255, .05); cursor: text; transition: border-color .2s, box-shadow .2s; }
+.cost-box:hover { border-color: var(--select); }
+.cost-box:focus-within { border-color: var(--ab); box-shadow: 0 0 0 1px var(--ab); }
+.cost.changed .cost-box { border-color: var(--select); }
+.cost input { flex: 1; width: 100%; min-width: 0; padding: 10px 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 15px; font-weight: 500; text-align: right; }
+.cost input[aria-invalid="true"] { color: #fda4af; }
+.cost-box:has(input[aria-invalid="true"]) { border-color: var(--alarm-line); }
+.cost-unit { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+/* Motion: the money view slides in once; a new or newly counted line glows once (violet for an antibody) */
+.reveal { animation: reveal .5s var(--ease) both; }
+@keyframes reveal { from { opacity: 0; translate: 0 -8px; } }
+.ledger tr.fresh > * { animation: ledger-new 2.4s ease-out; }
+.ledger tr.fresh-ab > * { animation: ledger-ab 2.4s ease-out; }
+@keyframes ledger-new { from { background-color: rgba(240, 237, 248, .1); } }
+@keyframes ledger-ab { from { background-color: rgba(158, 151, 207, .24); } }
+
 .columns { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: 24px; align-items: start; }
 .table-box { border-radius: 32px; padding: 8px 32px; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 32px 12px 32px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
-thead th { padding: 16px 12px 16px 0; font-size: 12px; color: var(--muted); }
-tbody tr:last-child > * { border-bottom: 0; }
+.table-box table { width: 100%; border-collapse: collapse; }
+.table-box th, .table-box td { text-align: left; padding: 32px 12px 32px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
+.table-box thead th { padding: 16px 12px 16px 0; font-size: 12px; color: var(--muted); }
+.table-box tbody tr:last-child > * { border-bottom: 0; }
 td.num { font-size: 22px; font-weight: 500; }
 
 .col-ab { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -39,19 +109,43 @@ td.num { font-size: 22px; font-weight: 500; }
 
 @media (max-width: 1100px) {
   .summary, .columns { grid-template-columns: minmax(0, 1fr); }
+  .costs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Tablet and phone: each avoided event becomes a block. Date and amount on top, then what and why. */
+@media (max-width: 900px) {
+  .ledger-card { padding: 20px 20px 4px; }
+  .ledger, .ledger tbody, .ledger tfoot { display: block; }
+  .ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ledger tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .ledger tbody tr:last-child { border-bottom: 0; }
+  .ledger tbody th, .ledger tbody td, .ledger tbody .when, .ledger tbody .by, .ledger tbody .amount { width: auto; padding: 0; border: 0; }
+  .ledger tbody .when { grid-column: 1; grid-row: 1; font-size: 13px; }
+  .ledger tbody .amount { grid-column: 2; grid-row: 1; }
+  .ledger tbody .event, .ledger tbody .by, .ledger tbody .qty { grid-column: 1 / -1; }
+  .ledger .by .pill { white-space: normal; }
+  .ledger tfoot tr { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .ledger tfoot th, .ledger tfoot td, .ledger tfoot .amount { width: auto; }
+  .costs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
   .losses { padding: 20px; }
   .statement-note { font-size: 16px; }
+  .avoid-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .avoid-stats strong { font-size: 36px; }
+  .avoid-stats span { font-size: 13px; }
+  .avoid-money .big-number { font-size: 48px; }
+  .costs { padding: 16px; }
+  .costs-grid { grid-template-columns: minmax(0, 1fr); }
+  .cost { grid-template-rows: auto auto; }
   .loss-row { grid-template-columns: 1fr auto; gap: 8px; }
   .loss-row .track { grid-column: 1 / -1; grid-row: 2; }
   .table-box { padding: 0 16px; border-radius: 24px; }
-  table, tbody { display: block; }
-  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  tbody tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-  tbody tr:last-child { border-bottom: 0; }
-  tbody th, tbody td { padding: 0; border: 0; }
-  tbody th { grid-column: 1 / -1; }
+  .table-box table, .table-box tbody { display: block; }
+  .table-box thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .table-box tbody tr { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .table-box tbody tr:last-child { border-bottom: 0; }
+  .table-box tbody th, .table-box tbody td { padding: 0; border: 0; }
+  .table-box tbody th { grid-column: 1 / -1; }
   .state-cell { grid-column: 1 / -1; }
   td.num { font-size: 18px; }
   td.num::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 400; color: var(--muted); }

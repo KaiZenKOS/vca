@@ -56,6 +56,9 @@
     return ui.button("Recommencer", cls, function () { store.reset(); render(); });
   }
 
+  // Machine name from its label ("Pompe P-104" -> "P-104"). A random scenario changes the machines.
+  function name(asset) { return data.signals[asset].label.split(" ").pop(); }
+
   function siteName(id) {
     return data.sites.find(function (s) { return s.id === id; }).short;
   }
@@ -219,7 +222,11 @@
       const drifting = store.isDrifting("P-104");
       const start = ui.button(drifting ? "Dérive en cours…" : "Rejouer un incident", "btn", function () { store.inject("P-104"); render(); });
       start.disabled = drifting;
-      const buttons = actions(start, link("Voir la maintenance", "maintenance.html", "btn-ghost"));
+      // A checked variant of the story, picked at random: other machines, values and timing (scenarios.js).
+      const random = ui.button("Scénario aléatoire", "link-btn", function () { store.randomScenario(); store.inject("P-104"); render(); });
+      random.disabled = drifting;
+      random.title = "Autres machines, autres valeurs : une variante vérifiée tirée au hasard";
+      const buttons = actions(start, link("Voir la maintenance", "maintenance.html", "btn-ghost"), random);
       ui.rise([title.children[0], title.children[1], motto, buttons, loss]);
       text.append(title, motto, buttons, loss);
       const sites = el("div", "sites");
@@ -237,7 +244,7 @@
       const series = store.series("P-104");
       const box = el("section", "alert-view");
       const text = el("div", "statement");
-      const lines = [ui.pill("Alarme · Site A", "alarm"), el("h1", "headline fade", "La pompe P-104 dérive depuis 48 h"),
+      const lines = [ui.pill("Alarme · Site A", "alarm"), el("h1", "headline fade", t.headline || "La pompe P-104 dérive depuis 48 h"),
         el("p", "lead", "Cause probable : " + t.cause.toLowerCase() + " · ticket " + t.id),
         actions(link("Ouvrir le ticket", "maintenance.html#" + t.id, "btn"), ui.explainButton(t.id, render))];
       ui.rise(lines);
@@ -259,7 +266,7 @@
     },
     // Shared, but site B has not seen the drift yet: it runs the rule on each new measure.
     watching: function () {
-      return antibodyView("Le site B surveille P-220 avec la règle du site A",
+      return antibodyView("Le site B surveille " + name("P-220") + " avec la règle du site A",
         actions(link("Voir la vue Manager", "manager.html", "btn-ghost"), restart("link-btn")), true);
     },
     protected: function () {
@@ -280,10 +287,10 @@
   function summary() {
     switch (step()) {
       case "nominal": return openTicket("C") ? "Un ticket est ouvert sur le site C." : "Les trois sites tournent normalement.";
-      case "alert": return "Alarme sur la pompe P-104 du site A. Ticket MT-0231 envoyé à la maintenance.";
+      case "alert": return "Alarme sur la pompe " + name("P-104") + " du site A. Ticket MT-0231 envoyé à la maintenance.";
       case "closed": return "MT-0231 clôturé. Anticorps AB-017 créé, en attente de partage.";
       case "rejected": return "MT-0231 clôturé sans anticorps.";
-      case "watching": return "Anticorps AB-017 partagé. Le site B surveille la pompe P-220.";
+      case "watching": return "Anticorps AB-017 partagé. Le site B surveille la pompe " + name("P-220") + ".";
       default: return "Anticorps AB-017 partagé avec les sites B et C.";
     }
   }

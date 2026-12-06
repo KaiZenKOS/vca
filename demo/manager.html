@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/manager.css">
   <link rel="stylesheet" href="assets/agents.css">
+  <link rel="stylesheet" href="assets/notify.css">
+  <link rel="stylesheet" href="assets/tour.css">
 </head>
 <body>
   <div class="wrap">
@@ -27,15 +29,51 @@
 
     <section class="summary">
       <div class="statement">
-        <h1>Santé du réseau</h1>
-        <strong class="big-number" id="kAvoided"></strong>
-        <p class="statement-note">de pertes évitées en 30 jours</p>
+        <div class="statement-head">
+          <h1>Santé du réseau</h1>
+          <button class="switch" type="button" role="switch" aria-checked="false" id="euros"><span class="switch-track" aria-hidden="true"></span>Calculer en euros</button>
+        </div>
+        <ul class="avoid-stats" aria-label="Évité en 30 jours">
+          <li><strong id="kRepair">0</strong><span id="kRepairLabel">pannes évitées</span></li>
+          <li><strong id="kStop">0</strong><span id="kStopLabel">heures d’arrêt évitées</span></li>
+          <li><strong id="kParts">0</strong><span id="kPartsLabel">pièces non rebutées</span></li>
+        </ul>
+        <p class="avoid-more"><strong id="kKwh">0</strong> kWh d’électricité et <strong id="kSoda">0</strong> kg de soude économisés en 30 jours</p>
+        <div class="avoid-money" id="avoidMoney" hidden>
+          <strong class="big-number" id="kAvoided"></strong>
+          <p class="statement-note">de pertes évitées en 30 jours</p>
+        </div>
+        <p class="avoid-basis" id="avoidBasis">Quantités physiques, sans hypothèse de prix.</p>
         <button class="link-btn" type="button" id="reset">Réinitialiser</button>
       </div>
       <section class="card losses" aria-label="Pertes par type de dérive">
         <div class="losses-head"><h2>Pertes subies par type de dérive</h2><strong id="kLoss"></strong></div>
         <div id="lossBars"></div>
       </section>
+    </section>
+
+    <section class="card ledger-card" aria-labelledby="ledgerTitle">
+      <div class="ledger-head">
+        <h2 id="ledgerTitle">Ce que le réseau a évité</h2>
+        <span class="small muted" id="ledgerCount"></span>
+      </div>
+      <form class="costs" id="costs" aria-labelledby="costsTitle" hidden>
+        <div class="costs-head">
+          <div class="costs-title">
+            <h3 id="costsTitle">Hypothèses de coût</h3>
+            <p class="costs-note" id="costsNote">Coûts par défaut : mettez les vôtres.</p>
+          </div>
+          <button class="btn-ghost btn-sm" type="button" id="costsReset">Coûts par défaut</button>
+        </div>
+        <div class="costs-grid" id="costsGrid"></div>
+        <p class="sr-only" id="costsStatus" role="status"></p>
+      </form>
+      <table class="ledger">
+        <caption class="sr-only">Pertes évitées, une ligne par événement, la plus récente en premier</caption>
+        <thead><tr><th scope="col" class="when">Quand</th><th scope="col">Événement</th><th scope="col">Grâce à</th><th scope="col" id="ledgerQty">Évité</th><th scope="col" class="money amount">Montant</th></tr></thead>
+        <tbody id="ledgerBody"></tbody>
+        <tfoot class="money"><tr><th scope="row" colspan="4">Total sur 30 jours</th><td class="amount" id="ledgerTotal"></td></tr></tfoot>
+      </table>
     </section>
 
     <main class="columns">
@@ -61,11 +99,14 @@
 
   <script src="assets/data.js"></script>
   <script src="assets/engine.js"></script>
+  <script src="assets/scenarios.js"></script>
   <script src="assets/store.js"></script>
   <script src="assets/ui.js"></script>
   <script src="assets/qr.js"></script>
   <script src="assets/link.js"></script>
   <script src="assets/manager.js"></script>
   <script src="assets/agents.js"></script>
+  <script src="assets/notify.js"></script>
+  <script src="assets/tour.js"></script>
 </body>
 </html>

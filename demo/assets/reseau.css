@@ -46,8 +46,8 @@ a.site:hover { border-color: var(--select); }
 .antibody-head { display: flex; flex-direction: column; gap: 12px; text-align: center; padding-top: 16px; }
 .antibody-head h1 { font-size: clamp(36px, 4vw, 52px); font-weight: 400; letter-spacing: -.02em; background: linear-gradient(90deg, #9e97cf, #fff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .antibody-head p { font-size: clamp(20px, 2.2vw, 30px); line-height: 1.3; }
-.exchange { position: relative; width: 100%; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 300px); gap: 32px; align-items: end; padding-top: 112px; }
-.arc { position: absolute; left: 150px; top: 0; width: calc(100% - 300px); height: 200px; overflow: visible; pointer-events: none; }
+.exchange { position: relative; width: 100%; display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 300px); gap: 32px; align-items: end; padding-top: 80px; }
+.arc { position: absolute; left: 150px; top: 0; width: calc(100% - 300px); height: calc(100% - 218px); overflow: visible; pointer-events: none; }
 .arc path { fill: none; stroke: url(#arcColor); vector-effect: non-scaling-stroke; }
 .arc .arc-line { stroke-width: 2; }
 .arc .arc-glow { stroke-width: 12; opacity: .35; filter: blur(8px); }

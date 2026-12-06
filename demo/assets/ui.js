@@ -404,8 +404,13 @@ window.SynesisUI = (function () {
 
   // POST /api/explain { ticketId }. If the API fails or is not configured,
   // the page shows the pre-written text and labels it as such (never as live AI).
+  // A random scenario changes the numbers of a ticket: one explanation per ticket and scenario.
+  function scenario() { const st = window.SynesisStore; return st && st.scenario ? st.scenario() : null; }
+  function cacheKey(ticketId) { const sc = window.SynesisScenarios; return ticketId + (sc ? "|" + sc.key(scenario()) : ""); }
+
   async function explain(ticketId, redraw) {
-    explanations.set(ticketId, { state: "loading" });
+    const key = cacheKey(ticketId);
+    explanations.set(key, { state: "loading" });
     redraw();
     let result;
     const controller = new AbortController();
@@ -416,7 +421,8 @@ window.SynesisUI = (function () {
       const res = await fetch("/api/explain", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(link && link.status.mode === "online" ? { ticketId: ticketId, net: link.net } : { ticketId: ticketId }),
+        // The scenario is only variant numbers: the server writes the context from its own texts.
+        body: JSON.stringify(link && link.status.mode === "online" ? { ticketId: ticketId, net: link.net } : { ticketId: ticketId, scenario: scenario() }),
         signal: controller.signal
       });
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -433,12 +439,12 @@ window.SynesisUI = (function () {
     } finally {
       clearTimeout(timer);
     }
-    explanations.set(ticketId, result);
+    explanations.set(key, result);
     redraw();
   }
 
   function explanation(ticketId) {
-    const ex = explanations.get(ticketId);
+    const ex = explanations.get(cacheKey(ticketId));
     if (!ex) return null;
     const box = el("div", "explain" + (ex.state === "error" ? " error" : ""));
     box.setAttribute("role", "status");
@@ -452,7 +458,7 @@ window.SynesisUI = (function () {
 
   function explainButton(ticketId, redraw, cls) {
     const b = button("Expliquer la cause", cls || "btn-ghost", function () { explain(ticketId, redraw); });
-    const ex = explanations.get(ticketId);
+    const ex = explanations.get(cacheKey(ticketId));
     b.disabled = !!ex && ex.state === "loading";
     return b;
   }
