@@ -65,7 +65,7 @@
 |---|---|
 | Revue de code ciblée (auth, moteur, pages, en-têtes) | 2 problèmes moyens et 4 faibles. Les 2 moyens sont corrigés : voir partie 5 |
 | Recherche de secrets dans le code et dans l’historique git | Rien trouvé : voir partie 5 |
-| `npm audit` | `engine/` : 0 vulnérabilité. Détails : partie 5 |
+| `npm audit` | `engine/` et `mobile/` : 0 vulnérabilité (dimanche 11:52). Détails : partie 5 |
 | Tests `curl` sur le Worker local (6 décembre, 10:33) | Page sans session → 303 vers `/login?next=…`. Faux cookie → 303 vers `/login`. `POST /auth/guest` d’une autre origine ou sans `Origin` → 403. WebSocket sans session → 401. `/api/explain` sans session → 401. En-têtes de `/login` : CSP, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `no-store` présents |
 | Filtre de redirection `safeNext` (serveur, même code dans `login.js`) | `//evil.example`, `/\evil.example`, `/<tab>/evil.example`, `https://…`, `javascript:…`, `/auth/logout` → `/`. Un chemin local comme `/maintenance?x=1#t` passe |
 | Contrôle des 10 707 nombres des variantes de scénario | `node engine/test/scenarios.test.mjs` : tout passe |
@@ -96,7 +96,7 @@ Revue faite par un agent séparé (lecture du code, tests sur le Worker local, `
 
 **Ce qui est bon (rien à changer) :** jetons HMAC vérifiés en temps constant, type de jeton contrôlé, PBKDF2 100 000 itérations, attente de 400 ms après un échec, fonctionnement fermé sans `SESSION_SECRET`, jeton Clerk RS256 avec `iss`, `exp`, `nbf`, `azp`, contrôle `Origin` sur `POST /auth/*` et sur le WebSocket, entrées du WebSocket limitées (2 000 caractères, listes d’actions et d’équipements), prompt IA fait seulement à partir d’une liste du serveur, pas de `innerHTML`, `eval` ni `document.write` dans `demo/assets`.
 
-**`npm audit` :** `engine/` : 0 vulnérabilité. `mobile/` : 3 moyennes, toutes dans l’outil de build Expo (`minimatch` via `@expo/fingerprint`), pas dans l’app.
+**`npm audit` :** `engine/` : 0 vulnérabilité. `mobile/` : 0 depuis dimanche 11:40 (avant : 3 moyennes dans l’outil de build Expo, `minimatch` via `@expo/fingerprint` ; corrigé par un `overrides` vers 11.0.10).
 
 **Secrets :** aucune clé secrète, aucun jeton, aucun hash réel dans les 18 commits. Seulement les exemples de `.dev.vars.example` et la clé publique Clerk. `engine/.dev.vars` n’est dans aucun commit et `.gitignore` l’exclut.
 

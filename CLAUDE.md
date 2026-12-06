@@ -181,6 +181,7 @@ Pitch line about hosting: the demo runs on Cloudflare (Vercel as backup) with sy
 - `docs/schemas/` — Mermaid diagrams (functional view).
 - `docs/architecture.md` — technical architecture: pages and scripts, Worker and Durable Objects, WebSocket protocol, sessions, Worker vs static host, local dev and checks.
 - `docs/securite.md` — security: what is protected and how, known limits, how it was checked, review results, checklist before deploy.
+- `docs/confiance.md` — trust in the AI and the data: token economy (≈ 273 tokens per prompt, 220 max out, cache), prompt injection, data integrity, veracity check of AI numbers (`facts.js`), DICP, OWASP LLM Top 10, and a separate part « Limites de l’IA ». Test: `node engine/test/integrity.test.mjs`.
 - `docs/rtk.md` — RTK side quest: install on the team PC (Rust 1.91 MSVC beside the default), commands, measured `rtk gain`, how to show it to the jury.
 - `docs/pitch/pitch.md` — pitch text and demo script.
 - `docs/pitch/questions-jury.md` — likely jury questions with short honest answers.
