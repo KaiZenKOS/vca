@@ -8,13 +8,16 @@ Règle : réponse courte (2 à 3 phrases), honnête, sans chiffre inventé. Si o
 Oui, en partie. Des éditeurs vendent de la maintenance prédictive multi-sites (ex. iFactory) et l'apprentissage fédéré entre usines est un sujet de recherche. Eux partagent un modèle opaque. Nous partageons des règles lisibles, validées par un technicien, avec le résultat mesuré : on peut auditer chaque anticorps.
 
 **« Qui paie ? »**
-Le responsable maintenance ou fiabilité d'un groupe multi-sites. Modèle envisagé : abonnement par site connecté. *(Prix : à définir par l'équipe, ne pas inventer.)*
+Le responsable maintenance ou fiabilité d'un groupe multi-sites, par exemple un groupe comme TotalEnergies (Feluy et Anvers). Prix envisagé : 990 € par site et par mois. Repère : des offres de surveillance à distance se vendent de 695 à 1 295 € par site et par mois (grille publique sur G2). C'est une hypothèse, pas un prix validé avec un client.
 
 **« Pourquoi les PME ? »**
 Les études de marché donnent aux PME la croissance la plus rapide en maintenance prédictive. Elles n'ont pas d'équipe data : des règles prêtes à l'emploi leur conviennent mieux qu'un modèle à entraîner.
 
 **« Quelle taille de marché ? »**
 Maintenance prédictive : entre 10 et 14 milliards de dollars en 2025 selon les cabinets, en croissance de plus de 20 % par an. Les estimations divergent : on donne la fourchette, pas un chiffre précis.
+
+**« Vous travaillez avec TotalEnergies ? »**
+Non. C'est une cible. Le scénario Feluy / Anvers est imaginé pour illustrer le problème. Nous n'avons aucun contact ni aucune donnée de TotalEnergies.
 
 ## Produit et technique
 

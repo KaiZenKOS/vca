@@ -1,0 +1,37 @@
+    /* SYNESIS pitch deck.
+       Fixed 1600 x 900 stage (16:9), scaled to the screen by assets/pitch.js.
+       White paper, black ink, one blue accent. Red = alarm, blue = antibody, green = protected.
+       One idea per slide. Every slide has a visual. */
+    :root {
+      --ink: #0b0b0f; --ink-2: #52525b; --soft: #f4f4f5; --soft-2: #e4e4e7; --paper: #ffffff;
+      --ab: #2563eb; --ab-soft: #eff4ff; --alarm: #dc2626; --alarm-soft: #fef2f2; --ok: #16a34a; --ok-soft: #f0fdf4;
+      --font: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid var(--ab); outline-offset: 4px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+    .viewport { position: fixed; inset: 0; display: grid; place-items: center; cursor: pointer; }
+    .stage { position: relative; width: 1600px; height: 900px; flex: none; transform-origin: center; }
+    .slide { position: absolute; inset: 0; padding: 96px 112px 80px; opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity .45s ease, transform .45s ease, visibility 0s .45s; }
+    .slide.on { opacity: 1; visibility: visible; transform: none; transition: opacity .45s ease, transform .45s ease; }
+
+    .mark { position: absolute; top: 44px; right: 112px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: .04em; }
+    .mark i { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--ink); display: grid; place-items: center; }
+    .mark i::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ab); }
+    .count { position: absolute; bottom: 40px; right: 112px; font-size: 15px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+    h1, h2, h3, p { margin: 0; }
+    .t { font-size: 76px; line-height: 1.02; font-weight: 700; letter-spacing: -.03em; }
+    .lead { font-size: 30px; line-height: 1.35; color: var(--ink-2); font-weight: 400; letter-spacing: -.01em; }
+    .kicker { font-size: 20px; font-weight: 600; color: var(--ab); letter-spacing: -.005em; }
+    .blue { color: var(--ab); } .red { color: var(--alarm); } .green { color: var(--ok); }
+    .note { font-size: 16px; color: var(--ink-2); }
+    .todo { display: inline-block; font-size: 18px; color: var(--alarm); border: 2px dashed var(--alarm); border-radius: 8px; padding: 10px 16px; }
+    svg text { font-family: var(--font); }
+    .flow { animation: flow 1.6s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -40; } }
+  

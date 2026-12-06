@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SYNESIS · Pitch</title>
+  <title>SYNESIS · Pitch battle</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<<<<<<< Updated upstream
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css">
   <style>
@@ -26,19 +27,32 @@
     .progress { flex: 1; height: 3px; background: var(--line); border-radius: 3px; overflow: hidden; }
     .progress span { display: block; height: 100%; background: var(--text); transition: width .3s; }
   </style>
+=======
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/deck.css">
+>>>>>>> Stashed changes
 </head>
 <body>
-  <div class="deck">
-    <div class="slide-area" id="slides">
+  <!-- Shared drawings -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="usine" viewBox="0 0 160 120">
+        <rect x="0" y="114" width="160" height="6" rx="3" fill="currentColor" opacity=".18"/>
+        <path d="M10 112 V60 L44 42 V60 L78 42 V60 L112 42 V112 Z" fill="currentColor"/>
+        <rect x="118" y="12" width="22" height="100" rx="2" fill="currentColor"/>
+        <rect x="114" y="8" width="30" height="8" rx="2" fill="currentColor"/>
+        <rect x="24" y="78" width="16" height="18" rx="2" fill="#fff"/><rect x="52" y="78" width="16" height="18" rx="2" fill="#fff"/><rect x="80" y="78" width="16" height="18" rx="2" fill="#fff"/>
+      </symbol>
+      <symbol id="alarme" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#dc2626"/><rect x="17.8" y="8.5" width="4.4" height="15" rx="2.2" fill="#fff"/><circle cx="20" cy="30" r="2.8" fill="#fff"/></symbol>
+      <symbol id="anticorps" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#2563eb"/><path d="M20 31 V19 M20 19 L12 11 M20 19 L28 11" stroke="#fff" stroke-width="3.6" stroke-linecap="round" fill="none"/></symbol>
+      <symbol id="protege" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#16a34a"/><path d="M11 20.5 L17 26.5 L29 13.5" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+    </defs>
+  </svg>
 
-      <section class="slide" aria-label="Le problème">
-        <span class="eyebrow">01 · Le problème</span>
-        <span class="big">11 %</span>
-        <p>du chiffre d’affaires des 500 plus grandes entreprises du monde part dans les arrêts non planifiés.</p>
-        <p>Et quand une usine trouve la cause d’une panne, l’usine voisine ne le sait jamais.</p>
-        <span class="src">Source : Siemens, The True Cost of Downtime 2024 (enquête, 181 entretiens)</span>
-      </section>
+  <div class="viewport" id="viewport">
+    <div class="stage" id="stage">
 
+<<<<<<< Updated upstream
       <section class="slide" aria-label="La solution">
         <span class="eyebrow">02 · La solution</span>
         <h2>SYNESIS : le système immunitaire de l’industrie</h2>
@@ -55,10 +69,44 @@
         <div class="actions" style="display:flex;gap:12px;flex-wrap:wrap">
           <a class="btn" href="index.html">Lancer la démo</a>
           <a class="btn-ghost" href="maintenance.html">Vue maintenance</a>
+=======
+      <!-- 1 · COVER -->
+      <section class="slide" aria-label="SYNESIS">
+        <style>
+          .cover { display: grid; grid-template-columns: 620px 1fr; height: 100%; align-items: center; }
+          .cover h1 { font-size: 150px; line-height: .9; font-weight: 800; letter-spacing: -.05em; margin: 34px 0 26px; }
+          .cover .logo { width: 96px; height: 96px; }
+          .cover .lead { font-size: 36px; color: var(--ink); font-weight: 500; }
+          .cover .event { margin-top: 56px; font-size: 18px; color: var(--ink-2); }
+        </style>
+        <div class="cover">
+          <div>
+            <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="none" stroke="#0b0b0f" stroke-width="8"/><circle cx="50" cy="50" r="17" fill="#2563eb"/></svg>
+            <h1>SYNESIS</h1>
+            <p class="lead">Le système immunitaire<br>de l’industrie.</p>
+            <p class="event">Vibe Coding Arena II · Company Brain</p>
+          </div>
+          <svg viewBox="0 0 760 640" aria-hidden="true" style="width:100%;height:auto">
+            <g fill="none" stroke="#2563eb" stroke-width="4" stroke-dasharray="12 8" stroke-linecap="round">
+              <path class="flow" d="M380 330 C 300 230, 230 190, 150 160"/>
+              <path class="flow" d="M380 330 C 470 220, 560 170, 640 140"/>
+              <path class="flow" d="M380 330 C 280 420, 200 470, 130 500"/>
+              <path class="flow" d="M380 330 C 480 430, 560 470, 650 490"/>
+            </g>
+            <circle cx="380" cy="330" r="150" fill="#eff4ff"/>
+            <use href="#usine" x="290" y="250" width="180" height="135" color="#0b0b0f"/>
+            <use href="#anticorps" x="440" y="216" width="64" height="64"/>
+            <use href="#usine" x="70" y="90" width="130" height="98" color="#0b0b0f"/><use href="#protege" x="178" y="72" width="44" height="44"/>
+            <use href="#usine" x="580" y="70" width="130" height="98" color="#0b0b0f"/><use href="#protege" x="688" y="52" width="44" height="44"/>
+            <use href="#usine" x="50" y="440" width="130" height="98" color="#0b0b0f"/><use href="#protege" x="158" y="422" width="44" height="44"/>
+            <use href="#usine" x="590" y="440" width="130" height="98" color="#0b0b0f"/><use href="#protege" x="698" y="422" width="44" height="44"/>
+          </svg>
+>>>>>>> Stashed changes
         </div>
-        <p class="src">Données synthétiques. Sites fictifs.</p>
+        <span class="count"></span>
       </section>
 
+<<<<<<< Updated upstream
       <section class="slide" aria-label="Pourquoi maintenant">
         <span class="eyebrow">04 · Pourquoi maintenant</span>
         <h2>Un marché qui grandit vite, surtout chez les PME</h2>
@@ -91,9 +139,275 @@
         <span class="eyebrow">07 · L’équipe</span>
         <h2>Qui a fait quoi en 24 h</h2>
         <span class="todo">À COMPLÉTER : noms, rôles, photos</span>
+=======
+      <!-- 2 · PROBLEM -->
+      <section class="slide" aria-label="Le coût des arrêts">
+        <style>
+          .s2 { display: grid; grid-template-columns: 1fr 470px; gap: 90px; align-items: center; height: 100%; }
+          .s2 .huge { font-size: 300px; line-height: .8; font-weight: 800; letter-spacing: -.06em; }
+          .s2 .lead { margin-top: 44px; font-size: 40px; color: var(--ink); font-weight: 500; line-height: 1.2; max-width: 760px; }
+          .waffle { display: grid; grid-template-columns: repeat(10, 1fr); gap: 9px; }
+          .waffle i { aspect-ratio: 1; border-radius: 6px; background: var(--soft-2); }
+          .waffle i.r { background: var(--alarm); }
+          .s2 .legend { margin-top: 22px; font-size: 18px; color: var(--ink-2); }
+        </style>
+        <div class="mark"><i></i>SYNESIS</div>
+        <div class="s2">
+          <div>
+            <p class="huge">11&nbsp;%</p>
+            <p class="lead">du chiffre d’affaires des 500 plus grandes entreprises du monde part dans les arrêts non planifiés.</p>
+          </div>
+          <div>
+            <div class="waffle" id="waffle" role="img" aria-label="11 cases rouges sur 100"></div>
+          </div>
+        </div>
+        <span class="count"></span>
       </section>
 
+      <!-- 3 · USE CASE SIGNAL -->
+      <section class="slide" aria-label="Cas concret : la pompe P-104">
+        <style>
+          .uc svg { display: block; width: 1376px; height: auto; margin-top: 26px; }
+        </style>
+        <div class="mark"><i></i>SYNESIS</div>
+        <div class="uc">
+          <p class="kicker">Cas concret · Feluy, pompe centrifuge P-104</p>
+          <h2 class="t" style="margin-top:16px;font-size:64px">Le signal était là 48&nbsp;h avant la casse.</h2>
+          <svg viewBox="0 0 1376 590" role="img" aria-label="La vibration de la pompe monte de 2,0 à 7,1 millimètres par seconde en 48 heures. Elle passe le seuil de 4,5 vers la 35e heure, 13 heures avant la casse.">
+            <g stroke="#e4e4e7" stroke-width="2">
+              <line x1="150" y1="80" x2="1290" y2="80"/><line x1="150" y1="190" x2="1290" y2="190"/><line x1="150" y1="300" x2="1290" y2="300"/><line x1="150" y1="410" x2="1290" y2="410"/>
+            </g>
+            <line x1="150" y1="520" x2="1290" y2="520" stroke="#0b0b0f" stroke-width="3"/>
+            <g font-size="20" fill="#52525b" text-anchor="end">
+              <text x="132" y="527">0</text><text x="132" y="417">2</text><text x="132" y="307">4</text><text x="132" y="197">6</text><text x="132" y="87">8</text>
+            </g>
+            <text x="20" y="60" font-size="20" font-weight="600" fill="#52525b">mm/s</text>
+            <g font-size="20" fill="#52525b" text-anchor="middle">
+              <text x="150" y="556">0 h</text><text x="435" y="556">12 h</text><text x="720" y="556">24 h</text><text x="1005" y="556">36 h</text><text x="1290" y="556">48 h</text>
+            </g>
+            <line x1="150" y1="272.5" x2="1290" y2="272.5" stroke="#dc2626" stroke-width="3" stroke-dasharray="12 10"/>
+            <text x="160" y="262" font-size="21" font-weight="600" fill="#dc2626">Seuil 4,5 mm/s (zone ISO 10816-3)</text>
+            <path d="M150.0,410.0 L173.8,409.9 L197.5,409.7 L221.2,409.4 L245.0,408.8 L268.8,408.1 L292.5,407.1 L316.2,405.9 L340.0,404.6 L363.8,402.9 L387.5,401.1 L411.2,399.0 L435.0,396.7 L458.8,394.2 L482.5,391.3 L506.2,388.3 L530.0,385.0 L553.8,381.4 L577.5,377.6 L601.2,373.5 L625.0,369.1 L648.8,364.5 L672.5,359.6 L696.2,354.4 L720.0,349.0 L743.8,343.2 L767.5,337.2 L791.2,330.9 L815.0,324.3 L838.8,317.4 L862.5,310.3 L886.2,302.8 L910.0,295.0 L933.8,287.0 L957.5,278.6 L981.2,270.0 L1005.0,261.0 L1028.8,251.8 L1052.5,242.2 L1076.2,232.4 L1100.0,222.2 L1123.8,211.7 L1147.5,200.9 L1171.2,189.8 L1195.0,178.4 L1218.8,166.6 L1242.5,154.6 L1266.2,142.2 L1290.0,129.5 L1290,520 L150,520 Z" fill="#eff4ff"/>
+            <path d="M150.0,410.0 L173.8,409.9 L197.5,409.7 L221.2,409.4 L245.0,408.8 L268.8,408.1 L292.5,407.1 L316.2,405.9 L340.0,404.6 L363.8,402.9 L387.5,401.1 L411.2,399.0 L435.0,396.7 L458.8,394.2 L482.5,391.3 L506.2,388.3 L530.0,385.0 L553.8,381.4 L577.5,377.6 L601.2,373.5 L625.0,369.1 L648.8,364.5 L672.5,359.6 L696.2,354.4 L720.0,349.0 L743.8,343.2 L767.5,337.2 L791.2,330.9 L815.0,324.3 L838.8,317.4 L862.5,310.3 L886.2,302.8 L910.0,295.0 L933.8,287.0 L957.5,278.6 L981.2,270.0 L1005.0,261.0 L1028.8,251.8 L1052.5,242.2 L1076.2,232.4 L1100.0,222.2 L1123.8,211.7 L1147.5,200.9 L1171.2,189.8 L1195.0,178.4 L1218.8,166.6 L1242.5,154.6 L1266.2,142.2 L1290.0,129.5" fill="none" stroke="#0b0b0f" stroke-width="5" stroke-linejoin="round"/>
+            <line x1="974.4" y1="272.5" x2="974.4" y2="520" stroke="#2563eb" stroke-width="3"/>
+            <circle cx="974.4" cy="272.5" r="13" fill="#2563eb"/>
+            <rect x="700" y="96" width="250" height="88" rx="14" fill="#2563eb"/>
+            <text x="825" y="134" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">SYNESIS alerte</text>
+            <text x="825" y="166" text-anchor="middle" font-size="20" fill="#fff">13 h avant la casse</text>
+            <path d="M900 184 L960 258" stroke="#2563eb" stroke-width="3"/>
+            <circle cx="1290" cy="129.5" r="13" fill="#dc2626"/>
+            <text x="1270" y="110" text-anchor="end" font-size="24" font-weight="700" fill="#dc2626">7,1 mm/s · casse</text>
+            <text x="160" y="398" font-size="20" fill="#52525b">2,0 mm/s · normal</text>
+          </svg>
+        </div>
+        <p class="note" style="position:absolute;left:112px;bottom:44px">Données synthétiques. Le seuil 4,5 mm/s est une limite de zone réelle de la norme ISO 10816-3.</p>
+        <span class="count"></span>
+      </section>
+
+      <!-- 4 · USE CASE WITHOUT / WITH -->
+      <section class="slide" aria-label="Sans et avec SYNESIS">
+        <style>
+          .ba { margin-top: 44px; display: grid; gap: 34px; }
+          .lane { display: grid; grid-template-columns: 210px repeat(4, 1fr); gap: 18px; align-items: stretch; }
+          .lane > b { align-self: center; font-size: 30px; letter-spacing: -.02em; }
+          .lane .st { position: relative; border-radius: 18px; padding: 24px 24px; font-size: 22px; line-height: 1.3; }
+          .lane .st small { display: block; font-size: 16px; font-weight: 700; letter-spacing: .04em; margin-bottom: 8px; }
+          .lane .st:not(:last-child)::after { content: "→"; position: absolute; right: -16px; top: 50%; transform: translateY(-50%); font-size: 22px; font-weight: 700; color: var(--ink); z-index: 1; }
+          .no .st { background: var(--alarm-soft); } .no .st small { color: var(--alarm); }
+          .yes .st { background: var(--ab-soft); } .yes .st small { color: var(--ab); }
+          .yes .st.win { background: var(--ok-soft); } .yes .st.win small { color: var(--ok); }
+          .no .st.lose { background: var(--alarm); color: #fff; } .no .st.lose small { color: #fff; }
+        </style>
+        <div class="mark"><i></i>SYNESIS</div>
+        <h2 class="t">Même panne.<br>Deux histoires.</h2>
+        <div class="ba">
+          <div class="lane no">
+            <b class="red">Sans</b>
+            <div class="st"><small>FELUY · JOUR 0</small>La pompe P-104 casse. Arrêt non planifié.</div>
+            <div class="st"><small>JOURS 1–2</small>Diagnostic : roulement usé.</div>
+            <div class="st"><small>ENSUITE</small>Un rapport dans un dossier. Personne ne le lit.</div>
+            <div class="st lose"><small>ANVERS · 3 SEMAINES</small>La pompe P-220 casse. Même cause.</div>
+          </div>
+          <div class="lane yes">
+            <b class="blue">Avec</b>
+            <div class="st"><small>FELUY · 13 H AVANT</small>Alerte à 4,5 mm/s. Ticket MT-0231.</div>
+            <div class="st"><small>RÉPARATION</small>Roulement remplacé. 7,1 → 2,0 mm/s.</div>
+            <div class="st"><small>ANTICORPS AB-017</small>Validé par le technicien. Envoyé au réseau.</div>
+            <div class="st win"><small>ANVERS · AVANT LA CASSE</small>Même signature sur P-220. Arrêt planifié.</div>
+          </div>
+        </div>
+        <p class="note" style="position:absolute;left:112px;bottom:44px">Scénario imaginé, données synthétiques. C’est le cas joué dans la démo.</p>
+        <span class="count"></span>
+      </section>
+
+      <!-- 5 · ANTIBODY -->
+      <section class="slide" aria-label="Anatomie d’un anticorps">
+        <style>
+          .s8 { display: grid; grid-template-columns: 1fr 680px; gap: 80px; align-items: center; height: 100%; }
+          .s8 .lead { margin-top: 30px; }
+          .ab-card { border-radius: 24px; background: var(--ab-soft); padding: 40px 44px; box-shadow: 0 30px 70px -40px rgba(37, 99, 235, .6); }
+          .ab-head { display: flex; align-items: center; gap: 18px; }
+          .ab-head svg { width: 60px; height: 60px; }
+          .ab-head b { display: block; font-size: 32px; letter-spacing: -.02em; }
+          .ab-head span { font-size: 18px; color: var(--ab); font-weight: 600; }
+          .ab-rows { margin-top: 30px; display: grid; gap: 4px; }
+          .ab-rows div { display: grid; grid-template-columns: 190px 1fr; gap: 20px; padding: 16px 20px; background: #fff; border-radius: 12px; font-size: 22px; line-height: 1.3; }
+          .ab-rows dt, .ab-rows small { color: var(--ink-2); font-size: 18px; font-weight: 600; }
+          .ab-rows .res b { color: var(--ok); }
+        </style>
+        <div class="mark"><i></i>SYNESIS</div>
+        <div class="s8">
+          <div>
+            <p class="kicker">Notre différence</p>
+            <h2 class="t" style="margin-top:18px;font-size:64px">Un anticorps se&nbsp;lit.<br>Une boîte noire, non.</h2>
+            <p class="lead">Chaque leçon est vérifiable, validée par un humain, avec son résultat mesuré.</p>
+          </div>
+          <div class="ab-card" role="img" aria-label="Exemple d’anticorps AB-017">
+            <div class="ab-head"><svg viewBox="0 0 40 40" aria-hidden="true"><use href="#anticorps"/></svg><div><span>AB-017 · origine Feluy (site A)</span><b>Vibration de pompe centrifuge</b></div></div>
+            <div class="ab-rows">
+              <div><small>Signal</small><span>Vibration &gt; 4,5 mm/s, en hausse sur 48 h</span></div>
+              <div><small>Action validée</small><span>Remplacer le roulement côté accouplement</span></div>
+              <div class="res"><small>Résultat</small><span><b>7,1 → 2,0 mm/s</b></span></div>
+              <div><small>Validé par</small><span>Technicien, Feluy</span></div>
+              <div><small>Diffusé à</small><span>Anvers et site C</span></div>
+            </div>
+          </div>
+        </div>
+        <span class="count"></span>
+        <p class="note" style="position:absolute;right:112px;bottom:74px">Exemple de la démo, données synthétiques.</p>
+>>>>>>> Stashed changes
+      </section>
+
+      <!-- 6 · SOLUTION -->
+      <section class="slide" aria-label="Pas seulement les pannes">
+        <style>
+          .gal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 44px; }
+          .gal div { position: relative; border-radius: 20px; padding: 26px 28px; background: var(--soft); }
+          .gal svg { width: 48px; height: 48px; }
+          .gal h3 { margin-top: 14px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+          .gal p { margin-top: 6px; font-size: 19px; line-height: 1.35; color: var(--ink-2); }
+          .gal em { position: absolute; top: 24px; right: 24px; font-style: normal; font-size: 14px; font-weight: 700; padding: 5px 10px; border-radius: 999px; }
+          .gal .p { background: var(--alarm-soft); color: var(--alarm); }
+          .gal .e { background: var(--ok-soft); color: var(--ok); }
+          .gal .m { background: var(--soft); color: var(--ink); }
+          .gal .in { outline: 3px solid var(--ab); outline-offset: -3px; background: #fff; }
+          .gal-key { display: flex; gap: 28px; margin-top: 26px; font-size: 18px; color: var(--ink-2); }
+          .gal-key b { color: var(--ab); }
+        </style>
+        <div class="mark"><i></i>SYNESIS</div>
+        <p class="kicker">La solution</p>
+        <h2 class="t" style="margin-top:14px;font-size:62px">Pas seulement les pannes.<br>Chaque bonne solution devient un anticorps.</h2>
+        <div class="gal">
+          <div class="in"><em class="p">Panne</em><svg viewBox="0 0 64 64" fill="none" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 34 H16 L23 14 L32 50 L40 24 L46 34 H60"/></svg><h3>Vibration de pompe</h3><p>Au-dessus de 4,5 mm/s et en hausse : roulement usé.</p></div>
+          <div class="in"><em class="e">Énergie</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round"><path d="M6 22 H40 a8 8 0 1 0 -8 -8"/><path d="M6 34 H52 a8 8 0 1 1 -8 8"/><path d="M6 46 H28"/></svg><h3>Fuite d’air comprimé</h3><p>Le compresseur consomme plus, à production égale.</p></div>
+          <div class="in"><em class="m">Mesure</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 44 a24 24 0 1 1 48 0"/><path d="M32 44 L44 24"/><circle cx="32" cy="44" r="4" fill="#0b0b0f"/></svg><h3>Capteur abîmé</h3><p>Des sauts de valeur impossibles : le produit a attaqué la sonde.</p></div>
+          <div><em class="e">Énergie</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round"><path d="M26 40 V10 a6 6 0 0 1 12 0 V40"/><circle cx="32" cy="48" r="10"/><path d="M32 48 V26" stroke="#dc2626"/><path d="M46 14 H54 M46 24 H54"/></svg><h3>Température de four</h3><p>Une consigne plus haute que nécessaire. Le gaz part en chaleur inutile.</p></div>
+          <div><em class="p">Panne</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round"><rect x="8" y="16" width="48" height="32" rx="6"/><path d="M8 26 H56 M8 38 H56"/><path d="M20 16 V48 M44 16 V48" stroke-dasharray="4 5"/></svg><h3>Échangeur encrassé</h3><p>L’écart de température baisse. La pompe force pour compenser.</p></div>
+          <div><em class="e">Énergie</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 32 H22 M42 32 H60"/><rect x="22" y="20" width="20" height="24" rx="4"/><path d="M50 22 c4 -6 -4 -8 0 -14 M56 24 c4 -6 -4 -8 0 -14"/></svg><h3>Purgeur de vapeur bloqué</h3><p>La température en aval reste trop haute : de la vapeur part pour rien.</p></div>
+        </div>
+        <p class="gal-key"><span><b>Cadre bleu</b> : dans la démo aujourd’hui.</span><span>Les autres : même mécanisme, prochaines détections.</span></p>
+        <span class="count"></span>
+      </section>
+
+      <!-- 7 · USE CASE OPTIMISATION -->
+      <section class="slide" aria-label="Cas : optimisation de température">
+        <style>
+          .op { display: grid; grid-template-columns: 520px 1fr; gap: 70px; align-items: center; margin-top: 36px; }
+          .op .steps { display: grid; gap: 16px; margin-top: 30px; }
+          .op .steps div { display: grid; grid-template-columns: 200px 1fr; gap: 16px; padding: 14px 18px; border-radius: 12px; background: var(--soft); font-size: 20px; line-height: 1.3; }
+          .op .steps small { font-size: 16px; font-weight: 700; color: var(--ink-2); }
+          .op .steps .g { background: var(--ok-soft); } .op .steps .g small { color: var(--ok); }
+          .op .steps .b { background: var(--ab-soft); } .op .steps .b small { color: var(--ab); }
+        </style>
+        <div class="mark"><i></i>SYNESIS</div>
+        <p class="kicker">Cas concret n° 2 · Optimisation</p>
+        <h2 class="t" style="margin-top:14px;font-size:62px">Anvers trouve le bon réglage.<br>Feluy en profite le lendemain.</h2>
+        <div class="op">
+          <div class="steps">
+            <div><small>SIGNAL</small><span>Four de séchage à 185 °C. Qualité avec trop de marge.</span></div>
+            <div><small>ACTION VALIDÉE</small><span>Le responsable procédé baisse la consigne à 181 °C.</span></div>
+            <div class="g"><small>RÉSULTAT</small><span>Lots toujours conformes. Moins de gaz brûlé.</span></div>
+            <div class="b"><small>ANTICORPS AB-021</small><span>Proposé aux fours identiques de Feluy. Un humain valide.</span></div>
+          </div>
+          <svg viewBox="0 0 820 470" role="img" aria-label="Consommation de gaz du four sur 8 semaines : stable à 100, puis environ 97 après l’anticorps AB-021 en semaine 5. Les lots restent conformes." style="width:100%;height:auto">
+            <line x1="60" y1="400" x2="800" y2="400" stroke="#0b0b0f" stroke-width="3"/>
+            <text x="60" y="48" font-size="20" font-weight="600" fill="#52525b">Gaz du four (indice 100)</text>
+            <g fill="#0b0b0f">
+              <rect x="80" y="100" width="62" height="300" rx="6"/><rect x="170" y="98" width="62" height="302" rx="6"/><rect x="260" y="102" width="62" height="298" rx="6"/><rect x="350" y="100" width="62" height="300" rx="6"/>
+            </g>
+            <g fill="#16a34a">
+              <rect x="460" y="109" width="62" height="291" rx="6"/><rect x="550" y="110" width="62" height="290" rx="6"/><rect x="640" y="108" width="62" height="292" rx="6"/><rect x="730" y="109" width="62" height="291" rx="6"/>
+            </g>
+            <line x1="436" y1="64" x2="436" y2="400" stroke="#2563eb" stroke-width="3" stroke-dasharray="10 8"/>
+            <rect x="446" y="20" width="300" height="44" rx="10" fill="#2563eb"/>
+            <text x="596" y="49" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">AB-021 : 185 → 181 °C</text>
+            <g font-size="18" fill="#52525b" text-anchor="middle">
+              <text x="111" y="430">S1</text><text x="201" y="430">S2</text><text x="291" y="430">S3</text><text x="381" y="430">S4</text><text x="491" y="430">S5</text><text x="581" y="430">S6</text><text x="671" y="430">S7</text><text x="761" y="430">S8</text>
+            </g>
+            <g font-size="20" font-weight="700" text-anchor="middle"><text x="111" y="90" fill="#0b0b0f">100</text><text x="201" y="88" fill="#0b0b0f">101</text><text x="291" y="92" fill="#0b0b0f">99</text><text x="381" y="90" fill="#0b0b0f">100</text><text x="491" y="99" fill="#16a34a">97</text><text x="581" y="100" fill="#16a34a">97</text><text x="671" y="98" fill="#16a34a">97</text><text x="761" y="99" fill="#16a34a">97</text></g>
+            <text x="440" y="462" text-anchor="middle" font-size="20" font-weight="600" fill="#16a34a">−3 % de gaz · 100 % des lots conformes, avant et après</text>
+          </svg>
+        </div>
+        <p class="note" style="position:absolute;left:112px;bottom:44px">Exemple illustratif, chiffres fictifs. Pas encore dans la démo.</p>
+        <span class="count"></span>
+      </section>
+
+      <!-- 8 · MARKET -->
+      <section class="slide" aria-label="Le marché">
+        <style>
+          .s9 h2 { margin-top: 18px; }
+          .mk { display: grid; grid-template-columns: 560px 420px 1fr; gap: 0; margin-top: 90px; }
+          .mk div { padding: 0 48px; border-left: 4px solid var(--ink); }
+          .mk div:first-child { padding-left: 0; border-left: 0; }
+          .mk b { display: block; white-space: nowrap; font-size: 104px; line-height: .9; font-weight: 800; letter-spacing: -.05em; }
+          .mk p { margin-top: 22px; font-size: 24px; line-height: 1.35; color: var(--ink-2); }
+        </style>
+        <div class="mark"><i></i>SYNESIS</div>
+        <div class="s9">
+          <p class="kicker">Pourquoi maintenant</p>
+          <h2 class="t">Un marché qui accélère.</h2>
+          <div class="mk">
+            <div><b>10<span style="font-size:52px;font-weight:500;color:var(--ink-2);margin:0 .22em">à</span>14 <span style="font-size:62px">Md$</span></b><p>Maintenance prédictive en 2025.</p></div>
+            <div><b class="blue">+20 %</b><p>de croissance par an, et plus.</p></div>
+            <div><b>PME</b><p>Le segment qui grandit le plus vite.</p></div>
+          </div>
+        </div>
+        <p class="note" style="position:absolute;left:112px;bottom:44px">Estimations 2025 de plusieurs cabinets d’études. Elles divergent : nous donnons la fourchette.</p>
+        <span class="count"></span>
+      </section>
+
+      <!-- 9 · COMPETITION -->
+      <section class="slide" aria-label="Concurrence">
+        <style>
+          .s10 { display: grid; grid-template-columns: 520px 1fr; gap: 40px; align-items: center; height: 100%; }
+          .s10 .lead { margin-top: 30px; }
+        </style>
+        <div class="mark"><i></i>SYNESIS</div>
+        <div class="s10">
+          <div>
+            <p class="kicker">Positionnement</p>
+            <h2 class="t" style="margin-top:18px">Seuls sur la case qui compte.</h2>
+            <p class="lead">Les autres donnent un cerveau à une usine. SYNESIS protège tout un réseau.</p>
+          </div>
+          <svg viewBox="0 0 840 640" role="img" aria-label="Matrice : axe une usine à un réseau, axe modèle opaque à règle validée par un humain. SYNESIS en haut à droite." style="width:100%;height:auto">
+            <rect x="420" y="40" width="400" height="280" rx="18" fill="#eff4ff"/>
+            <line x1="420" y1="40" x2="420" y2="600" stroke="#0b0b0f" stroke-width="4"/>
+            <line x1="20" y1="320" x2="820" y2="320" stroke="#0b0b0f" stroke-width="4"/>
+            <text x="440" y="30" font-size="22" font-weight="600" fill="#0b0b0f">Règle validée par un humain ↑</text>
+            <text x="440" y="630" font-size="22" font-weight="600" fill="#0b0b0f">Modèle IA opaque ↓</text>
+            <text x="30" y="306" font-size="22" font-weight="600" fill="#0b0b0f">← Une usine</text>
+            <text x="810" y="306" text-anchor="end" font-size="22" font-weight="600" fill="#0b0b0f">Un réseau d’usines →</text>
+            <circle cx="210" cy="460" r="18" fill="#0b0b0f"/><text x="210" y="512" text-anchor="middle" font-size="24" fill="#0b0b0f">Copilotes d’usine</text>
+            <circle cx="630" cy="460" r="18" fill="#0b0b0f"/><text x="630" y="512" text-anchor="middle" font-size="24" fill="#0b0b0f">Prédictif multi-sites</text>
+            <circle cx="560" cy="180" r="40" fill="#2563eb"/><text x="616" y="192" font-size="38" font-weight="800" fill="#2563eb">SYNESIS</text>
+          </svg>
+        </div>
+        <span class="count"></span>
+      </section>
+
+      <!-- 10 · CLOSING -->
       <section class="slide" aria-label="Closing">
+<<<<<<< Updated upstream
         <span class="eyebrow">08 · Closing</span>
         <h2>Une panne ne devrait arriver qu’une fois</h2>
         <p>SYNESIS. Une usine apprend. Toutes sont immunisées.</p>
@@ -106,6 +420,25 @@
       <button class="btn-ghost btn-sm" type="button" id="prev" aria-label="Diapositive précédente">←</button>
       <span class="small muted" id="counter" aria-live="polite"></span>
       <button class="btn-ghost btn-sm" type="button" id="nextSlide" aria-label="Diapositive suivante">→</button>
+=======
+        <style>
+          .s15 { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+          .s15 .logo { width: 110px; height: 110px; }
+          .s15 h2 { margin-top: 44px; font-size: 104px; line-height: 1; font-weight: 800; letter-spacing: -.045em; }
+          .s15 .lead { margin-top: 34px; font-size: 32px; }
+          .s15 .cta { display: inline-flex; align-items: center; gap: 12px; margin-top: 54px; height: 68px; padding: 0 34px; border-radius: 12px; background: var(--ab); color: #fff; font-size: 24px; font-weight: 600; text-decoration: none; }
+        </style>
+        <div class="s15">
+          <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="none" stroke="#0b0b0f" stroke-width="8"/><circle cx="50" cy="50" r="17" fill="#2563eb"/></svg>
+          <h2>Une panne ne devrait<br>arriver qu’une fois.</h2>
+          <p class="lead">SYNESIS · Une usine apprend. Toutes sont immunisées.</p>
+          <a class="cta" href="index.html" target="_blank" rel="noopener">Testez la démo <span aria-hidden="true">→</span></a>
+        </div>
+        <span class="count"></span>
+      </section>
+
+
+>>>>>>> Stashed changes
     </div>
   </div>
   <script src="assets/pitch.js"></script>
