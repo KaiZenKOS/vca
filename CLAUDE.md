@@ -181,6 +181,7 @@ Pitch line about hosting: the demo runs on Cloudflare (Vercel as backup) with sy
 - `docs/schemas/` — Mermaid diagrams (functional view).
 - `docs/architecture.md` — technical architecture: pages and scripts, Worker and Durable Objects, WebSocket protocol, sessions, Worker vs static host, local dev and checks.
 - `docs/securite.md` — security: what is protected and how, known limits, how it was checked, review results, checklist before deploy.
+- `docs/rtk.md` — RTK side quest: install on the team PC (Rust 1.91 MSVC beside the default), commands, measured `rtk gain`, how to show it to the jury.
 - `docs/pitch/pitch.md` — pitch text and demo script.
 - `docs/pitch/questions-jury.md` — likely jury questions with short honest answers.
 - Mockups (Claude design canvas, owner only): https://claude.ai/artifact/FrQWy9dLr4YFi1NYWa48Jg
@@ -204,7 +205,7 @@ Key sourced figure for the pitch: unplanned downtime costs about **11 %** of rev
 - [ ] Fill pitch slides 6 (business model) and 7 (team). Do not invent prices or clients.
 - [ ] Write and time the 1-min battle pitch + 2-min demo script. Rehearse aloud.
 - [ ] Captain: register for battles Sunday 10:00–12:00.
-- [ ] Side quest: use RTK while coding and show `rtk gain`; ask CybeDefend for a security check (Ship Clean).
+- [ ] Side quest: use RTK while coding and show `rtk gain` (installed Sunday 10:50, 16 commands, 1 700 tokens saved = 17,7 % at 10:56, see `docs/rtk.md`; global hook `rtk init -g` installed 11:20 with the owner's OK, active in new Claude Code sessions; run `rtk gain` again before the battle). Ask CybeDefend for a security check (Ship Clean; our own review: `docs/securite.md`).
 - [x] ISA-101: grey screens, color reserved for alarms and abnormal states — confirmed (ISA blog, ABB, control.com).
 - [x] 4,5 mm/s: pumps follow ISO 10816-7 (not 10816-3). Alarm 4,5 is in zone C (B/C 4,0), under 1,25 × B/C — see `docs/recherche/materiel-simule.md`.
 - [ ] Verify the electricity price (0,15 €/kWh) and the caustic price (0,40 €/kg) used for the losses (confidence 45–50 %).
