@@ -1,14 +1,14 @@
 # CLAUDE.md — SYNESIS (VCA 2026)
 
 Read this file first. It gives the full context of the project to any Claude instance or team member.
-Last update: Saturday 5 December 2026, 20:30.
+Last update: Sunday 6 December 2026, 07:30.
 
 ## 1. Rules for every agent
 
 - **Language:** write in simplified French or English (ASD-STE100 style): short sentences, active voice, one word for one meaning. This applies to replies, docs, code comments and commit messages.
 - **Commits:** subject format `feat(scope): ...`, `fix(scope): ...`, `docs: ...`. Use only the `trifoil` identity configured in the repository. Do not change `user.name` / `user.email`. No `Co-Authored-By` lines, no "Generated with" lines.
 - **Push:** a human pushes. Agents do not push.
-- **Quality:** use the skill **KHAOS Anti Slop** (`https://github.com/KaiZenKOS/khaos_anti_slop`). Two passes: before you build, then on the result. No fake features, no invented numbers presented as real, label demo data as SYNTHETIC.
+- **Quality:** use the skill **KHAOS Anti Slop** (`https://github.com/KaiZenKOS/khaos_anti_slop`). Two passes: before you build, then on the result. No fake features, no invented numbers presented as real. Demo data is SYNTHETIC: say it in the code, the docs, the pitch slide « La démo » and aloud. The app screens no longer show the label (team decision, Sunday 6 Dec, 03:30).
 - **Facts:** every number in the pitch has a source. Give a confidence % when a fact is not verified. Below 50 %: mark it "to verify". Never invent.
 - **Security (bonus Ship Clean):** no secret in the code or in the client. API keys only in environment variables.
 
@@ -39,6 +39,7 @@ Last update: Saturday 5 December 2026, 20:30.
 - The technician fixes the problem and closes the ticket. SYNESIS turns the validated fix into an **antibody** (a rule: signal → cause → action → measured result).
 - The antibody goes to the other sites. They detect the same drift **before** the failure.
 - Raw data stays on each site. Only the lessons travel. The AI never writes to a PLC: a human validates and acts (Industry 5.0).
+- **Anonymization (team decision, Sunday 04:30): Presidio, planned, NOT in the demo.** In the real product, the free text of an antibody (cause, action, technician note) goes through Presidio on the site, before the Diffusion agent shares it. Presidio: open source (MIT), first created at Microsoft, now a community project ("Data Privacy Stack", github.com/data-privacy-stack/presidio). English by default: French needs a spaCy model and adapted recognizers. No guarantee to find everything: a human reviews before the share. The demo has no Presidio (Python service; the demo data are synthetic, with no personal data). Never say the demo runs Presidio. An offline prototype exists in `anonymisation/` (Sunday 05:20, Python, not connected to the demo): Presidio 2.2.366 + spaCy model `fr_core_news_md`, SYNESIS recognizers (sites, ISA-5.1 tags, matricules, internal e-mails), a proper-noun filter on the French model, no network call during the analysis; 4 invented antibodies, 18 tests (16 pass, 2 expected failures = known limits). See `docs/recherche/anonymisation-presidio.md` §6 and `anonymisation/README.md`.
 - **Zero Fail Goal:** a problem happens only once in the whole network.
 
 Demo setting: **fictional petrochemical sites**, **synthetic data**.
@@ -65,10 +66,10 @@ demo/
 ├── vercel.json         security headers (strict CSP: no inline script allowed), clean URLs
 ├── assets/
 │   ├── styles.css      shared tokens and components (black, light beam, glass cards, Geist)
-│   ├── data.js         ALL synthetic data (signals, related measures, tags, PLC sources, ticket and antibody templates) + AI fallback texts
-│   ├── engine.js       the detection rules (pure functions): vibration alarm, antibody trend, air leak, pH glass, reject rate, dew-point margin
+│   ├── data.js         ALL synthetic data (signals, related measures, tags, PLC sources and short names, ticket and antibody templates) + AI fallback texts
+│   ├── engine.js       the detection rules (pure functions): vibration alarm, antibody trend, air leak, pH glass, reject rate, dew-point margin; correlations (Pearson r) and their reading
 │   ├── store.js        shared demo state (localStorage, safe fallback), tickets, antibodies, losses
-│   ├── ui.js           shared helpers: sensor chart, pills, AI explanation call
+│   ├── ui.js           shared helpers: sensor chart, state pills (round icon + text), data path, Sources, correlation and knowledge base cards, AI explanation call
 │   ├── link.js         link to the server engine (WebSocket), engine badge, QR code popover
 │   ├── qr.js           QR code encoder (own code, byte mode, level M, versions 1–10)
 │   ├── agents.js/css   agent dock (orchestrator, watch agents, agents created on demand)
@@ -80,13 +81,14 @@ engine/                 Cloudflare Worker: serves demo/ and runs the engine (see
 ├── src/index.js        Orchestrator, SiteAgent, DiagnosticAgent (Durable Objects), /api/explain with Workers AI
 ├── wrangler.jsonc      production config (Workers AI binding, needs a Cloudflare login)
 └── wrangler.local.jsonc  local test without account (npm run dev:local)
+anonymisation/          Offline Presidio prototype (Python, NOT in the demo): anonymise.py, config.json, tests, invented examples (see anonymisation/README.md)
 ```
 
-**Server engine (Cloudflare):** one `Orchestrator` Durable Object per demo network (`?net=` id, random per visitor), one `SiteAgent` per site (its own rule list; it plans when a rule fires with `engine.firstAlert` and sets an alarm; it sends only the alert), one `DiagnosticAgent` created per ticket (Workers AI explanation). Same rule code as the browser. Screens get the state by WebSocket; human actions go to the server (`store.configure({ external, send, offset })`). No engine → badge "Moteur local", the browser runs the rules (same behavior as before). Raw Durable Objects, not the Agents SDK: the `agents` package (0.35) has many peer dependencies, too risky for the deadline. Checked Sunday 01:50 with `wrangler dev` (local config): two screens on one network (Réseau 1440 px + Maintenance 390 px), full scenario, reset, QR decoded with jsQR; static host fallback checked too. Not checked: a real deploy, Workers AI, a real phone.
+**Server engine (Cloudflare):** one `Orchestrator` Durable Object per demo network (`?net=` id, random per visitor), one `SiteAgent` per site (its own rule list; it plans when a rule fires with `engine.firstAlert` and sets an alarm; it sends only the alert), one `DiagnosticAgent` created per ticket (Workers AI explanation). Same rule code as the browser. Screens get the state by WebSocket; human actions go to the server (`store.configure({ external, send, offset })`). The engine badge is a round globe icon (top right): a beating dot = online; tooltip and popover give "Moteur edge · city · ms". No engine → "Moteur local", the browser runs the rules (same behavior as before). Raw Durable Objects, not the Agents SDK: the `agents` package (0.35) has many peer dependencies, too risky for the deadline. Checked Sunday 01:50 with `wrangler dev` (local config): two screens on one network (Réseau 1440 px + Maintenance 390 px), full scenario, reset, QR decoded with jsQR; static host fallback checked too. Not checked: a real deploy, Workers AI, a real phone.
 
 **Mockups:** `docs/maquettes/synesis.pen` (Pen.dev). Page "V3 Retouches" is the current design. PNG exports: `docs/maquettes/v3/`.
 
-**Live drift:** a drift is not shown at once. One new measure arrives every 500 ms (accelerated time, 1 s ≈ 5 h, shown on screen) and the rules run on each one (`store.update()`, called by every page). Timings: site A alarm after 7,5 s (4,9 mm/s), site B preventive ticket 8 s after the share (3,0 mm/s, under the alarm), air leak 8 s, cracked pH glass 5,5 s, "Gel du silo" 5,5 s (rejects 3,2 %; with antibody AB-021: 3 s, rejects still 1,5 %). `store.inject(asset, true)` skips the live part (tests).
+**Live drift:** a drift is not shown at once. One new measure arrives every 500 ms (accelerated time, 1 s ≈ 5 h: say it aloud, the screen no longer shows it) and the rules run on each one (`store.update()`, called by every page). Timings: site A alarm after 7,5 s (4,9 mm/s), site B preventive ticket 8 s after the share (3,0 mm/s, under the alarm), air leak 8 s, cracked pH glass 5,5 s, "Gel du silo" 5,5 s (rejects 3,2 %; with antibody AB-021: 3 s, rejects still 1,5 %). `store.inject(asset, true)` skips the live part (tests).
 
 **Credible simulated hardware** (sources and confidence: `docs/recherche/materiel-simule.md`). Values are synthetic; formats and orders of magnitude are real.
 - Each signal has an ISA-5.1 tag, a PLC and protocol (Siemens S7-1500 / OPC UA, Schneider M580 / Modbus TCP 502), an address (OPC UA NodeId or Modbus register), its ISA-95 levels and related measures on the same window (`store.related`). The Maintenance view shows them in the "Sources" card.
@@ -94,19 +96,33 @@ engine/                 Cloudflare Worker: serves demo/ and runs the engine (see
 - C-12: air flow +15 % at equal production, specific power stable (6,6 kW per m³/min) → leak, not compressor wear.
 - PH-07: scrubber at pH 10,5; glass impedance < 20 MΩ and reading sliding towards pH 7 → cracked glass; the controller then overdoses caustic.
 - IM-03 ("Gel du silo", site C): cold pellets under the hall dew point → camera rejects 1,5 → 6 % (PackML `ProdDefectiveCount` over OPC UA, SAP CO11N / Q3 in the ERP). Kind `quality`, rules `rebuts` (base) and `rosee` (AB-021).
+- **Simple summaries on the Réseau page, the detail in the other pages** (team decision, Sunday 07:30, "important"). Site cards show site, machine, value, state and curve only. The alert view shows the alarm, the cause line, the buttons and the machine card (reading, chart, confidence). Do not put the PLC, temperature, bearing, data path, correlation or knowledge base back on the Réseau page.
+- PLCs and temperatures are on screen in the ticket (Maintenance): the data path "Capteurs → Automate → Agent" (`ui.chain`) and the Sources card. The dock says which tags a site agent reads on which PLC.
+- Correlations: the diagnostic agent computes Pearson r between the signal and each related measure on the 20-measure window (`engine.correlate`, `store.correlations`). `engine.deduce` writes what it means from these numbers (rule text, not AI). Card "Corrélations · Agent Diagnostic" in the ticket (Maintenance); on the Réseau page only the dock log gives r. The server adds the r values to the AI prompt (`correlationContext` in `engine/src/index.js` and `demo/api/explain.js`), so the AI explanation cites them. Values at the alert: P-104 0,94; P-220 0,95; C-12 power 1,00 / production 0,22; PH-07 impedance 0,88; IM-03 margin −0,82 / pellets −0,74. See `docs/recherche/materiel-simule.md` §7.
+- Knowledge base (no AI, written before any detection), pumps only. `data.parts["6309"]` (SKF 6309-2Z/C3, C = 55,3 kN); each pump has `component` (coupling-side bearing, 2 950 tr/min, load 3,3 kN, PLC run counter in hours) and `watch` = `data.experience["AB-017"]` (network experience: end of life 2,874 billion revolutions, watch from 2,44 billion = 85 %, a design choice; temperature rise +1 °C; `plants: 1`). `engine.js`: `bearingLife` (ISO 281: L10 = (C/P)³ million revolutions = 4,71 billion ≈ 26 600 h), `bearingWatch` (rule AB-017 = vibration +1,0 mm/s over its base AND bearing past 2,44 billion revolutions AND bearing +1 °C over its base), `forecast` (least-squares slope of the last 8 measures, extrapolated to 4,5 / 6,6 / 8,3 mm/s), `knowledge`, `knowledgeText` (sentences for the AI prompt and the fallback; the server adds them to the prompt). Card « Base de connaissance · sans IA » (`ui.knowledge`) in the Maintenance aside (ticket): path pump → bearing, life bar with the network marks, Fiche / Compteur / Réseau / Prévision rows, verdict « Palier possiblement en fin de vie précoce par rapport à la fiche technique » (red on site A, violet with the temperature rise on site B). Values: P-104 at its alert 61 % of L10; P-220 at its preventive ticket 58 %, 2,72 billion revolutions, bearing +3,5 °C. After the repair: « Roulement neuf · compteur à 0 ». Sources and limits: `docs/recherche/materiel-simule.md` §8.
 - Losses are in euros per plant hour (`lossPerHour`: leak 2, pH 9, rejects 8, pumps 0) and run for at most 48 plant hours. The old "12 € / min" for a leak was physically wrong.
 
-**Mobile app (`mobile/`):** React Native (Expo SDK 58), frontend only, same synthetic data. It is an extra: the public web URL stays the official demo. `mobile/src/core/` is a copy of `demo/assets/` (`npm run sync`). Not tested on a real phone. See `mobile/README.md`.
+**Mobile app (`mobile/`):** React Native (Expo SDK 58), frontend only, same synthetic data. It is an extra: the public web URL stays the official demo. `mobile/src/core/` is a copy of `demo/assets/` (`npm run sync`). Not tested on a real phone. It does not show the correlation card and the knowledge base card yet, and it has no agent dock. See `mobile/README.md`.
 
 **CSP rule:** `vercel.json` forbids inline `<script>`. Put every script in `assets/*.js`. Inline `style` attributes are allowed.
 
 Market figure for the pitch (confidence 60 %, sources disagree): predictive maintenance market USD 10–14 bn in 2025, growth > 20 %/year (360iResearch, Fortune Business Insights, Research and Markets); SMEs have the fastest growth (Mordor Intelligence). Give the range, never one exact number.
 
-Design rules: background #060507, one light beam, glass cards. **Color has a meaning:** red = alarm, violet = antibody, neutral = normal. One font: Geist, weights 400 and 500. Spacing on a 4 px grid. Respect `prefers-reduced-motion`. Motion has no library: CSS plus `ui.js` helpers (`rise`/`enter` for entrances, `count` for numbers), the wave is a canvas in `reseau.js`. Only an open alarm blinks. Every button works. The text "Données synthétiques" stays on every page.
+Design rules: background #060507, one light beam, glass cards. **Color has a meaning:** red = alarm, violet = antibody, neutral = normal. One font: Geist, weights 400 and 500. Spacing on a 4 px grid. Respect `prefers-reduced-motion`. Motion has no library: CSS plus `ui.js` helpers (`rise`/`enter` for entrances, `count` for numbers), the wave is a canvas in `reseau.js`. Only an open alarm blinks. Every button works. No "Données synthétiques" label and no demo words on the app screens (team decision, Sunday 03:30): the presenter says it, the pitch slide shows it. State labels are a round icon + colored text (`ui.pill`), not a boxed badge.
 
 AI flow: the browser sends only a ticket id (and its network id). On Cloudflare, the diagnostic agent of the ticket answers: OpenAI-compatible provider if its secrets exist, else Workers AI (`@cf/mistralai/mistral-small-3.1-24b-instruct`), label "Agent Diagnostic · IA <model> · instance <id>". The server builds the prompt from its own whitelist (no prompt injection), calls an OpenAI-compatible endpoint, with a timeout of 8 s. If the API fails or is not configured, the page shows the text written for the detection rule, labelled "Agent Diagnostic · explication de la règle". With the API: "Agent Diagnostic · IA <model>". Never label the written text as AI.
 
-Agent dock (`assets/agents.js`, `assets/agents.css`, on Réseau, Maintenance, Manager): orchestrator, 3 watch agents, and agents created on demand (Diagnostic per ticket, Anticorps, Diffusion), plus the technician as a human. Built only from `store.history()`: every agent and log line matches a real step. Own icons in `agents.js`. The creation class is `spawned` (not `born`: `styles.css` uses `.born` for a card glow). Checked Sunday 01:25 in headless Edge: full scenario at 1440 px and 390 px, no JS error, no horizontal overflow, no motion with `prefers-reduced-motion`.
+Agent dock (`assets/agents.js`, `assets/agents.css`, on Réseau, Maintenance, Manager), redesigned Sunday 04:30 (cleaner, better motion). A centered glass capsule at the bottom of the screen. On the bus: the orchestrator as the hub (larger orb), 3 watch agents (Veille A/B/C), the agents created on demand (Diagnostic per ticket, Anticorps, Diffusion) and the technician as a human. Each agent shows one short state (« alarme », « analyse… », « cause · 85 % », « règle validée »…); the full text and the instance id are in the tooltip. The agent of the last log line glows (`speaking`). Motion without library (WAAPI + CSS): a new agent glides out of the hub (`spawned`; `pop` when the bus overflows or for the human), packets run along the bus at constant speed, the log on the right is a one-line ticker (the old line leaves, the new one enters with a blur), the width changes smoothly (FLIP). The round button folds the dock into a 52 px circle (clip-path morph) and opens it again; the choice stays in localStorage. Intro animation once per browser session. ≤ 900 px: the dock becomes a card at the end of the page, log on top. Built only from `store.history()`: every agent and log line matches a real step. Own icons in `agents.js`. The creation class is `spawned` (not `born`: `styles.css` uses `.born` for a card glow). Checked Sunday 04:45 in headless Edge: the dock film (glide, ticker, fold/open, 9 agents at 1440 px), full scenario on the local engine and on the static host, no JS error; with `prefers-reduced-motion`: no running animation (intro, drift, alert, fold/open).
+
+Home page (`index.html`, `reseau.css/js`): the layout of 04:30 (state pill, aligned cards, foot with a line) was removed at 05:05. The team wants the cleaner page of before. Left column: title, motto, two buttons, network losses. Right: the 3 site cards (the middle one higher). The wave canvas is right under the cards (team choice, Sunday 07:20: the wave of the 04:30 layout in the page of before). It is in the `.sites` grid (row 2, `z-index: -1`, negative margins), not absolute at the bottom of the hero, and the hero has no `min-height`. Under the hero: « Autres incidents » (`#extra` in `index.html`). Do not add the pill and the foot again without asking. Site cards and the alert view are short summaries (see the "Simple summaries" rule above; `ui.hardware` and the `.insights` block were removed Sunday 07:30). Checked Sunday 07:30 in headless Edge:
+- no horizontal overflow from 1920 to 390 px;
+- the dots never touch a card (smallest gap 24 px over 10 s);
+- with reduced motion, the wave is drawn once and does not move;
+- before scrolling, « Autres incidents » is above the dock when the window is at least 800 px high (1280×800, 1440×900, 1536×864, 1920×960, 1920×1080). At 1366×768 and 1280×720 the dock still covers it: scroll a little. At 1100 px and less, the page is one column (wave under the cards) and scrolls;
+- the Réseau page (nominal and alert) has no data path, correlation, knowledge base or Sources block; the ticket MT-0231 in Maintenance has all of them;
+- full scenario OK on the local engine (alert, take and close on the phone view, antibody, share, P-220 preventive ticket, QR, reset). One earlier run (07:20) lost the close done on the phone view: the Réseau screen went back to the alert. Not reproduced in the next 2 runs. Cause not found; to watch before the battle.
+
+`.source-list` styles are in `styles.css` (Sources and knowledge base cards in the ticket).
 
 Checked on Saturday 20:00: `node --check` on every JS file, API handler tested with mocks (405, 400, 503, 200, 502), the 4 pages open without JS errors at 1280 px and 390 px, the fallback works. Not checked: a real call to Infomaniak, a real Vercel deploy.
 
@@ -143,7 +159,9 @@ Pitch line about hosting: the demo runs on Cloudflare (Vercel as backup) with sy
 
 - `docs/cdc/CDC.md` — specification (requirements F1–F7, rules, demo script).
 - `docs/recherche/pertes-industrielles.md` — sourced figures with confidence %.
-- `docs/recherche/materiel-simule.md` — simulated hardware: ISO 10816-7, compressed air, pH glass, winter scenario, PLC/OPC UA/ISA-95 formats, loss basis.
+- `docs/recherche/materiel-simule.md` — simulated hardware: ISO 10816-7, compressed air, pH glass, winter scenario, PLC/OPC UA/ISA-95 formats, loss basis, correlations (§7), knowledge base of the 6309 bearing (§8: ISO 281, datasheet, network experience, forecast, limits).
+- `docs/recherche/anonymisation-presidio.md` — anonymization of antibody text with Presidio: facts and sources, planned use, limits, status (not in the demo).
+- `anonymisation/README.md` — the offline Presidio prototype: install, run, test results, known limits.
 - `docs/schemas/` — Mermaid diagrams.
 - `docs/pitch/pitch.md` — pitch text and demo script.
 - `docs/pitch/questions-jury.md` — likely jury questions with short honest answers.
@@ -163,6 +181,6 @@ Key sourced figure for the pitch: unplanned downtime costs about **11 %** of rev
 - [x] 4,5 mm/s: pumps follow ISO 10816-7 (not 10816-3). Alarm 4,5 is in zone C (B/C 4,0), under 1,25 × B/C — see `docs/recherche/materiel-simule.md`.
 - [ ] Verify the electricity price (0,15 €/kWh) and the caustic price (0,40 €/kg) used for the losses (confidence 45–50 %).
 - [x] Competitors: multi-plant sharing exists (see section 3). Positioning updated.
-- [ ] Before each demo: click "Réinitialiser la démo" (Manager) so the story starts clean.
+- [ ] Before each demo: click "Réinitialiser" (Manager) so the story starts clean.
 - [ ] Backup: record a short demo video with subtitles.
 - [ ] Sunday 15:00: put the link on the team page.

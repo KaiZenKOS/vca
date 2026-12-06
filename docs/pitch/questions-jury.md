@@ -19,10 +19,25 @@ Maintenance prédictive : entre 10 et 14 milliards de dollars en 2025 selon les 
 ## Produit et technique
 
 **« Les données sont réelles ? »**
-Non. Sites fictifs et données synthétiques, c'est affiché sur chaque écran. Les mécanismes sont réels : vibration de pompe (zones ISO 10816-3), fuite d'air comprimé, capteur abîmé par un produit chimique.
+Non. Sites fictifs et données synthétiques : nous le disons au début de la démo et la diapositive « La démo » l'affiche. Les mécanismes, les seuils et les formats sont réels : zones de vibration ISO 10816-7 pour les pompes, fuite d'air comprimé, verre de pH fissuré, rebuts au point de rosée, adresses OPC UA et Modbus. Sources : `docs/recherche/materiel-simule.md`.
 
 **« Comment l'anticorps passe d'une usine à l'autre sans les données ? »**
-L'anticorps contient la règle (signal, cause, action, résultat), pas les mesures brutes. Le site receveur applique la règle à ses propres données, en local. Dans la démo, le transfert est simulé.
+L'anticorps contient la règle (signal, cause, action, résultat), pas les mesures brutes. Dans la démo, un moteur serveur sur Cloudflare (un agent par site) envoie la règle aux autres sites. Chaque agent de site l'applique à ses propres mesures, synthétiques ici.
+
+**« Et les données personnelles, dans les notes des techniciens ? »**
+Dans le produit réel, le texte libre d'un anticorps (cause, action, note) passe par Presidio avant le partage : un outil open source (licence MIT) qui trouve et masque les noms, téléphones, e-mails et lieux, plus nos propres motifs (noms de sites, tags, matricules). Il tourne sur le site : le texte brut ne sort pas. Presidio ne garantit pas de tout trouver, donc un humain relit avant le partage. Ce n'est pas dans la démo (données synthétiques, sans donnée personnelle), mais un prototype hors ligne est dans notre dépôt (`anonymisation/`), testé sur des notes inventées.
+
+**« Pourquoi Presidio ? »**
+Open source, utilisable hors ligne sur le site, et extensible avec nos propres règles. Créé chez Microsoft, il est maintenant porté par un projet communautaire (« Data Privacy Stack »). Limite connue : il est configuré pour l'anglais par défaut ; le français demande un modèle de langue et des règles adaptées. Sur notre prototype, le modèle français prenait des mots comme « Débit » pour des noms : nous avons ajouté un filtre. Il reste à mesurer les erreurs sur de vraies notes, chez un client pilote.
+
+**« La prévision de fin de vie, c'est de l'IA ? »**
+Non. La base de connaissance est écrite avant : pompe → roulement 6309 → fiche du fabricant (C = 55,3 kN) → durée L10 selon l'ISO 281. Le compteur d'heures de l'automate donne le nombre de tours ; la tendance est une droite sur les 8 dernières mesures. L'IA explique ensuite avec ces nombres, elle ne les calcule pas.
+
+**« 61 % de la L10, c'est grave ? »**
+La L10 est la durée que 90 % des roulements atteignent ou dépassent : 10 % cassent avant. Une fin de vie à 61 % est donc précoce mais possible. SYNESIS ne dit pas pourquoi ; il le constate, alerte et partage la leçon.
+
+**« Une seule usine suffit pour changer un seuil ? »**
+Dans la démo, le retour réseau vient d'une seule usine, et l'écran le dit (« 1 autre usine »). Le seuil de surveillance (85 % de la fin de vie vue) est un choix de conception, pas une norme. Sur un vrai réseau, il faut plusieurs retours avant de baisser un seuil, et l'alerte reste un ticket préventif, pas un arrêt.
 
 **« Et si l'anticorps est faux ? »**
 Il est validé par un humain avant le partage. Sur le site receveur, il crée un ticket, pas une action automatique. Évolution prévue : un indice de confiance qui baisse si l'action ne donne pas de résultat.
@@ -31,20 +46,20 @@ Il est validé par un humain avant le partage. Sur le site receveur, il crée un
 Non. SYNESIS n'écrit jamais dans un automate. L'IA explique et propose ; le technicien décide et agit. C'est le principe de l'Industrie 5.0.
 
 **« Quelle IA ? »**
-Un modèle open source servi par Infomaniak, hébergé en Suisse, via une API compatible OpenAI. La clé reste côté serveur. Le navigateur n'envoie qu'un numéro de ticket, donc pas d'injection de prompt possible. Si l'API tombe, la démo affiche une réponse préenregistrée et le dit.
+Sur Cloudflare : Mistral Small 3.1 (modèle de Mistral AI) via Workers AI, ou un fournisseur compatible OpenAI s'il est configuré (Infomaniak en Suisse, Mistral en Europe). La clé reste côté serveur. Le navigateur n'envoie qu'un numéro de ticket : le serveur écrit lui-même la demande à l'IA, donc pas d'injection de prompt par le navigateur. Si l'IA ne répond pas, l'écran affiche le texte écrit pour la règle, avec le label « explication de la règle », jamais « IA ».
 
-**« Pourquoi Vercel si vous parlez de souveraineté ? »**
+**« Pourquoi Cloudflare si vous parlez de souveraineté ? »**
 La démo ne contient que des données synthétiques. Le produit réel s'installe sur site ou chez un hébergeur européen.
 
 **« Comment vous vous connectez aux machines ? »**
-Vision : protocoles industriels standards (OPC UA, MQTT) en lecture seule, dans un réseau segmenté. Pas implémenté dans le MVP.
+Vision : protocoles industriels standards (OPC UA, Modbus TCP, MQTT) en lecture seule, dans un réseau segmenté. La démo montre les vrais formats (adresse OPC UA, registre Modbus, niveaux ISA-95), mais les mesures sont simulées : pas de connexion réelle dans le MVP.
 
 ## Ship Clean / sécurité
 
 **« Qu'avez-vous fait pour la sécurité ? »**
-Aucun secret dans le code. En-têtes de sécurité (CSP stricte sans script inline, HSTS, nosniff). Entrée de l'API validée par liste blanche, délai maximal de 8 s, erreurs sans détail technique. Aucune dépendance npm.
+Aucun secret dans le code : les clés sont dans les variables d'environnement du serveur. En-têtes de sécurité (CSP stricte sans script inline, HSTS, nosniff). Entrée de l'API validée par liste blanche, délai maximal de 8 s (9 s pour Workers AI), erreurs sans détail technique. Le site n'a aucune dépendance npm ; le moteur utilise seulement Wrangler, l'outil de Cloudflare, en développement.
 
 ## Design
 
 **« Pourquoi ces couleurs ? »**
-Inspiré des écrans de supervision industrielle (norme ISA-101) : un fond neutre, et la couleur seulement quand il faut agir. Rouge = alarme, bleu = anticorps, vert = normal.
+Inspiré des écrans de supervision industrielle (norme ISA-101) : un fond neutre, et la couleur seulement quand il faut agir. Rouge = alarme, violet = anticorps, neutre = normal.

@@ -107,6 +107,66 @@ La confiance est notre estimation de la fiabilité de l'information (0 à 100 %)
 - Pompes : pas de perte qui court (la pompe tourne encore). Le gain vient de la casse évitée sur P-220 (4 200 €, synthétique).
 - Base des 30 derniers jours (synthétique) : air 21 300 € (≈ 200 kW de fuites sur 3 sites), vibration 14 900 € (une casse de pompe), capteurs 6 400 €, rebuts 1 900 € (1,5 % × 108 000 pièces/j × 30 j × 0,04 €).
 
+## 7. Corrélations de l'agent Diagnostic
+
+L'agent Diagnostic compare le signal du ticket avec les autres mesures de la même machine, sur la même fenêtre (20 mesures, 48 h). Il calcule le coefficient de corrélation de Pearson **r** (de −1 à 1) avec `engine.correlate`. La phrase « Déduction » (`engine.deduce`) est écrite par règle à partir de ces nombres : ce n'est **pas** un texte d'IA. Le serveur ajoute les valeurs de r au contexte de l'IA (`correlationContext`) : l'explication IA (« Expliquer la cause ») s'appuie dessus.
+
+| Cas | Mesures comparées | r à l'alerte (calculé) | Lecture | Source de la lecture | Confiance |
+|---|---|---|---|---|---|
+| P-104 | vibration `VT-1041A` / température palier `TT-1042` | 0,94 | Les deux montent sur le même palier : usure mécanique ; la chaleur arrive après la vibration | Reliabilityweb, *Bearing failure stages* | 75 % |
+| P-220 | `VT-2201A` / `TT-2202` | 0,95 | Même profil, plus tôt (anticorps AB-017) | idem | 75 % |
+| C-12 | débit `FT-1202` / puissance `JT-1201` ; cadence MES | 1,00 ; 0,22 | Plus d'air et plus de puissance sans plus de production : fuite | Compressed Air Challenge, fiche 7 | 85 % |
+| PH-07 | pH `AT-0701` / impédance du verre | 0,88 | Une vraie baisse du pH ne change pas l'impédance du verre ; une impédance qui s'effondre = verre fissuré | Yokogawa, *Sensor diagnostics* | 80 % |
+| IM-03 | rebuts / marge au point de rosée ; granulés `TT-0311` | −0,82 ; −0,74 | Les rebuts montent quand les granulés froids passent sous le point de rosée : condensation | UL Prospector ; Matsui | 90 % |
+
+- Avec l'anticorps AB-021, l'alerte IM-03 arrive avant les rebuts : r est encore faible (−0,13). La déduction le dit : « les rebuts ne suivent pas encore… la marge tombe à … K ».
+- Seuil |r| ≥ 0,6 pour écrire une déduction : **choix de conception** de la démo, pas une norme.
+- Limites à dire : une corrélation ne prouve pas une cause. Ici, la règle et la connaissance métier donnent la cause ; r est une preuve de plus. Sur un vrai site, il faut plus de mesures et l'analyse du décalage dans le temps.
+- r change avec chaque mesure : P-104 passe de 0,94 à l'alerte à 0,97 en fin de fenêtre ; P-220 de 0,95 à 0,97.
+
+## 8. Base de connaissance (sans IA) : roulement 6309
+
+La base de connaissance est écrite **avant** toute détection (`parts` et `experience` dans `demo/assets/data.js`). Les calculs sont des fonctions pures de `demo/assets/engine.js` : `bearingLife`, `bearingWatch`, `forecast`, `knowledge`, `knowledgeText`. Aucun de ces nombres ne vient de l'IA. L'IA reçoit le texte de `knowledgeText` et explique avec ces nombres.
+
+Chaîne : pompe → palier côté accouplement → roulement 6309 → fiche (C) → durée L10 (ISO 281) → compteur d'heures de l'automate → part de la durée de vie déjà utilisée.
+
+| Fait | Valeur | Source | Confiance |
+|---|---|---|---|
+| Charge dynamique de base du 6309 | C = 55,3 kN (une autre fiche SKF donne 58,5 kN ; la valeur dépend de la variante) | Fiche SKF (6309 MA/C3, SKF Explorer) et fiches distributeur, via RS Components | 80 % |
+| Durée de base d'un roulement à billes | L10 = (C/P)³ millions de tours ; L10h = 16 667 / n × (C/P)³ (n en tr/min) | ISO 281 ; NSK ; Koyo | 95 % |
+| Sens de L10 | Durée atteinte ou dépassée par 90 % d'un lot de roulements identiques | ISO 281:2007 ; NSK | 95 % |
+| Durée modifiée | Lnm = a1 × aISO × L10 (fiabilité, lubrification, propreté). La démo utilise la L10 de base seulement | NSK | 90 % |
+| Exigence pompes API 610 | L10 ≥ 25 000 h aux conditions nominales (≥ 16 000 h aux charges maximales) | Articles professionnels qui citent la norme (sources secondaires) | 75 % |
+| Exigence pompes ANSI (ASME B73.1) | 17 500 h sur la plage de fonctionnement permise | Tableau comparatif mal extrait (source secondaire) | 55 % |
+
+**Choix de la démo (synthétiques) :**
+
+| Donnée | Valeur | Raison |
+|---|---|---|
+| Vitesse | 2 950 tr/min (pompe 2 pôles, 50 Hz), soit 177 000 tours/h | ordre de grandeur courant |
+| Charge équivalente P | 3,3 kN | choisie pour que la L10 (≈ 26 600 h) soit proche de l'exigence API 610 |
+| Compteur de P-104 | 16 200 h au début de la fenêtre | synthétique |
+| Compteur de P-220 | 15 300 h au début de la fenêtre | synthétique |
+| Retour réseau AB-017 : fin de vie | 2,874 milliards de tours (compteur de P-104 à l'alerte) | calculé |
+| Seuil de surveillance | 85 % de cette fin de vie, soit 2,44 milliards de tours | **choix de conception**, pas une norme |
+| Signature de température | palier +1 °C au-dessus de sa base | P-104 avait +1,07 °C quand sa vibration a pris +1,0 mm/s |
+
+**Calculs (vérifiés avec le code, dimanche 6 décembre 04:40) :**
+
+- L10 = (55,3 / 3,3)³ × 10⁶ ≈ **4,71 milliards de tours**, soit **≈ 26 600 h** à 2 950 tr/min.
+- **P-104** à l'alerte (4,9 mm/s, règle de base) : compteur 16 238 h, soit 2,87 milliards de tours = **61 % de la L10**. Fin de vie précoce par rapport à la fiche. Le palier est encore à 71 °C.
+- **P-220** à l'alerte préventive (3,0 mm/s, anticorps AB-017) : compteur 15 341 h, soit 2,72 milliards de tours = **58 % de la L10**, au-delà du seuil du réseau (2,44). Palier +3,5 °C, vibration +1,0 mm/s sur sa base.
+- Règle AB-017 complète (`bearingWatch`) : vibration +1,0 mm/s sur sa propre base (critère II) **et** roulement au-delà de 2,44 milliards de tours **et** palier +1 °C sur sa base.
+- Tendance (`forecast`) : pente des moindres carrés sur les 8 dernières mesures (1 mesure = 2,4 h d'usine), prolongée en ligne droite jusqu'à trois niveaux : alarme 4,5 mm/s, zone D 6,6 mm/s, arrêt conseillé 8,3 mm/s (1,25 × C/D, Europump). À l'alerte : P-104 → zone D ≈ 13 h, arrêt ≈ 26 h ; P-220 → alarme ≈ 33 h, zone D ≈ 80 h. La carte change avec chaque nouvelle mesure.
+- Après remplacement : la carte affiche « Roulement neuf · compteur à 0 ».
+
+**Limites à dire :**
+
+- La L10 est une durée statistique : 10 % des roulements cassent avant. Une seule fin de vie à 61 % ne prouve pas un défaut de série. Dans la démo, le retour réseau vient d'**une seule** usine (`plants: 1`). Sur un vrai réseau, il faut plusieurs retours avant de baisser un seuil.
+- La durée réelle dépend aussi de la lubrification, de la propreté, de l'alignement et de la température (durée modifiée Lnm). La charge P réelle se calcule pour chaque pompe.
+- Une droite est simple. L'usure d'un roulement accélère souvent en fin de vie (Reliabilityweb, stades d'usure) : le temps réel avant l'alarme peut être plus court que la prévision (confiance 70 %).
+- Le compteur d'heures vient de l'automate (synthétique ici). Il doit repartir à 0 à chaque changement de roulement.
+
 ## Liens
 
 - Europump, *Guidelines on pump vibration* (2013) : https://www.europump.net/files/Publications/Guides/Guidelines%200n%20Pump%20Vibration%20First%20edition%20Final%20July%202013.pdf
@@ -133,3 +193,10 @@ La confiance est notre estimation de la fiabilité de l'information (0 à 100 %)
 - SAP, avis qualité en production : https://learning.sap.com/learning-journeys/configuring-sap-s-4hana-quality-management/processing-quality-notifications-in-production
 - SAP, sortie non planifiée : https://learning.sap.com/courses/inventory-management-in-sap-cloud-erp/posting-unplanned-goods-issue-1
 - SAP Help, rebut : https://help.sap.com/doc/bd8bbf53f106b44ce10000000a174cb4/2.6/en-US/4300b753128eb44ce10000000a174cb4.html
+- Fiche SKF 6309 MA/C3 (via RS Components) : https://docs.rs-online.com/92eb/A700000016223032.pdf
+- Fiches distributeur 6309 (RS Components) : https://uk.rs-online.com/web/p/ball-bearings/2851181
+- ISO 281:2007 : https://www.iso.org/standard/38102.html
+- NSK, charges dynamiques et durée de vie : https://www.nsk.com/tools-resources/abc-bearings/dynamic-load-ratings-and-fatigue-life/
+- Koyo, calcul de durée : https://koyo.jtekt.co.jp/en/support/bearing-knowledge/5-2000.html
+- API 610, durée des roulements (secondaire) : https://www.pumpindustry.com.au/specifying-heavy-duty-pumps-for-critical-industries/
+- Durée des roulements de pompe (secondaire) : https://www.pumpsandsystems.com/extending-life-pump-bearings
