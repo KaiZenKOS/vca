@@ -229,11 +229,19 @@ window.SynesisLanding = (function () {
     }
   }
 
+  // Static host: gate.js keeps a guest pass in the browser (2 h), then the app opens with the tour.
+  function openApp(user) {
+    if (!user && window.SynesisGate) window.SynesisGate.grant("guest", "Testeur invité", 2);
+    window.location.assign(user ? "/" : APP);
+  }
+
   function buttons() {
     const forms = Array.prototype.slice.call(doc.querySelectorAll("form[data-guest]"));
     hostKnown = whoServes().then(function (answer) {
       host = answer.host;
       if (host === "user") signedIn(answer.me);
+      // Static host without clean URLs (python http.server): "/login" does not exist, "login.html" does.
+      if (host === "static") doc.querySelectorAll("a[data-login]").forEach(function (a) { a.setAttribute("href", "login.html"); });
       return host;
     });
     forms.forEach(function (form) {
@@ -242,11 +250,11 @@ window.SynesisLanding = (function () {
         busy(form, true);
         if (host === "worker") return; // the browser posts the form to the Worker
         e.preventDefault();
-        if (host) { window.location.assign(host === "user" ? "/" : APP); return; }
+        if (host) { openApp(host === "user"); return; }
         // No answer yet (slow network): wait for it, at most 4 s.
         hostKnown.then(function (h) {
           if (h === "worker") HTMLFormElement.prototype.submit.call(form);
-          else window.location.assign(h === "user" ? "/" : APP);
+          else openApp(h === "user");
         });
       });
     });

@@ -35,6 +35,9 @@
   const OFF = "Connexion indisponible : les comptes ne sont pas configurés.";
   const CLERK_FAIL = "La connexion par e-mail n’a pas marché. Réessayez, ou testez sans compte.";
   const ready = document.body.dataset.auth === "on";
+  // Static host (no Worker): gate.js keeps a browser pass. No server checks it: see gate.js.
+  const gate = !ready && window.SynesisGate;
+  const here = window.location.pathname;
 
   // A local path only, same rule as the server (safeNext in engine/src/auth.js).
   function safeNext(next) {
@@ -83,10 +86,13 @@
   }
 
   // No sign-in service: "off" (SESSION_SECRET missing), or no mark at all (static host without the Worker).
-  if (!ready) {
+  // On a static host with gate.js, Clerk and the guest button work in the browser (see gate.js); team accounts do not.
+  if (!ready && !gate) {
     show(OFF, "");
     fields.disabled = true;
     guestGo.disabled = true;
+  } else if (!ready) {
+    fields.disabled = true;
   }
 
   // The team form gets the focus when it opens.
@@ -111,7 +117,13 @@
     reveal.setAttribute("aria-pressed", "false");
     busy(submit, "Connexion…");
   });
-  guestForm.addEventListener("submit", function () { busy(guestGo, "Création du réseau…"); });
+  guestForm.addEventListener("submit", function (e) {
+    busy(guestGo, "Création du réseau…");
+    if (!gate) return; // the Worker takes the form
+    e.preventDefault();
+    gate.grant("guest", "Testeur invité", 2);
+    window.location.replace(next !== "/" ? next : "index.html?tour=1");
+  });
   // Back to this page from the history: the buttons work again.
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
@@ -133,6 +145,14 @@
         }
         if (typeof cfg.clerkPublishableKey === "string") startClerk(cfg.clerkPublishableKey);
       }, function () { /* the guest and team forms still work */ });
+  }
+
+  // ----- Static host: Clerk key from assets/config.js, no team accounts (they need the server) -----
+  if (gate) {
+    team.hidden = true;
+    if (params.get("out") === "1") gate.clear();
+    const key = window.SYNESIS_CONFIG && window.SYNESIS_CONFIG.clerkPublishableKey;
+    if (typeof key === "string") startClerk(key);
   }
 
   // ----- Clerk (e-mail code) -----
@@ -235,6 +255,12 @@
     clerkBox.setAttribute("aria-busy", "true");
     const user = clerk.user;
     const mail = user && user.primaryEmailAddress ? user.primaryEmailAddress.emailAddress : "";
+    if (gate) {
+      // Static host: no server to check the Clerk token. A browser pass for 12 h, then the app.
+      gate.grant("clerk", mail, 12);
+      window.location.replace(next !== "/" ? next : "index.html");
+      return;
+    }
     clerk.session.getToken()
       .then(function (token) {
         if (!token) throw new Error("no token");
@@ -263,7 +289,7 @@
     try { clerk.unmountSignIn(clerkBox); } catch (e) { /* not mounted */ }
     clerkBox.replaceChildren();
     clerkBox.setAttribute("aria-busy", "false");
-    clerk.mountSignIn(clerkBox, { routing: "virtual", withSignUp: true, forceRedirectUrl: "/login", appearance: APPEARANCE, localization: FRENCH });
+    clerk.mountSignIn(clerkBox, { routing: "virtual", withSignUp: true, forceRedirectUrl: here, appearance: APPEARANCE, localization: FRENCH });
   }
 
   function clerkFailed() {
@@ -295,7 +321,7 @@
           return clerk;
         });
     }).then(function (clerk) {
-      if (params.get("out") === "1") window.history.replaceState(null, "", "/login" + (next !== "/" ? "?next=" + encodeURIComponent(next) : ""));
+      if (params.get("out") === "1") window.history.replaceState(null, "", here + (next !== "/" ? "?next=" + encodeURIComponent(next) : ""));
       clerk.addListener(function (e) { if (e.session) exchange(clerk); });
       if (clerk.session) exchange(clerk); // still signed in at Clerk: no new code needed
       else mount(clerk);

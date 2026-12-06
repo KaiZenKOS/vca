@@ -241,7 +241,14 @@
   // The Worker marks the pages it serves with <body data-auth="on">: without the mark, no request
   // (a static host would only answer 404).
   function whoami() {
-    if (!/^https?:$/.test(window.location.protocol) || !window.fetch || document.body.dataset.auth !== "on") return Promise.resolve({ status: 0 });
+    // Static host: the browser pass of gate.js (Clerk e-mail or guest) gives the account menu.
+    if (document.body.dataset.auth !== "on") {
+      const pass = window.SynesisGate && window.SynesisGate.read();
+      if (!pass) return Promise.resolve({ status: 0 });
+      const guest = pass.kind === "guest";
+      return Promise.resolve({ status: 200, user: { name: guest ? "Testeur invité" : pass.name || "Compte e-mail", company: guest ? "Invités" : "Testeurs", role: "manager", provider: "local-" + pass.kind, local: true } });
+    }
+    if (!/^https?:$/.test(window.location.protocol) || !window.fetch) return Promise.resolve({ status: 0 });
     return fetch("/auth/me", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } })
       .then(function (res) {
         if (res.status !== 200) return { status: res.status };
@@ -395,7 +402,9 @@
   const NOTES = {
     join: "Accès invité par QR code.",
     guest: "Essai sans compte : un réseau de démo privé, pendant 2 h.",
-    clerk: "Connecté avec votre e-mail. Votre réseau de démo vous suit sur tous vos appareils."
+    clerk: "Connecté avec votre e-mail. Votre réseau de démo vous suit sur tous vos appareils.",
+    "local-guest": "Essai sans compte, pendant 2 h. Les données restent dans ce navigateur.",
+    "local-clerk": "Connecté avec votre e-mail. Les données restent dans ce navigateur."
   };
 
   function showAccount(user) {
@@ -425,6 +434,21 @@
     who.append(face, text);
     accountPop.append(who);
     if (NOTES[user.provider]) accountPop.append(el("p", "small muted", NOTES[user.provider]));
+    if (user.local) {
+      // Static host: end the browser pass. A Clerk user also leaves Clerk on the login page (?out=1).
+      const quit = el("button", "btn-ghost btn-sm", "Se déconnecter");
+      quit.type = "button";
+      quit.addEventListener("click", function () {
+        window.SynesisGate.clear();
+        window.location.replace(user.provider === "local-clerk" ? "login.html?out=1" : "landing.html");
+      });
+      const box = el("div", "account-out");
+      box.append(quit);
+      accountPop.append(box);
+      end.append(accountPop);
+      account.setAttribute("aria-expanded", "true");
+      return;
+    }
     // A plain form: POST /auth/logout clears the session cookie (same origin only).
     const form = el("form", "account-out");
     form.method = "post";
