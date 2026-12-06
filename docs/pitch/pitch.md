@@ -94,3 +94,23 @@ Règle : si vous êtes en retard, une phrase par slide pour 8 et 9. Le jury coup
 - Ne pas annoncer de gains inventés. Dire : « Le marché perd 11 % de son chiffre d'affaires. Notre démo montre comment nous attaquons cette perte. »
 - Hébergement : « La démo tourne sur Cloudflare avec des données synthétiques. Le produit réel s'installe sur site ou chez un hébergeur européen. »
 - Matériel : « Les valeurs sont synthétiques, mais les seuils et les formats sont réels : ISO 10816-7, OPC UA, Modbus, ISA-95. » Sources : `docs/recherche/materiel-simule.md`.
+
+## Pitch 2 : le cerveau collectif (`/pitch2`, 13 slides)
+
+Pour un passage où le jury connaît déjà le cas de la pompe. Le focus : le partage des leçons **entre entreprises**.
+
+| Slide | Texte (à dire, pas à lire) |
+|---|---|
+| 1 · couverture | « SYNESIS, le cerveau collectif de l'industrie. » |
+| 2 · rappel | « Vous l'avez vu : dans un groupe, Feluy apprend, Anvers est protégé. » |
+| 3 · question | « Et si ça marchait entre entreprises ? La même pompe tourne chez vos voisins. La même panne aussi. » |
+| 4 · seuls | « Aujourd'hui, chaque entreprise réapprend seule : quatre entreprises, quatre fois la même panne, quatre diagnostics. » |
+| 5 · blocages | « Pourquoi personne ne partage ? Parce que les données, c'est le savoir-faire : secret industriel, concurrence, et pas de langage commun. » |
+| 6 · principe | « Un cerveau partage des signaux, pas ses cellules. Chaque usine est un neurone : elle garde ses données. Le signal, c'est l'anticorps. » |
+| 7 · reste / voyage | « Les mesures, les noms, les recettes restent dans l'usine. Seuls voyagent l'équipement, la signature, l'action et le résultat. » |
+| 8 · exemple | « Le nom part, la leçon reste. Et la confiance monte quand d'autres usines confirment. » |
+| 9 · règles | « Chaque entreprise choisit ce qu'elle partage, reçoit des tickets et jamais des ordres, et tout se retire. » |
+| 10 · effet réseau | « Avec 8 entreprises, 28 liens. Chaque nouvelle usine reçoit tout ce que le réseau sait déjà. » |
+| 11 · pourquoi maintenant | « Le Data Act s'applique depuis septembre 2025, et l'Europe construit ses espaces de données industriels. » |
+| 12 · modèle | « 990 € par site et par mois. Et plus vous partagez, moins vous payez. » |
+| 13 · closing | « Une panne. Toute l'industrie apprend. » |
