@@ -68,6 +68,13 @@ module.exports = async function handler(req, res) {
     return res.status(503).json({ error: "ai_not_configured" });
   }
 
+  // Same ticket and same variant: same text. One AI call per variant and per instance, not one per click.
+  const id = cacheKey(ticketId, body.scenario);
+  if (EXPLAINED.has(id)) {
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json(EXPLAINED.get(id));
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(function () { controller.abort(); }, 8000);
   try {
@@ -93,8 +100,11 @@ module.exports = async function handler(req, res) {
     if (typeof text !== "string" || text.trim() === "") {
       return res.status(502).json({ error: "ai_empty_answer" });
     }
+    const answer = { text: text.trim().slice(0, 1200), model: model };
+    if (EXPLAINED.size >= EXPLAINED_MAX) EXPLAINED.delete(EXPLAINED.keys().next().value);
+    EXPLAINED.set(id, answer);
     res.setHeader("Cache-Control", "no-store");
-    return res.status(200).json({ text: text.trim().slice(0, 1200), model: model });
+    return res.status(200).json(answer);
   } catch (err) {
     return res.status(504).json({ error: "ai_timeout_or_network" });
   } finally {
@@ -111,6 +121,15 @@ function ticketContext(ticketId, scenario) {
     text = scenarios.context(ticketId, sc);
   } catch (e) { sc = null; text = null; }
   return (text || TICKETS[ticketId]) + correlationContext(ticketId, sc);
+}
+
+const EXPLAINED = new Map();
+const EXPLAINED_MAX = 200;
+function cacheKey(ticketId, scenario) {
+  try {
+    const scenarios = require("../assets/scenarios.js");
+    return ticketId + "|" + scenarios.key(scenarios.valid(scenario));
+  } catch (e) { return ticketId + "|"; }
 }
 
 function safeParse(s) {

@@ -14,16 +14,16 @@
   const KEY = "synesis-net";
   const VALID = /^[a-z0-9]{4,12}$/;
 
-  // Demo network id: from the link (a phone that scanned the QR code), else the network of the session
-  // (a guest or a Clerk user has its own; the Worker puts it in <body data-net>, the same as GET /auth/me),
-  // else the saved one, else a new one. The network of the session is not saved: it is not this browser's.
+  // Demo network id: the network of the session first (a guest, a Clerk user and a phone of the QR code have
+  // their own; the Worker puts it in <body data-net>, the same as GET /auth/me, and refuses any other one),
+  // else the link (?net=), else the saved one, else a new one. The network of the session is not saved.
   const fromLink = (function () {
     const value = new URLSearchParams(window.location.search).get("net");
     return value && VALID.test(value) ? value : null;
   })();
   function pickNet() {
     const own = document.body && document.body.dataset.net;
-    if (!fromLink && own && VALID.test(own)) return own;
+    if (own && VALID.test(own)) return own;
     let net = fromLink;
     if (!net) { try { net = window.localStorage.getItem(KEY); } catch (e) { net = null; } }
     if (!net || !VALID.test(net)) {
@@ -502,7 +502,7 @@
       // The session has its own network but this page runs on another one (a page kept from before the
       // sign-in): load the page again once, so it opens the network of the session.
       const own = r.user.net;
-      if (!fromLink && typeof own === "string" && VALID.test(own) && own !== net) {
+      if (typeof own === "string" && VALID.test(own) && own !== net) {
         let again = false;
         try { again = window.sessionStorage.getItem("synesis-net-reload") === own; window.sessionStorage.setItem("synesis-net-reload", own); } catch (e) { again = true; }
         if (!again) window.location.reload();
