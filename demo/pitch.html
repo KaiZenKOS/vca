@@ -7,7 +7,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css">
   <style>
     body { overflow: hidden; }
@@ -15,12 +15,12 @@
     .slide-area { flex: 1; display: grid; place-items: center; padding: 24px 48px; }
     .slide { max-width: 1000px; width: 100%; display: none; flex-direction: column; gap: 24px; }
     .slide.on { display: flex; animation: pop .3s ease-out; }
-    .slide h2 { margin: 0; font-size: clamp(36px, 5.5vw, 72px); line-height: 1.02; font-weight: 600; letter-spacing: -.035em; background: linear-gradient(180deg, #fafafa 30%, #71717a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .slide h2 { margin: 0; font-size: clamp(36px, 5.5vw, 72px); line-height: 1.02; font-weight: 400; letter-spacing: -.03em; background: var(--fade); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .slide p, .slide li { font-size: clamp(18px, 2vw, 24px); line-height: 1.45; color: var(--muted); margin: 0; }
     .slide ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 10px; }
-    .big { font-size: clamp(64px, 10vw, 140px); font-weight: 600; letter-spacing: -.04em; color: var(--text); line-height: 1; }
-    .src { font-family: var(--mono); font-size: 13px; color: var(--dim); }
-    .todo { font-family: var(--mono); font-size: 14px; color: var(--alarm-text); border: 1px dashed var(--alarm-line); border-radius: 10px; padding: 10px 14px; align-self: flex-start; }
+    .big { font-size: clamp(64px, 10vw, 140px); font-weight: 500; letter-spacing: -.04em; color: var(--text); line-height: 1; }
+    .slide .src, .slide .eyebrow { font-size: 14px; color: var(--muted); }
+    .todo { font-size: 14px; color: var(--alarm); border: 1px dashed var(--alarm-line); border-radius: 16px; padding: 10px 14px; align-self: flex-start; }
     .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; border-top: 1px solid var(--line); }
     .bar .brand { font-size: 14px; }
     .progress { flex: 1; height: 3px; background: var(--line); border-radius: 3px; overflow: hidden; }
@@ -41,7 +41,7 @@
 
       <section class="slide" aria-label="La solution">
         <span class="eyebrow">02 · La solution</span>
-        <h2>SYNESIS : le système immunitaire de l’industrie.</h2>
+        <h2>SYNESIS : le système immunitaire de l’industrie</h2>
         <ul>
           <li>Il détecte une dérive et crée le ticket de maintenance.</li>
           <li>Le technicien règle la panne : SYNESIS en fait un anticorps.</li>
@@ -51,9 +51,9 @@
 
       <section class="slide" aria-label="La démo">
         <span class="eyebrow">03 · Démo live</span>
-        <h2>Une usine apprend. Toutes sont immunisées.</h2>
+        <h2>Une usine apprend. Toutes sont immunisées</h2>
         <div class="actions" style="display:flex;gap:12px;flex-wrap:wrap">
-          <a class="btn" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">Lancer la démo</a>
+          <a class="btn" href="index.html">Lancer la démo</a>
           <a class="btn-ghost" href="maintenance.html">Vue maintenance</a>
         </div>
         <p class="src">Données synthétiques. Sites fictifs.</p>
@@ -61,7 +61,7 @@
 
       <section class="slide" aria-label="Pourquoi maintenant">
         <span class="eyebrow">04 · Pourquoi maintenant</span>
-        <h2>Un marché qui grandit vite, surtout chez les PME.</h2>
+        <h2>Un marché qui grandit vite, surtout chez les PME</h2>
         <ul>
           <li>Maintenance prédictive : entre 10 et 14 milliards de dollars en 2025, en croissance de plus de 20 % par an selon les cabinets.</li>
           <li>Les PME ont la croissance la plus rapide du segment.</li>
@@ -72,7 +72,7 @@
 
       <section class="slide" aria-label="Positionnement">
         <span class="eyebrow">05 · Positionnement</span>
-        <h2>Pas un modèle opaque : des leçons validées par des humains.</h2>
+        <h2>Pas un modèle opaque : des leçons validées par des humains</h2>
         <ul>
           <li>Copilotes d’usine (Siemens, Cognite…) : un cerveau par entreprise.</li>
           <li>Maintenance prédictive multi-sites : un modèle partagé, entraîné sur les données des usines.</li>
@@ -83,28 +83,28 @@
 
       <section class="slide" aria-label="Business model">
         <span class="eyebrow">06 · Business model</span>
-        <h2>Abonnement par site connecté.</h2>
+        <h2>Abonnement par site connecté</h2>
         <span class="todo">À COMPLÉTER PAR L’ÉQUIPE : prix, premiers clients visés, go-to-market</span>
       </section>
 
       <section class="slide" aria-label="L’équipe">
         <span class="eyebrow">07 · L’équipe</span>
-        <h2>Qui a fait quoi en 24 h.</h2>
+        <h2>Qui a fait quoi en 24 h</h2>
         <span class="todo">À COMPLÉTER : noms, rôles, photos</span>
       </section>
 
       <section class="slide" aria-label="Closing">
         <span class="eyebrow">08 · Closing</span>
-        <h2>Une panne ne devrait arriver qu’une fois.</h2>
+        <h2>Une panne ne devrait arriver qu’une fois</h2>
         <p>SYNESIS. Une usine apprend. Toutes sont immunisées.</p>
       </section>
 
     </div>
     <div class="bar">
-      <a class="brand" href="index.html"><span class="logo" aria-hidden="true"></span>SYNESIS</a>
+      <a class="brand" href="index.html"><span class="logo" aria-hidden="true"></span>Synesis</a>
       <div class="progress" aria-hidden="true"><span id="progress"></span></div>
       <button class="btn-ghost btn-sm" type="button" id="prev" aria-label="Diapositive précédente">←</button>
-      <span class="mono dim" id="counter" aria-live="polite"></span>
+      <span class="small muted" id="counter" aria-live="polite"></span>
       <button class="btn-ghost btn-sm" type="button" id="nextSlide" aria-label="Diapositive suivante">→</button>
     </div>
   </div>

@@ -1,106 +1,142 @@
-// Manager view: KPIs, sites table, antibody list with search ("Trouver") and a detail panel.
-// Data: synthetic base data + antibodies created in the Maintenance view (SynesisStore).
-// Complexity: n antibodies, q query words. Search: O(n · q) string checks on a precomputed
-// lowercase text per antibody. Selection uses a Map: O(1). n is small (< 50).
+// Manager view: losses, sites, antibodies received and sent, search ("Trouver") and detail.
+// Complexity: n antibodies, q query words. Search: O(n · q). n is small (< 50).
 (function () {
   "use strict";
-  const d = window.SYNESIS_DATA;
+  const data = window.SYNESIS_DATA;
   const store = window.SynesisStore;
+  const ui = window.SynesisUI;
+  const el = ui.el;
   const list = document.getElementById("abList");
   const query = document.getElementById("q");
   const noResult = document.getElementById("noResult");
-
-  // Antibodies created during the demo come first (newest).
-  const created = store.created();
-  const antibodies = created.slice().reverse().map(function (a) { return Object.assign({ isNew: true }, a); }).concat(d.antibodies);
-  const byId = new Map(antibodies.map(function (a) { return [a.id, a]; }));
-  let selected = antibodies[0].id;
+  const detail = document.getElementById("abDetail");
+  let selected = "";
 
   // Remove accents and case, so "capteur" finds "Capteur" and "fuite" finds "Fuite".
   function norm(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
-  const haystack = new Map(antibodies.map(function (a) {
-    return [a.id, norm([a.id, a.origin, a.title, a.signal, a.action, a.result, a.sharedTo].join(" "))];
-  }));
 
-  function cell(text, cls) {
-    const td = document.createElement("td");
-    if (cls) td.className = cls;
-    td.textContent = text;
-    return td;
+  function siteList(ids) {
+    if (!ids.length) return "pas encore partagé";
+    return (ids.length > 1 ? "Sites " : "Site ") + ids.join(" et ");
   }
 
-  // Sites table
-  const body = document.getElementById("sitesBody");
-  d.sites.forEach(function (s) {
-    const tr = document.createElement("tr");
-    tr.appendChild(cell(s.name));
-    const td = document.createElement("td");
-    const pill = document.createElement("span");
-    pill.className = "pill " + s.status;
-    pill.textContent = s.statusLabel;
-    td.appendChild(pill);
-    tr.appendChild(td);
-    const siteLabel = s.name.split(" · ")[0];
-    const open = d.tickets.filter(function (t) { return t.site === siteLabel && (store.status(t.id) || t.status) !== "done"; }).length;
-    tr.appendChild(cell(String(open)));
-    tr.appendChild(cell(s.lastAntibody, "muted"));
-    body.appendChild(tr);
-  });
+  function matches(a) {
+    const text = norm([a.id, "site " + a.origin, a.title, a.signal, a.action, a.result].join(" "));
+    return norm(query.value).split(/\s+/).filter(Boolean).every(function (w) { return text.indexOf(w) !== -1; });
+  }
 
-  // KPIs
-  const openTickets = d.tickets.filter(function (t) { return (store.status(t.id) || t.status) !== "done"; }).length;
-  document.getElementById("kTickets").textContent = String(openTickets);
-  document.getElementById("kAb").textContent = String(antibodies.length);
-  document.getElementById("kAbList").textContent = antibodies.map(function (a) { return a.id; }).sort().join(" · ");
-  document.getElementById("alarmCount").textContent = openTickets === 0 ? "Aucun ticket ouvert" : openTickets + (openTickets > 1 ? " tickets ouverts" : " ticket ouvert");
-
-  function showDetail(id) {
-    const a = byId.get(id);
+  function renderDetail(a) {
+    detail.hidden = !a;
     if (!a) return;
-    selected = id;
-    document.getElementById("dId").textContent = a.id + " · origine " + a.origin + (a.isNew ? " · créé pendant la démo" : "");
-    document.getElementById("dBy").textContent = "validé par " + a.validatedBy;
-    document.getElementById("dTitle").textContent = a.title;
-    document.getElementById("dSignal").textContent = a.signal;
-    document.getElementById("dAction").textContent = a.action;
-    document.getElementById("dResult").textContent = a.result;
-    document.getElementById("dShared").textContent = a.sharedTo;
-    Array.prototype.forEach.call(list.children, function (b) {
-      b.setAttribute("aria-pressed", String(b.dataset.id === id));
-    });
+    const head = el("div", "ab-detail-head");
+    head.append(el("span", "", a.id + " · origine site " + a.origin), el("span", "", "validé par " + a.validatedBy));
+    const nodes = [head, el("h3", "", a.title), ui.fact("Signal", a.signal), ui.fact("Action validée", a.action), ui.fact("Résultat mesuré · simulé", a.result), ui.fact("Diffusé à", siteList(a.sharedTo))];
+    if (!a.shared) {
+      const row = el("div", "actions");
+      row.append(ui.button("Partager l’anticorps", "btn", function () { store.share(a.id); render(); }));
+      nodes.push(row);
+    }
+    nodes.push(el("p", "small muted", "Seule la règle quitte le site d’origine, les mesures brutes restent sur place"));
+    detail.replaceChildren.apply(detail, nodes);
   }
 
-  function renderList() {
-    const words = norm(query.value).split(/\s+/).filter(Boolean);
-    list.replaceChildren();
-    let shown = 0;
-    antibodies.forEach(function (a) {
-      const text = haystack.get(a.id);
-      if (!words.every(function (w) { return text.indexOf(w) !== -1; })) return;
-      shown++;
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "ab-item";
-      b.dataset.id = a.id;
+  function renderAntibodies() {
+    const all = store.antibodies();
+    const found = all.filter(matches);
+    let current = found.find(function (a) { return a.id === selected; });
+    if (!current) { current = found[0]; selected = current ? current.id : ""; }
+    list.replaceChildren.apply(list, found.map(function (a) {
+      const b = ui.button("", "ab-item", function () { selected = a.id; renderAntibodies(); });
       b.setAttribute("aria-pressed", String(a.id === selected));
-      const meta = document.createElement("span");
-      meta.className = "mono" + (a.isNew ? " new" : "");
-      meta.textContent = a.id + " · origine " + a.origin + (a.isNew ? " · nouveau" : "");
-      const title = document.createElement("strong");
-      title.textContent = a.title;
-      b.append(meta, title);
-      b.addEventListener("click", function () { showDetail(a.id); });
-      list.appendChild(b);
-    });
-    noResult.hidden = shown !== 0;
+      b.append(ui.who(a.id.slice(-2), a.title, a.id + " · site " + a.origin + (a.isNew ? " · nouveau" : "") + (a.shared ? "" : " · à partager")));
+      return b;
+    }));
+    noResult.hidden = found.length !== 0;
+    renderDetail(current);
   }
 
-  query.addEventListener("input", renderList);
+  function renderSites() {
+    const tickets = store.tickets();
+    const antibodies = store.antibodies();
+    const rows = data.sites.map(function (s) {
+      const open = tickets.filter(function (t) { return t.site === s.id && t.status !== "done"; });
+      const alarm = open.find(function (t) { return t.severity === "alarm"; });
+      const prev = open.find(function (t) { return t.severity === "prev"; });
+      const state = alarm ? ui.pill("Alarme " + alarm.signal.label.split(" ").pop(), "alarm")
+        : prev ? ui.pill("Préventif " + prev.signal.label.split(" ").pop(), "ab")
+        : open.length ? ui.pill("À vérifier", "") : ui.pill("Normal", "ok");
+      const received = antibodies.filter(function (a) { return a.sharedTo.indexOf(s.id) !== -1; }).length;
+      const sent = antibodies.filter(function (a) { return a.origin === s.id && a.shared; }).length;
+      const tr = el("tr");
+      const name = el("th");
+      name.scope = "row";
+      name.append(ui.who(s.id, s.short, s.name.split(" · ")[1]));
+      const stateCell = el("td", "state-cell");
+      stateCell.append(state);
+      tr.append(name, stateCell);
+      [["Tickets", open.length], ["Reçus", received], ["Envoyés", sent]].forEach(function (x) {
+        const td = el("td", "num", String(x[1]));
+        td.dataset.label = x[0];
+        tr.append(td);
+      });
+      return tr;
+    });
+    const tbody = document.getElementById("sitesBody");
+    tbody.replaceChildren.apply(tbody, rows);
+  }
+
+  // Built once, then updated: the bars slide and the amounts count.
+  const lossTypes = [["Fuite d’air comprimé", "air"], ["Vibration anormale", "vibration"], ["Capteur abîmé", "sensor"]];
+  let lossRows = null;
+
+  function renderLosses() {
+    const l = store.losses();
+    const max = Math.max(l.byType.air, l.byType.vibration, l.byType.sensor);
+    ui.count(document.getElementById("kLoss"), l.total, ui.euro);
+    ui.count(document.getElementById("kAvoided"), l.avoided, ui.euro, 1800);
+    if (!lossRows) {
+      lossRows = lossTypes.map(function (x) {
+        const row = el("div", "loss-row");
+        const amount = el("strong");
+        row.append(el("span", "", x[0]), ui.track(0), amount);
+        return { row: row, bar: row.querySelector(".track span"), amount: amount };
+      });
+      const box = document.getElementById("lossBars");
+      box.replaceChildren.apply(box, ui.rise(lossRows.map(function (r) { return r.row; }), 2));
+    }
+    lossTypes.forEach(function (x, i) {
+      lossRows[i].bar.style.width = (l.byType[x[1]] / max * 100) + "%";
+      ui.count(lossRows[i].amount, l.byType[x[1]], ui.euro);
+    });
+  }
+
+  function render() {
+    renderSites();
+    renderLosses();
+    renderAntibodies();
+  }
+
+  query.addEventListener("input", renderAntibodies);
   document.getElementById("reset").addEventListener("click", function () {
     store.reset();
-    window.location.reload();
+    query.value = "";
+    selected = "";
+    render();
   });
-
-  renderList();
-  showDetail(selected);
+  window.addEventListener("storage", function () { store.refresh(); render(); });
+  // Server engine: redraw when a ticket or a share changed, else only the losses move.
+  let seen = "";
+  function signature() {
+    return JSON.stringify(store.tickets().map(function (t) { return [t.asset, t.status, !!t.rejected]; })) + store.antibodies().map(function (a) { return a.id + a.shared; }).join();
+  }
+  window.addEventListener("synesis:state", function () { const s = signature(); if (s !== seen) { seen = s; render(); } else renderLosses(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { store.refresh(); render(); } });
+  // Live feed: new tickets update the sites table, the losses update every 500 ms.
+  setInterval(function () { if (store.update()) render(); else renderLosses(); }, 500);
+  // Entrance on the first draw only. After that, changes slide in place.
+  const page = document.querySelector(".wrap");
+  ui.rise([].slice.call(document.querySelectorAll(".summary > *, .columns > *")));
+  ui.enter(page, true);
+  render();
+  setTimeout(function () { ui.enter(page, false); }, 2400);
 })();

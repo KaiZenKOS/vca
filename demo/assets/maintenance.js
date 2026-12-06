@@ -1,130 +1,211 @@
-// Maintenance view: kanban (Nouveau -> En cours -> Clôturé) + AI explanation per ticket.
-// Complexity: n tickets (n = 3), 3 columns. Each render groups tickets in one pass: O(n).
-// AI: POST /api/explain { ticketId }. If the API fails or is not configured,
-// the page shows the pre-written text and labels it as such (never as live AI).
+// Maintenance view: ticket queue (by priority) and one ticket in detail.
+// The technician takes the ticket, gives the measure after the work, and closes it.
 (function () {
   "use strict";
-  const d = window.SYNESIS_DATA;
-  const board = document.getElementById("board");
-  const toast = document.getElementById("toast");
-  const columns = [["new", "Nouveau"], ["doing", "En cours"], ["done", "Clôturé"]];
-  const next = { new: "doing", doing: "done" };
+  const data = window.SYNESIS_DATA;
   const store = window.SynesisStore;
-  const tickets = d.tickets.map(function (t) { return Object.assign({}, t, { status: store.status(t.id) || t.status }); });
-  const explanations = new Map(); // ticketId -> { state, text, source }
+  const ui = window.SynesisUI;
+  const el = ui.el;
+  const queue = document.getElementById("queue");
+  const detail = document.getElementById("detail");
+  const aside = document.getElementById("aside");
+  const toast = document.getElementById("toast");
+  let selected = window.location.hash.slice(1); // ticket id
+  let draft = {};
+  let error = "";
+  let toastTimer = 0;
+  let shown = null; // ticket id on screen: a new one plays the entrance animations
+  let born = false; // an antibody was just created: the card glows once
+  let known = null; // ticket ids already in the queue: a new one slides in
 
-  function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-
-  function pillFor(t) {
-    if (t.status === "done") return el("span", "pill ok", "Résolu");
-    return t.severity === "alarm" ? el("span", "pill alarm", "Alarme") : el("span", "pill ab", "Préventif");
-  }
-
-  async function explain(t) {
-    explanations.set(t.id, { state: "loading" });
-    render();
-    let result;
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(function () { controller.abort(); }, 9000);
-      const res = await fetch("/api/explain", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticketId: t.id }),
-        signal: controller.signal
-      });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const json = await res.json();
-      if (!json || typeof json.text !== "string") throw new Error("bad payload");
-      result = { state: "ok", text: json.text, source: "IA · " + (json.model || "modèle souverain") };
-    } catch (err) {
-      const fb = d.fallbackExplanations[t.id];
-      result = fb
-        ? { state: "ok", text: fb, source: "Réponse préenregistrée (API IA indisponible)" }
-        : { state: "error", text: "Explication indisponible.", source: "" };
-    }
-    explanations.set(t.id, result);
-    render();
-  }
-
-  function move(t) {
-    t.status = next[t.status];
-    store.setStatus(t.id, t.status);
-    const ab = t.status === "done" ? d.closeAntibodies[t.id] : null;
-    if (ab) store.addAntibody(ab);
-    toast.textContent = t.status !== "done"
-      ? t.id + " pris en charge"
-      : ab ? t.id + " clôturé · anticorps " + ab.id + " partagé avec le réseau" : t.id + " clôturé";
+  function say(text) {
+    toast.textContent = text;
     toast.classList.remove("toast");
     void toast.offsetWidth; // restart the CSS animation
     toast.classList.add("toast");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.textContent = ""; }, 5000);
+  }
+
+  function siteName(id) {
+    return data.sites.find(function (s) { return s.id === id; }).name;
+  }
+
+  function select(id) {
+    selected = id;
+    error = "";
+    window.history.replaceState(null, "", "#" + id);
     render();
   }
 
-  function ticketCard(t) {
-    const card = el("article", "ticket");
-    const top = el("div", "ticket-top");
-    top.append(el("span", "mono dim", t.id + " · " + t.site), pillFor(t));
-    const facts = el("div", "ticket-facts");
-    facts.append(el("span", "", "Cause probable : " + t.cause), el("span", "", "Action : " + t.action));
-    card.append(top, el("h3", "", t.title), facts);
-
-    if (t.antibody) {
-      const ab = el("span", "pill ab", "Issu de l’anticorps " + t.antibody);
-      ab.style.alignSelf = "flex-start";
-      card.append(ab);
-    }
-
-    const ex = explanations.get(t.id);
-    if (ex) {
-      const box = el("div", "explain" + (ex.state === "error" ? " error" : ""));
-      if (ex.state === "loading") {
-        box.append(el("span", "loading", "Analyse en cours"));
-      } else {
-        box.append(el("span", "", ex.text));
-        if (ex.source) box.append(el("span", "source", ex.source));
-      }
-      card.append(box);
-    }
-
-    const actions = el("div", "ticket-actions");
-    const exBtn = el("button", "btn-ghost btn-sm", "Expliquer la cause");
-    exBtn.type = "button";
-    exBtn.disabled = !!ex && ex.state === "loading";
-    exBtn.addEventListener("click", function () { explain(t); });
-    actions.append(exBtn);
-    if (t.status !== "done") {
-      const b = el("button", "btn btn-sm", t.status === "new" ? "Prendre en charge" : "Clôturer et créer l’anticorps");
-      b.type = "button";
-      b.addEventListener("click", function () { move(t); });
-      actions.append(b);
-    }
-    card.append(actions);
-    return card;
+  function reading(t) {
+    const series = store.series(t.asset);
+    return ui.value(t.signal, series[series.length - 1]);
   }
 
-  function render() {
-    const groups = { new: [], doing: [], done: [] };
-    tickets.forEach(function (t) { groups[t.status].push(t); });
-    board.replaceChildren();
-    columns.forEach(function (c) {
-      const key = c[0];
-      const col = el("section", "column");
-      col.setAttribute("aria-label", c[1]);
-      const head = el("div", "column-head");
-      head.append(el("h2", "", c[1]), el("span", "count", String(groups[key].length)));
-      col.append(head);
-      if (groups[key].length === 0) col.append(el("p", "empty", "Aucun ticket."));
-      groups[key].forEach(function (t) { col.append(ticketCard(t)); });
-      board.append(col);
+  function queueItem(t) {
+    const b = ui.button("", "card ticket", function () { select(t.id); });
+    b.setAttribute("aria-pressed", String(t.id === selected));
+    const row = el("span", "ticket-row");
+    row.append(el("strong", "reading", reading(t)), ui.spark(t.signal, store.series(t.asset)));
+    const note = t.status === "done" ? "Clôturé"
+      : t.lossPerMin ? "Perte estimée " + ui.euro(t.lossPerMin) + " / min · simulé" : "Détecté avant la panne";
+    const foot = el("span", "ticket-foot");
+    foot.append(ui.ticketPill(t), el("span", "small muted", note));
+    b.append(ui.who(t.site, t.signal.label, t.id + " · Site " + t.site), row, foot);
+    return b;
+  }
+
+  function closure(t) {
+    const form = el("form", "closure");
+    const label = el("label", "measure");
+    const box = el("span", "measure-input");
+    const input = el("input");
+    input.type = "text";
+    input.inputMode = "decimal";
+    input.autocomplete = "off";
+    input.maxLength = 8;
+    input.value = draft[t.id] !== undefined ? draft[t.id] : t.measure.suggested;
+    input.addEventListener("input", function () { draft[t.id] = input.value; });
+    box.append(input, el("span", "small muted", t.measure.unit));
+    label.append(document.createTextNode(t.measure.label + " (valeur simulée)"), box);
+    const submit = el("button", "btn", t.rejected ? "Clôturer sans anticorps" : "Clôturer et créer l’anticorps");
+    submit.type = "submit";
+    form.append(label, submit);
+    if (!t.rejected) {
+      form.append(ui.button("Rejeter la proposition", "link-btn", function () {
+        store.reject(t.asset);
+        say("Proposition rejetée. Aucun anticorps ne sera créé.");
+        render();
+      }));
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const result = store.close(t.asset, input.value);
+      error = result.ok ? "" : result.error;
+      if (result.ok) say(result.antibody ? t.id + " clôturé · anticorps " + result.antibody + " créé" : t.id + " clôturé sans anticorps");
+      born = result.ok && !!result.antibody;
+      render();
+    });
+    return form;
+  }
+
+  function antibodyActions(t) {
+    const box = el("div", "actions");
+    const ab = store.antibodies().find(function (a) { return a.id === t.antibody.id; });
+    if (!ab) return box;
+    if (!ab.shared) {
+      box.append(ui.button("Partager l’anticorps " + ab.id, "btn", function () {
+        store.share(ab.id);
+        say(ab.id + " partagé avec les autres sites");
+        render();
+      }));
+    }
+    const a = el("a", "btn-ghost", ab.shared ? "Voir le réseau" : "Voir la vue Manager");
+    a.href = ab.shared ? "index.html" : "manager.html";
+    box.append(a);
+    return box;
+  }
+
+  function renderAside(t) {
+    aside.hidden = !t;
+    if (!t) return;
+    const facts = ui.card("facts");
+    facts.append(ui.fact("Cause probable", t.cause), ui.fact("Preuve", t.proof), ui.fact("Action proposée", t.action));
+    const conf = ui.card("confidence");
+    conf.append(ui.gauge("Confiance de la détection · estimation", t.confidence));
+    aside.replaceChildren.apply(aside, ui.rise([facts, conf, el("p", "safety", "Synesis n’écrit jamais dans un automate. Un humain valide et intervient")], 2));
+  }
+
+  function renderDetail(t, fresh) {
+    detail.classList.toggle("is-empty", !t);
+    if (!t) {
+      const empty = el("div", "empty");
+      const a = el("a", "btn", "Aller au réseau");
+      a.href = "index.html";
+      empty.append.apply(empty, ui.rise([el("h2", "", "Aucun ticket"), el("p", "", "Les règles de détection surveillent les signaux. Lancez une dérive simulée depuis la page Réseau."), a]));
+      detail.replaceChildren(empty);
+      return;
+    }
+    const head = el("div", "detail-head");
+    const title = el("div", "detail-title");
+    title.append(el("h2", "", t.signal.label), el("span", "small muted", t.id + " · " + siteName(t.site)),
+      t.status === "doing" ? ui.pill("En cours", t.severity === "alarm" ? "alarm" : t.severity === "prev" ? "ab" : "") : ui.ticketPill(t));
+    const now = ui.reading(t.signal, store.series(t.asset), fresh);
+    now.className = "detail-reading";
+    head.append(title, now);
+    const nodes = [head, ui.chart(t.signal, store.series(t.asset), fresh)];
+    ui.rise([head]);
+    const ex = ui.explanation(t.id);
+    if (ex) nodes.push(ex);
+    const foot = el("div", "detail-foot");
+    if (t.status === "new") {
+      const row = el("div", "actions");
+      row.append(ui.button("Prendre en charge", "btn", function () { store.take(t.asset); say(t.id + " pris en charge"); render(); }), ui.explainButton(t.id, render));
+      foot.append(row);
+    } else if (t.status === "doing") {
+      if (t.rejected) foot.append(el("p", "small muted", "Proposition rejetée par le technicien, la cause reste à trouver"));
+      foot.append(closure(t));
+      if (error) {
+        const p = el("p", "error-text", error);
+        p.setAttribute("role", "alert");
+        foot.append(p);
+      }
+      foot.append(ui.explainButton(t.id, render, "link-btn"));
+    } else {
+      foot.append(ui.fact("Mesure après intervention (simulée)", store.formatMeasure(t.asset, t.measure)));
+      if (!t.rejected) foot.append(antibodyActions({ antibody: data.tickets[t.asset].antibody }));
+      foot.append(ui.explainButton(t.id, render, "link-btn"));
+    }
+    ui.rise([foot], 2);
+    nodes.push(foot);
+    detail.replaceChildren.apply(detail, nodes);
+    if (born) ui.flash(detail, "born");
+    born = false;
+  }
+
+  // The ticket template has "measure" rules; the state has the measured value. Keep both.
+  function tickets() {
+    return store.tickets().map(function (t) {
+      return Object.assign({}, t, { measure: t.status === "done" ? t.measure : data.tickets[t.asset].measure, antibody: data.tickets[t.asset].antibody });
     });
   }
 
+  function render() {
+    const list = tickets();
+    const open = list.filter(function (t) { return t.status !== "done"; }).length;
+    document.getElementById("count").textContent = open + (open > 1 ? " ouverts" : " ouvert") + " · par priorité";
+    let current = list.find(function (t) { return t.id === selected; });
+    if (!current && list.length) { current = list[0]; selected = current.id; }
+    const id = current ? current.id : "";
+    const fresh = id !== shown;
+    ui.enter(queue, shown === null); // the queue moves on the first draw only
+    ui.enter(detail, fresh);
+    ui.enter(aside, fresh);
+    shown = id;
+    const items = ui.rise(list.map(function (t) {
+      const item = queueItem(t);
+      if (known && !known.has(t.id)) item.classList.add("arrive");
+      return item;
+    }));
+    known = new Set(list.map(function (t) { return t.id; }));
+    queue.replaceChildren.apply(queue, items);
+    renderDetail(current, fresh);
+    renderAside(current);
+    seen = signature();
+  }
+
+  // Server engine: redraw only when a ticket or a share changed (not while the technician types).
+  let seen = "";
+  function signature() {
+    return JSON.stringify(store.tickets().map(function (t) { return [t.asset, t.status, !!t.rejected]; })) + store.antibodies().map(function (a) { return a.id + a.shared; }).join();
+  }
+  window.addEventListener("synesis:state", function () { if (signature() !== seen) render(); });
+
+  window.addEventListener("hashchange", function () { select(window.location.hash.slice(1)); });
+  window.addEventListener("storage", function () { store.refresh(); render(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { store.refresh(); render(); } });
+  // Live feed: a rule can fire while this page is open (for example site B after a share).
+  setInterval(function () { if (store.update()) render(); }, 500);
   render();
 })();

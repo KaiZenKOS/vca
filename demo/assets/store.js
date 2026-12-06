@@ -1,48 +1,258 @@
-// Shared demo state between pages (ticket status, antibodies created in the demo).
+// Shared demo state between pages: drifts, tickets, shared antibodies.
 // Uses localStorage when the browser allows it; otherwise the state lives in memory
 // for the current page only. Never stores personal data.
-window.SynesisStore = (function () {
+(function (root) {
   "use strict";
-  const KEY = "synesis-demo-v1";
+  const data = root.SYNESIS_DATA || require("./data.js");
+  const engine = root.SynesisEngine || require("./engine.js");
+  const KEY = "synesis-demo-v2";
+  const assets = Object.keys(data.tickets);
+  // Live demo: one new measure every STEP ms. 20 measures = 48 h, so 1 s is about 5 h (accelerated time).
+  const STEP = 500;
+  const POINTS = 20;
   let memory = null;
+  // Link to the server engine (optional, see link.js and engine/).
+  // offset: server clock minus this clock (ms). external: site agents on the server run the detection,
+  // so this store does not open tickets itself. send: called after each human action.
+  const link = { offset: 0, external: false, send: null };
+  function now() { return Date.now() + link.offset; }
+  function tell(action, args) { if (link.send) link.send(action, args); }
 
-  function initial() {
-    const d = window.SYNESIS_DATA;
-    const status = {};
-    d.tickets.forEach(function (t) { status[t.id] = t.status; });
-    return { status: status, created: [] };
-  }
+  function initial() { return { drifts: {}, tickets: {}, shared: {} }; }
 
   function load() {
     if (memory) return memory;
     try {
-      const raw = window.localStorage.getItem(KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      if (parsed && parsed.status && Array.isArray(parsed.created)) {
+      const parsed = JSON.parse(root.localStorage.getItem(KEY));
+      if (parsed && parsed.drifts && parsed.tickets && parsed.shared) {
         memory = parsed;
         return memory;
       }
-    } catch (e) { /* storage blocked: fall back to memory */ }
+    } catch (e) { /* storage blocked or empty: use memory */ }
     memory = initial();
     return memory;
   }
 
   function save() {
-    try { window.localStorage.setItem(KEY, JSON.stringify(memory)); } catch (e) { /* ignore */ }
+    try { root.localStorage.setItem(KEY, JSON.stringify(memory)); } catch (e) { /* ignore */ }
   }
 
-  return {
-    status: function (id) { return load().status[id]; },
-    setStatus: function (id, value) { load().status[id] = value; save(); },
-    created: function () { return load().created.slice(); },
-    addAntibody: function (ab) {
-      const s = load();
-      if (!s.created.some(function (x) { return x.id === ab.id; })) s.created.push(ab);
+  function formatMeasure(asset, v) {
+    const digits = data.signals[asset].kind === "air" ? 0 : 1;
+    return v.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + " " + data.tickets[asset].measure.unit;
+  }
+
+  // drifts[asset] = time the drift started (ms). Old saved states used "true": full drift.
+  function progress(asset) {
+    const start = load().drifts[asset];
+    if (!start) return 0;
+    if (start === true) return POINTS;
+    return Math.max(1, Math.min(POINTS, Math.floor((now() - start) / STEP) + 1));
+  }
+
+  function series(asset) {
+    const t = load().tickets[asset];
+    return engine.series(data.signals[asset], progress(asset), t && t.status === "done" ? t.measure : null);
+  }
+
+  // All antibodies: the base ones, plus one for each ticket closed with a confirmed cause.
+  function antibodies() {
+    const s = load();
+    const created = assets.filter(function (a) {
+      const t = s.tickets[a];
+      return t && t.status === "done" && !t.rejected;
+    }).sort(function (a, b) { return s.tickets[b].closedAt - s.tickets[a].closedAt; }).map(function (a) {
+      const tpl = data.tickets[a];
+      const ab = tpl.antibody;
+      const site = data.signals[a].site;
+      const shared = !!s.shared[ab.id];
+      return {
+        id: ab.id, origin: site, title: ab.title, signal: ab.signal, action: ab.action,
+        result: ab.resultLabel + " " + formatMeasure(a, s.tickets[a].measure),
+        validatedBy: "technicien, site " + site, isNew: true, shared: shared,
+        sharedTo: shared ? data.sites.map(function (x) { return x.id; }).filter(function (x) { return x !== site; }) : []
+      };
+    });
+    return created.concat(data.baseAntibodies.map(function (a) { return Object.assign({ shared: true }, a); }));
+  }
+
+  function knows(site, antibodyId) {
+    return antibodies().some(function (a) {
+      return a.id === antibodyId && (a.origin === site || a.sharedTo.indexOf(site) !== -1);
+    });
+  }
+
+  // Run the detection rules on every signal. A rule that fires opens a ticket once.
+  // Returns true when a new ticket was opened.
+  function sync() {
+    if (link.external) return false;
+    const s = load();
+    let opened = false;
+    assets.forEach(function (a) {
+      if (s.tickets[a] || !s.drifts[a]) return;
+      const signal = data.signals[a];
+      const rule = engine.detect(signal, series(a), knows(signal.site, "AB-017"));
+      if (rule) {
+        const last = series(a);
+        s.tickets[a] = { status: "new", rule: rule, openedAt: now(), value: last[last.length - 1] };
+        opened = true;
+      }
+    });
+    return opened;
+  }
+
+  function tickets() {
+    const s = load();
+    return assets.filter(function (a) { return s.tickets[a]; }).map(function (a) {
+      const tpl = data.tickets[a];
+      const t = s.tickets[a];
+      const signal = data.signals[a];
+      return Object.assign({}, tpl, t, {
+        asset: a, site: signal.site, signal: signal,
+        severity: t.rule === "anticorps" ? "prev" : t.rule === "fuite" ? "check" : "alarm"
+      });
+    }).sort(function (x, y) {
+      return (x.status === "done") - (y.status === "done") || y.lossPerMin - x.lossPerMin;
+    });
+  }
+
+  function ticket(asset) {
+    return tickets().find(function (t) { return t.asset === asset; }) || null;
+  }
+
+  // Timestamped facts, rebuilt from the state (drift, ticket opened, taken, rejected, closed, shared).
+  // The agent dock reads them. Old saved states without a time are placed at 0.
+  function history() {
+    const s = load();
+    const list = [];
+    assets.forEach(function (a) {
+      const d = s.drifts[a];
+      if (typeof d === "number") list.push({ at: d, type: "drift", asset: a });
+      const t = s.tickets[a];
+      if (!t) return;
+      list.push({ at: t.openedAt, type: "open", asset: a, rule: t.rule, value: t.value });
+      if (t.takenAt) list.push({ at: t.takenAt, type: "take", asset: a });
+      if (t.rejectedAt) list.push({ at: t.rejectedAt, type: "reject", asset: a });
+      if (t.status === "done") list.push({ at: t.closedAt, type: "close", asset: a, measure: t.measure, antibody: t.rejected ? null : data.tickets[a].antibody.id });
+    });
+    Object.keys(s.shared).forEach(function (id) {
+      list.push({ at: typeof s.shared[id] === "number" ? s.shared[id] : 0, type: "share", id: id });
+    });
+    const order = { share: 0, drift: 1, open: 2, take: 3, reject: 4, close: 5 };
+    return list.sort(function (x, y) { return x.at - y.at || order[x.type] - order[y.type]; });
+  }
+
+  // Losses grow while a ticket stays open. All amounts are synthetic.
+  function losses(when) {
+    const at = when || now();
+    const byType = Object.assign({}, data.baseLosses);
+    let avoided = data.baseAvoided;
+    let rate = 0;
+    tickets().forEach(function (t) {
+      const end = t.status === "done" ? t.closedAt : at;
+      byType[t.signal.kind] += t.lossPerMin * Math.max(0, end - t.openedAt) / 60000;
+      if (t.status !== "done") rate += t.lossPerMin;
+      else if (!t.rejected) avoided += t.avoided;
+    });
+    return { byType: byType, total: byType.air + byType.vibration + byType.sensor, avoided: avoided, rate: rate };
+  }
+
+  // Server side: a site agent found a drift. Same ticket fields as sync().
+  function open(asset, rule, value, at) {
+    const s = load();
+    if (s.tickets[asset] || !s.drifts[asset]) return false;
+    s.tickets[asset] = { status: "new", rule: rule, openedAt: at || now(), value: value };
+    save();
+    return true;
+  }
+
+  const store = {
+    STEP: STEP,
+    now: now,
+    open: open,
+    knows: knows,
+    // link options: { offset, external, send }
+    configure: function (options) { Object.keys(options).forEach(function (k) { link[k] = options[k]; }); },
+    // Server agents (instances, times), when the engine runs. Empty in the browser-only mode.
+    agents: function () { return load().agents || {}; },
+    snapshot: function () { return JSON.parse(JSON.stringify(load())); },
+    // Take a full state from the server. Returns false if it is not a valid state.
+    restore: function (state) {
+      if (!state || typeof state !== "object" || !state.drifts || !state.tickets || !state.shared) return false;
+      memory = state;
       save();
+      return true;
+    },
+    series: series,
+    formatMeasure: formatMeasure,
+    tickets: tickets,
+    ticket: ticket,
+    antibodies: antibodies,
+    losses: losses,
+    progress: progress,
+    history: history,
+    isDrifting: function (asset) { return !!load().drifts[asset]; },
+    // Drift measures are still arriving for this asset.
+    isLive: function (asset) { const t = load().tickets[asset]; return progress(asset) > 0 && progress(asset) < POINTS && !(t && t.status === "done"); },
+    // Start a drift. "instant" skips the live part (tests).
+    inject: function (asset, instant) {
+      const s = load();
+      if (s.drifts[asset]) return;
+      s.drifts[asset] = instant ? true : now();
+      sync();
+      save();
+      tell("inject", [asset, !!instant]);
+    },
+    // Call often (pages do it every 500 ms): new measures arrive, the rules run.
+    update: function () {
+      const opened = sync();
+      if (opened) save();
+      return opened;
+    },
+    take: function (asset) {
+      const t = load().tickets[asset];
+      if (t && t.status === "new") { t.status = "doing"; t.takenAt = now(); save(); tell("take", [asset]); }
+    },
+    reject: function (asset) {
+      const t = load().tickets[asset];
+      if (t && t.status === "doing") { t.rejected = true; t.rejectedAt = now(); save(); tell("reject", [asset]); }
+    },
+    // The technician gives the measure. A bad measure keeps the ticket open.
+    close: function (asset, input) {
+      const t = load().tickets[asset];
+      if (!t || t.status !== "doing") return { ok: false, error: "Ce ticket n’est pas en cours." };
+      const text = String(input).trim().replace(",", ".");
+      const value = Number(text);
+      const rules = data.tickets[asset].measure;
+      if (text === "" || !isFinite(value) || value < 0) return { ok: false, error: "Entrez une mesure, par exemple " + rules.suggested + "." };
+      if (value > rules.max) return { ok: false, error: "Mesure encore anormale (limite " + String(rules.max).replace(".", ",") + " " + rules.unit + "). Le ticket reste ouvert." };
+      t.status = "done";
+      t.measure = value;
+      t.closedAt = now();
+      save();
+      tell("close", [asset, text]);
+      return { ok: true, antibody: t.rejected ? null : data.tickets[asset].antibody.id };
+    },
+    // A human shares an antibody. The receiving sites then apply its rule to their own data.
+    share: function (antibodyId) {
+      const s = load();
+      if (!antibodies().some(function (a) { return a.id === antibodyId && !a.shared; })) return;
+      s.shared[antibodyId] = now(); // a time, for the agent log (old states used true)
+      // Demo script: P-220 on site B starts the same drift as P-104, live.
+      if (antibodyId === "AB-017" && !s.drifts["P-220"]) s.drifts["P-220"] = now();
+      sync();
+      save();
+      tell("share", [antibodyId]);
     },
     reset: function () {
       memory = initial();
-      try { window.localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
-    }
+      try { root.localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+      tell("reset", []);
+    },
+    // Another tab changed the state: read it again.
+    refresh: function () { memory = null; }
   };
-})();
+
+  root.SynesisStore = store;
+  if (typeof module !== "undefined" && module.exports) module.exports = store;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -15,9 +15,10 @@
 //   AI_MODEL    model name, for example a Mistral Small model offered by the provider
 
 const TICKETS = {
-  "MT-0232": "Site B, pompe centrifuge P-220. Vibration en hausse. Signature identique à la pompe P-104 du site A avant sa panne. Anticorps AB-017 : roulement côté accouplement usé, remplacement validé, vibration passée de 7,1 à 2,0 mm/s.",
-  "MT-0229": "Site C, capteur de pH. La valeur saute de plus de 2 unités en 1 seconde. Anticorps AB-015 : sonde abîmée par le produit chimique, remplacée, mesure stable ensuite.",
-  "MT-0231": "Site A, pompe centrifuge P-104. Vibration 7,1 mm/s, seuil 4,5 mm/s, hausse sur 48 h. Cause trouvée par le technicien : roulement usé."
+  "MT-0229": "Site C, capteur de pH. La valeur saute de plus de 2 unités entre deux mesures. Cause probable : sonde abîmée par le produit chimique. Action proposée : remplacer la sonde et vérifier sa compatibilité chimique.",
+  "MT-0230": "Site C, compresseur C-12. La consommation monte de plus de 15 % à production égale. Cause probable : fuite sur le réseau d'air comprimé. Action proposée : ronde ultrason et remplacement des raccords.",
+  "MT-0231": "Site A, pompe centrifuge P-104. Vibration 7,1 mm/s, seuil 4,5 mm/s, hausse sur 48 h. Cause probable : roulement usé côté accouplement. Action proposée : remplacer le roulement.",
+  "MT-0232": "Site B, pompe centrifuge P-220. Vibration 3,4 mm/s en hausse, encore sous le seuil de 4,5 mm/s. Profil identique à l'anticorps AB-017 créé sur la pompe P-104 du site A : roulement côté accouplement usé. Action proposée : planifier le remplacement du roulement."
 };
 
 const SYSTEM_PROMPT =

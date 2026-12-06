@@ -11,11 +11,12 @@
 
 ## Battle : 2 min de démo
 
-1. **Réseau (0:00).** Trois sites tournent. « Simuler une dérive » : la pompe P-104 du site A passe en alarme.
-2. **Maintenance (0:30).** Le ticket MT-0231 arrive. « Expliquer la cause » : l'IA explique la vibration. Le technicien clôture.
-3. **Réseau (1:00).** « Partager l'anticorps » : le point bleu part du site A vers le site B.
-4. **Protégé (1:20).** Le site B détecte la même signature sur P-220 et crée un ticket préventif, avant la panne.
-5. **Manager (1:40).** L'anticorps AB-017 : signal, action validée, résultat, sites qui l'ont reçu. « Seule la règle quitte le site. »
+0. **Avant.** Vue Manager : « Réinitialiser la démo ». Vérifier le badge « Moteur edge » en haut (sinon « Moteur local » : la démo marche quand même, sans la synchro téléphone).
+1. **Réseau (0:00).** Trois sites tournent. « Simuler une dérive » : la vibration de P-104 monte en direct (temps accéléré, 1 s ≈ 5 h). À 4,5 mm/s, environ 8 s plus tard, l’agent Veille A (un objet serveur sur Cloudflare) déclenche sa règle : le site A passe en alarme, l’orchestrateur crée un agent Diagnostic (on voit son identifiant d’instance dans le dock). Parler pendant la montée.
+2. **Maintenance (0:30).** Option « waouh » : cliquer sur le badge « Moteur edge », un juré scanne le QR code et devient le technicien sur son téléphone. Sinon, sur l’écran : « Ouvrir le ticket », « Expliquer la cause », « Prendre en charge », « Clôturer et créer l’anticorps » (mesure 2,0 mm/s). Le grand écran suit en direct.
+3. **Réseau (1:00).** « Partager avec les sites B et C » : une lumière part du site A vers le site B. Le site B surveille P-220 avec la nouvelle règle, en direct.
+4. **Protégé (1:10).** Environ 8 s plus tard, le site B reconnaît le même profil sur P-220 à 3,0 mm/s et crée un ticket préventif, avant le seuil de 4,5.
+5. **Manager (1:40).** Pertes, anticorps reçus et envoyés, la règle AB-017. « Seule la règle quitte le site. »
 
 ## Finale : 5 min
 

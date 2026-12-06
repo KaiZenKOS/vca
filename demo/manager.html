@@ -7,70 +7,65 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/manager.css">
+  <link rel="stylesheet" href="assets/agents.css">
 </head>
-<body class="bg-manager">
+<body>
   <div class="wrap">
     <header class="topbar">
-      <a class="brand" href="index.html"><span class="logo" aria-hidden="true"></span>SYNESIS</a>
+      <a class="brand" href="index.html"><span class="logo" aria-hidden="true"></span>Synesis</a>
       <nav class="nav" aria-label="Vues">
         <a href="index.html">Réseau</a>
         <a href="manager.html" aria-current="page">Manager</a>
         <a href="maintenance.html">Maintenance</a>
         <a href="pitch.html">Pitch</a>
       </nav>
-      <span class="synthetic">DONNÉES SYNTHÉTIQUES</span>
+      <span class="synthetic">Données synthétiques</span>
     </header>
 
-    <div class="pagehead">
-      <div><span class="eyebrow">Vue Manager · 30 derniers jours</span><h1>Santé du réseau</h1></div>
-      <span class="muted" style="display:inline-flex;align-items:center;gap:8px;font-size:13px"><span class="dot alarm" aria-hidden="true"></span><span id="alarmCount">1 alarme active</span></span>
-    </div>
-
-    <div class="kpis">
-      <div class="kpi card"><span class="muted">Sites connectés</span><span class="kpi-value" id="kSites">3</span><span class="dim small">Hainaut · Escaut · Dunkerque</span></div>
-      <div class="kpi card kpi-alarm"><span style="color:var(--alarm-text)">Tickets ouverts</span><span class="kpi-value" id="kTickets">2</span><span class="dim small">1 alarme · 1 préventif</span></div>
-      <div class="kpi card kpi-ab"><span style="color:var(--ab-text)">Anticorps partagés</span><span class="kpi-value" id="kAb">3</span><span class="dim small" id="kAbList">AB-015 · AB-016 · AB-017</span></div>
-      <div class="kpi card"><span class="muted">Pannes évitées</span><span class="kpi-value">2</span><span class="dim small">Estimation simulée</span></div>
-    </div>
-
-    <section class="card table-box" aria-label="État des sites">
-      <table>
-        <thead><tr><th scope="col">SITE</th><th scope="col">ÉTAT</th><th scope="col">TICKETS</th><th scope="col">DERNIER ANTICORPS REÇU</th></tr></thead>
-        <tbody id="sitesBody"></tbody>
-      </table>
+    <section class="summary">
+      <div class="statement">
+        <h1>Santé du réseau</h1>
+        <strong class="big-number" id="kAvoided"></strong>
+        <p class="statement-note">de pertes évitées en 30 jours · simulé</p>
+        <button class="link-btn" type="button" id="reset">Réinitialiser la démo</button>
+      </div>
+      <section class="card losses" aria-label="Pertes par type de dérive">
+        <div class="losses-head"><h2>Pertes subies par type de dérive · simulé</h2><strong id="kLoss"></strong></div>
+        <div id="lossBars"></div>
+      </section>
     </section>
 
-    <section class="ab-area">
-      <div class="ab-list">
-        <h2>Anticorps du réseau</h2>
+    <main class="columns">
+      <section class="card table-box" aria-label="État des sites">
+        <table>
+          <thead><tr><th scope="col">Site</th><th scope="col">État</th><th scope="col">Tickets</th><th scope="col">Reçus</th><th scope="col">Envoyés</th></tr></thead>
+          <tbody id="sitesBody"></tbody>
+        </table>
+      </section>
+
+      <div class="col-ab">
         <label class="search" for="q">
           <span class="sr-only">Rechercher dans les anticorps</span>
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-          <input id="q" type="search" placeholder="Trouver : pompe, fuite, capteur, site B…" autocomplete="off">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input id="q" type="search" placeholder="Trouver : pompe, fuite, site B…" autocomplete="off">
         </label>
         <div id="abList"></div>
-        <p class="empty-search dim" id="noResult" hidden>Aucun anticorps ne correspond. Essayez « vibration » ou « pH ».</p>
+        <p class="empty-search" id="noResult" hidden>Aucun anticorps ne correspond. Essayez « vibration » ou « pH ».</p>
+        <article class="card ab-detail" id="abDetail" aria-live="polite"></article>
       </div>
-      <article class="card ab-detail" aria-live="polite">
-        <div class="ab-detail-head"><span class="mono" style="color:var(--ab-text)" id="dId"></span><span class="dim small" id="dBy"></span></div>
-        <h3 id="dTitle"></h3>
-        <div class="facts">
-          <div><span class="dim small">Signal</span><span id="dSignal"></span></div>
-          <div><span class="dim small">Action validée</span><span id="dAction"></span></div>
-          <div><span class="dim small">Résultat mesuré (simulé)</span><span id="dResult"></span></div>
-          <div><span class="dim small">Diffusé à</span><span id="dShared"></span></div>
-        </div>
-        <p class="dim small" style="margin:0">Seule la règle quitte le site d’origine. Les mesures brutes restent sur place.</p>
-        <button class="btn-ghost btn-sm" type="button" id="reset" style="align-self:flex-start">Réinitialiser la démo</button>
-      </article>
-    </section>
+    </main>
   </div>
 
   <script src="assets/data.js"></script>
+  <script src="assets/engine.js"></script>
   <script src="assets/store.js"></script>
+  <script src="assets/ui.js"></script>
+  <script src="assets/qr.js"></script>
+  <script src="assets/link.js"></script>
   <script src="assets/manager.js"></script>
+  <script src="assets/agents.js"></script>
 </body>
 </html>
