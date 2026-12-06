@@ -108,7 +108,7 @@ async function askAi(env, context) {
         body: JSON.stringify({ model: env.AI_MODEL, temperature: 0.2, max_tokens: 220, messages: messages })
       }), 8000);
       if (res.ok) {
-        const out = await res.json();
+        const out = JSON.parse((await readBody(res, 65536)) || "null");
         const text = out && out.choices && out.choices[0] && out.choices[0].message && out.choices[0].message.content;
         if (typeof text === "string" && text.trim()) return { text: text.trim().slice(0, 1200), model: env.AI_MODEL };
       }

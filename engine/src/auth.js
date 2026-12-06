@@ -55,7 +55,8 @@ function fromB64url(text) {
 }
 
 // ----- Configuration (read once per secret value) -----
-let cache = { secret: undefined, accounts: undefined, clerk: undefined, value: null };
+// Memo of the checked configuration. It holds only values of env, never data of a request.
+const cache = { secret: undefined, accounts: undefined, clerk: undefined, value: null };
 
 function field(value, max) {
   return typeof value === "string" && value.trim() && value.length <= max ? value.trim() : null;
@@ -127,10 +128,10 @@ export function config(env) {
   if (cache.secret === secret && cache.accounts === raw && cache.clerk === pk) return cache.value;
   let value = null;
   try { value = build(secret, raw, pk); } catch (e) { value = null; }
-  if (!value) console.warn("auth: SESSION_SECRET (32 characters or more) is missing or invalid. Login is off.");
-  else if (!value.accounts) console.warn("auth: ACCOUNTS is missing or invalid. The team login is off.");
-  if (value && pk && !value.clerk) console.warn("auth: CLERK_PUBLISHABLE_KEY is not valid. Clerk sign-in is off.");
-  cache = { secret: secret, accounts: raw, clerk: pk, value: value };
+  if (!value) console.warn(JSON.stringify({ level: "warn", source: "auth", message: "SESSION_SECRET (32 characters or more) is missing or invalid. Login is off." }));
+  else if (!value.accounts) console.warn(JSON.stringify({ level: "warn", source: "auth", message: "ACCOUNTS is missing or invalid. The team login is off." }));
+  if (value && pk && !value.clerk) console.warn(JSON.stringify({ level: "warn", source: "auth", message: "CLERK_PUBLISHABLE_KEY is not valid. Clerk sign-in is off." }));
+  Object.assign(cache, { secret: secret, accounts: raw, clerk: pk, value: value });
   return value;
 }
 
@@ -140,12 +141,15 @@ async function pbkdf2(password, salt, iterations, bytes) {
   return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: salt, iterations: iterations }, key, bytes * 8));
 }
 
-function same(a, b) {
-  if (a.length !== b.length) return false;
-  if (typeof crypto.subtle.timingSafeEqual === "function") return crypto.subtle.timingSafeEqual(a, b);
-  let x = 0;
-  for (let i = 0; i < a.length; i++) x |= a[i] ^ b[i];
-  return x === 0;
+// Constant-time compare (Cloudflare Workers best practices): both values are hashed with SHA-256 first, so the
+// compare always works on 32 bytes and never stops early on a length difference.
+async function same(a, b) {
+  const x = new Uint8Array(await crypto.subtle.digest("SHA-256", a));
+  const y = new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+  if (typeof crypto.subtle.timingSafeEqual === "function") return crypto.subtle.timingSafeEqual(x, y);
+  let d = 0;
+  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
+  return d === 0;
 }
 
 // The account if the e-mail (any case) and the password match, else null.
@@ -155,7 +159,7 @@ export async function checkPassword(cfg, email, password) {
   const account = cfg.accounts.get(String(email || "").trim().toLowerCase()) || null;
   const target = account && password ? account : cfg.dummy;
   const got = await pbkdf2(password || "-", target.salt, target.iterations, target.hash.length);
-  const ok = same(got, target.hash);
+  const ok = await same(got, target.hash);
   return ok && account && target === account ? account : null;
 }
 
@@ -347,7 +351,7 @@ async function jwksKey(url, kid) {
       entry = { at: now, keys: await fetchJwks(url) };
       jwksCache.set(url, entry);
     } catch (e) {
-      console.warn("auth: Clerk JWKS not available (" + e.message + ").");
+      console.warn(JSON.stringify({ level: "warn", source: "auth", message: "Clerk JWKS not available", error: String((e && e.message) || e).slice(0, 200) }));
       if (!entry) return null;
     }
   }

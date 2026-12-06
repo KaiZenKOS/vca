@@ -28,5 +28,5 @@
     // « Tester sans compte » and Clerk sign-in: 30 per minute and IP (people of one event share an IP).
     { "name": "GUEST_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
   ],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true, "traces": { "enabled": true } }
 }
