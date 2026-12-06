@@ -244,8 +244,10 @@ export async function readJoin(cfg, token) {
 }
 
 // ----- Cookies -----
-// https: "__Host-synesis" with Secure. http (local test only): "synesis". Both names are read.
+// https: "__Host-synesis" with Secure. http (local test only): "synesis". On https only the "__Host-" name
+// is read: a cookie without the prefix can be set by a sub-domain or by plain http.
 function tokens(request) {
+  const https = new URL(request.url).protocol === "https:";
   const found = {};
   (request.headers.get("Cookie") || "").split(";").forEach(function (part) {
     const i = part.indexOf("=");
@@ -253,7 +255,7 @@ function tokens(request) {
     const name = part.slice(0, i).trim();
     if ((name === COOKIE_HTTPS || name === COOKIE_HTTP) && !found[name]) found[name] = part.slice(i + 1).trim();
   });
-  return [found[COOKIE_HTTPS], found[COOKIE_HTTP]].filter(Boolean);
+  return (https ? [found[COOKIE_HTTPS]] : [found[COOKIE_HTTPS], found[COOKIE_HTTP]]).filter(Boolean);
 }
 
 // The session of the request ({sub, name, company, role, ...}), or null.

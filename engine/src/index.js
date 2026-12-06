@@ -57,7 +57,10 @@ function own(object, key) { return Object.prototype.hasOwnProperty.call(object, 
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function emptyState() { return { drifts: {}, tickets: {}, shared: {}, agents: {} }; }
 function json(body, status, headers) {
-  return new Response(JSON.stringify(body), { status: status || 200, headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, headers || {}) });
+  return new Response(JSON.stringify(body), { status: status || 200, headers: Object.assign({
+    "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'", "Referrer-Policy": "strict-origin-when-cross-origin"
+  }, headers || {}) });
 }
 
 function timeout(promise, ms) {
@@ -66,10 +69,25 @@ function timeout(promise, ms) {
     .finally(function () { clearTimeout(timer); });
 }
 
-// The explanation. First an OpenAI-compatible provider if its secrets exist (Infomaniak, Mistral),
-// then Workers AI. Returns null when no AI answers: the page then shows the rule text, labelled as such.
+// The explanation. The text depends only on the ticket and the scenario variant: one AI call per variant and
+// per instance of this Worker, not one per click. This keeps the AI cost low if somebody calls the API in a loop.
+// Returns null when no AI answers: the page then shows the rule text, labelled as such.
+const EXPLAINED = new Map();
+const EXPLAINED_MAX = 200;
 async function writeExplanation(env, ticketId, scenario) {
   const sc = scenarios.valid(scenario);
+  const cacheKey = ticketId + "|" + scenarios.key(sc);
+  if (EXPLAINED.has(cacheKey)) return EXPLAINED.get(cacheKey);
+  const answer = await askAi(env, ticketId, sc);
+  if (answer) {
+    if (EXPLAINED.size >= EXPLAINED_MAX) EXPLAINED.delete(EXPLAINED.keys().next().value);
+    EXPLAINED.set(cacheKey, answer);
+  }
+  return answer;
+}
+
+// First an OpenAI-compatible provider if its secrets exist (Infomaniak, Mistral), then Workers AI.
+async function askAi(env, ticketId, sc) {
   const messages = [
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: "Contexte du ticket " + ticketId + " : " + (scenarios.context(ticketId, sc) || TICKETS[ticketId]) + correlationContext(ticketId, sc) }
@@ -208,18 +226,24 @@ export default {
     if (path === "/engine/ws") {
       if (request.headers.get("Upgrade") !== "websocket") return json({ error: "websocket_expected" }, 426);
       if (!sameHost(request, url)) return json({ error: "forbidden" }, 403);
-      if (!(await auth.session(request, env))) return json({ error: "unauthenticated" }, 401);
+      const user = await auth.session(request, env);
+      if (!user) return json({ error: "unauthenticated" }, 401);
       const net = url.searchParams.get("net") || "";
       if (!NET.test(net)) return json({ error: "bad_net" }, 400);
+      // A guest, a Clerk user or a phone of a QR code opens its own network only. A team account chooses.
+      if (user.net && net !== user.net) return json({ error: "forbidden_net" }, 403);
       const headers = new Headers(request.headers);
       headers.delete("Cookie"); // the agents do not need the session
       headers.set("x-synesis-net", net);
+      headers.set("x-synesis-role", user.role);
       headers.set("x-synesis-colo", (request.cf && request.cf.colo) || "local");
       return env.ORCH.getByName(net).fetch(new Request(request, { headers: headers }));
     }
     if (path === "/api/explain") {
-      if (!(await auth.session(request, env))) return json({ error: "unauthenticated" }, 401);
-      return explain(request, env);
+      const user = await auth.session(request, env);
+      if (!user) return json({ error: "unauthenticated" }, 401);
+      if (!(await auth.allowGuest(env, request, "explain"))) return json({ error: "rate_limited" }, 429);
+      return explain(request, env, user);
     }
     // Home: the app for a session, else the public landing page (same URL, status 200).
     if (path === "/") {
@@ -356,6 +380,7 @@ async function invite(request, env, url, cfg) {
   try { body = JSON.parse(await readBody(request, 1024)); } catch (e) { body = null; }
   const net = body && body.net;
   if (typeof net !== "string" || !NET.test(net)) return json({ error: "bad_net" }, 400);
+  if (user.net && net !== user.net) return json({ error: "forbidden_net" }, 403);
   const out = await auth.joinToken(cfg, net, user.company);
   return json({ url: url.origin + "/join?t=" + out.token, expires: out.exp * 1000 });
 }
@@ -369,17 +394,20 @@ async function join(request, env, url) {
   const link = await auth.readJoin(cfg, url.searchParams.get("t") || "");
   if (!link || !NET.test(link.net)) return redirect("/login?error=3", url);
   const target = "/maintenance?net=" + link.net;
-  if (await auth.session(request, env)) return redirect(target, url);
+  // A team session keeps its account. A session tied to another network gets the session of this link.
+  const current = await auth.session(request, env);
+  if (current && (!current.net || current.net === link.net)) return redirect(target, url);
   const token = await auth.sessionToken(cfg, { sub: auth.GUEST, name: "Technicien invité", company: link.company, role: "technicien", prov: "join", net: link.net }, auth.GUEST_HOURS);
   return redirect(target, url, [auth.cookie(url, token, auth.GUEST_HOURS * 3600)]);
 }
 
-async function explain(request, env) {
+async function explain(request, env, user) {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { Allow: "POST" });
   let body = null;
-  try { body = await request.json(); } catch (e) { body = null; }
+  try { body = JSON.parse(await readBody(request, 2048)); } catch (e) { body = null; }
   const ticketId = body && body.ticketId;
   if (typeof ticketId !== "string" || !own(TICKETS, ticketId)) return json({ error: "unknown_ticket" }, 400);
+  if (typeof body.net === "string" && user.net && body.net !== user.net) return json({ error: "forbidden_net" }, 403);
   // In a live network, the diagnostic agent of this ticket answers (its text is often ready already).
   if (typeof body.net === "string" && NET.test(body.net)) {
     try {
@@ -447,6 +475,8 @@ export class Orchestrator extends DurableObject {
     if (this.ctx.getWebSockets().length >= MAX_CLIENTS) return new Response("Too many screens on this network", { status: 429 });
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
+    // The role of the session stays with the socket (also after this object sleeps): see act().
+    pair[1].serializeAttachment({ role: request.headers.get("x-synesis-role") || "" });
     // recent: the page drops the waiting actions that this object already applied.
     pair[1].send(this.frame("hello", { colo: request.headers.get("x-synesis-colo") || "", instances: this.instances(), recent: this.recent }));
     return new Response(null, { status: 101, webSocket: pair[0] });
@@ -475,7 +505,11 @@ export class Orchestrator extends DurableObject {
     const bad = (["inject", "take", "reject", "close"].indexOf(action) !== -1 && ASSETS.indexOf(asset) === -1)
       || (action === "share" && typeof asset !== "string")
       || (action === "scenario" && asset && !scenarios.valid(asset));
-    if (bad) { this.confirm(ws, id); return; }
+    // A technician (a phone of the QR code) works on tickets. Only a manager starts a story again.
+    let who = null;
+    try { who = ws && ws.deserializeAttachment(); } catch (e) { who = null; }
+    const denied = (action === "reset" || action === "scenario") && (!who || who.role === "technicien");
+    if (bad || denied) { this.confirm(ws, id); return; }
     const before = this.state;
     this.begin();
     let result = null;
