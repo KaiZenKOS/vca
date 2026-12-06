@@ -53,33 +53,52 @@ Differentiation — **updated Saturday 20:10 after research. Do NOT say "nobody 
 
 ## 4. The code (`demo/`)
 
-Static site, **no framework, no build, no dependency**. One serverless function for the AI.
+Static site, **no framework, no build, no dependency**. It runs alone in a browser, or with the server engine in `engine/` (Cloudflare).
 
 ```
 demo/
-├── index.html          Réseau: 4-step scenario, the antibody travels from site A to site B
-├── manager.html        Manager view: KPIs, sites table, search ("Trouver"), antibody list + detail, reset button
-├── maintenance.html    Maintenance view: kanban, "Expliquer la cause" calls the AI; closing a ticket creates an antibody shown in Manager
+├── index.html          Réseau: nominal → alert → antibody → site B protected (the step comes from the shared state)
+├── manager.html        Manager view: losses (€), sites, antibodies received/sent, search ("Trouver"), share, reset
+├── maintenance.html    Maintenance view: ticket queue + detail, "Expliquer la cause", take / close with a measure / reject
 ├── pitch.html          8 slides (arrow keys, script in assets/pitch.js). Slides 6 and 7 have "À COMPLÉTER" blocks
 ├── 404.html, favicon.svg
 ├── vercel.json         security headers (strict CSP: no inline script allowed), clean URLs
 ├── assets/
-│   ├── styles.css      shared tokens and components (dark zinc, Geist)
-│   ├── data.js         ALL synthetic data + pre-written AI fallback texts
-│   ├── store.js        shared demo state between pages (localStorage, safe fallback)
+│   ├── styles.css      shared tokens and components (black, light beam, glass cards, Geist)
+│   ├── data.js         ALL synthetic data (signals, ticket and antibody templates) + AI fallback texts
+│   ├── engine.js       the detection rules (pure functions): threshold, antibody trend, air leak, sensor fault
+│   ├── store.js        shared demo state (localStorage, safe fallback), tickets, antibodies, losses
+│   ├── ui.js           shared helpers: sensor chart, pills, AI explanation call
+│   ├── link.js         link to the server engine (WebSocket), engine badge, QR code popover
+│   ├── qr.js           QR code encoder (own code, byte mode, level M, versions 1–10)
+│   ├── agents.js/css   agent dock (orchestrator, watch agents, agents created on demand)
 │   ├── reseau.css/js   home page
 │   ├── manager.css/js  manager view
 │   └── maintenance.css/js  maintenance view
-└── api/explain.js      Vercel function: POST {ticketId} → {text, model}
+└── api/explain.js      Vercel function (backup host only): POST {ticketId} → {text, model}
+engine/                 Cloudflare Worker: serves demo/ and runs the engine (see engine/README.md)
+├── src/index.js        Orchestrator, SiteAgent, DiagnosticAgent (Durable Objects), /api/explain with Workers AI
+├── wrangler.jsonc      production config (Workers AI binding, needs a Cloudflare login)
+└── wrangler.local.jsonc  local test without account (npm run dev:local)
 ```
+
+**Server engine (Cloudflare):** one `Orchestrator` Durable Object per demo network (`?net=` id, random per visitor), one `SiteAgent` per site (its own rule list; it plans when a rule fires with `engine.firstAlert` and sets an alarm; it sends only the alert), one `DiagnosticAgent` created per ticket (Workers AI explanation). Same rule code as the browser. Screens get the state by WebSocket; human actions go to the server (`store.configure({ external, send, offset })`). No engine → badge "Moteur local", the browser runs the rules (same behavior as before). Raw Durable Objects, not the Agents SDK: the `agents` package (0.35) has many peer dependencies, too risky for the deadline. Checked Sunday 01:50 with `wrangler dev` (local config): two screens on one network (Réseau 1440 px + Maintenance 390 px), full scenario, reset, QR decoded with jsQR; static host fallback checked too. Not checked: a real deploy, Workers AI, a real phone.
+
+**Mockups:** `docs/maquettes/synesis.pen` (Pen.dev). Page "V3 Retouches" is the current design. PNG exports: `docs/maquettes/v3/`.
+
+**Live drift:** a drift is not shown at once. One new measure arrives every 500 ms (accelerated time, 1 s ≈ 5 h, shown on screen) and the rules run on each one (`store.update()`, called by every page). Timings: site A alarm after about 8 s (4,9 mm/s), site B preventive ticket about 8 s after the share (3,0 mm/s, under the threshold), air leak about 8 s, damaged pH sensor about 6 s. `store.inject(asset, true)` skips the live part (tests).
+
+**Mobile app (`mobile/`):** React Native (Expo SDK 58), frontend only, same synthetic data. It is an extra: the public web URL stays the official demo. `mobile/src/core/` is a copy of `demo/assets/` (`npm run sync`). Not tested on a real phone. See `mobile/README.md`.
 
 **CSP rule:** `vercel.json` forbids inline `<script>`. Put every script in `assets/*.js`. Inline `style` attributes are allowed.
 
 Market figure for the pitch (confidence 60 %, sources disagree): predictive maintenance market USD 10–14 bn in 2025, growth > 20 %/year (360iResearch, Fortune Business Insights, Research and Markets); SMEs have the fastest growth (Mordor Intelligence). Give the range, never one exact number.
 
-Design rules: background #09090b, zinc greys. **Color has a meaning:** red = alarm, blue = antibody, green = normal. No other accent. Fonts Geist and Geist Mono. Respect `prefers-reduced-motion`. Every button works. The "DONNÉES SYNTHÉTIQUES" badge stays on every page.
+Design rules: background #060507, one light beam, glass cards. **Color has a meaning:** red = alarm, violet = antibody, neutral = normal. One font: Geist, weights 400 and 500. Spacing on a 4 px grid. Respect `prefers-reduced-motion`. Motion has no library: CSS plus `ui.js` helpers (`rise`/`enter` for entrances, `count` for numbers), the wave is a canvas in `reseau.js`. Only an open alarm blinks. Every button works. The text "Données synthétiques" stays on every page.
 
-AI flow: the browser sends only a ticket id. The server builds the prompt from its own whitelist (no prompt injection), calls an OpenAI-compatible endpoint, with a timeout of 8 s. If the API fails or is not configured, the page shows the pre-written text **and says so** ("Réponse préenregistrée").
+AI flow: the browser sends only a ticket id (and its network id). On Cloudflare, the diagnostic agent of the ticket answers: OpenAI-compatible provider if its secrets exist, else Workers AI (`@cf/mistralai/mistral-small-3.1-24b-instruct`), label "Agent Diagnostic · IA <model> · instance <id>". The server builds the prompt from its own whitelist (no prompt injection), calls an OpenAI-compatible endpoint, with a timeout of 8 s. If the API fails or is not configured, the page shows the text written for the detection rule, labelled "Agent Diagnostic · explication de la règle". With the API: "Agent Diagnostic · IA <model>". Never label the written text as AI.
+
+Agent dock (`assets/agents.js`, `assets/agents.css`, on Réseau, Maintenance, Manager): orchestrator, 3 watch agents, and agents created on demand (Diagnostic per ticket, Anticorps, Diffusion), plus the technician as a human. Built only from `store.history()`: every agent and log line matches a real step. Own icons in `agents.js`. The creation class is `spawned` (not `born`: `styles.css` uses `.born` for a card glow). Checked Sunday 01:25 in headless Edge: full scenario at 1440 px and 390 px, no JS error, no horizontal overflow, no motion with `prefers-reduced-motion`.
 
 Checked on Saturday 20:00: `node --check` on every JS file, API handler tested with mocks (405, 400, 503, 200, 502), the 4 pages open without JS errors at 1280 px and 390 px, the fallback works. Not checked: a real call to Infomaniak, a real Vercel deploy.
 
@@ -92,7 +111,11 @@ python -m http.server 8000
 
 Open http://localhost:8000. `/api/explain` does not exist locally: the fallback text appears. To test the API locally: `npx vercel dev` (needs the Vercel CLI).
 
-### Deploy (Vercel)
+### Deploy (Cloudflare, main) — see `engine/README.md`
+
+1. Free Cloudflare account. 2. `cd engine`, `npm install`, `npx wrangler login` (a human). 3. `npx wrangler deploy`. 4. Test the URL on another computer and on a phone (QR code).
+
+### Deploy (Vercel, backup without engine)
 
 1. vercel.com → Add New Project → import `trifoil/vca`.
 2. **Root Directory: `demo`**. Framework preset: Other. No build command.
@@ -121,7 +144,7 @@ Key sourced figure for the pitch: unplanned downtime costs about **11 %** of rev
 
 ## 6. TODO (priority order)
 
-- [ ] Deploy `demo/` on Vercel **tonight**, test the public URL. (owner: ?)
+- [ ] Deploy `engine/` on Cloudflare (`npx wrangler deploy`), test the public URL and the QR code on a phone. Vercel = backup. (owner: ?)
 - [ ] Get an Infomaniak or Mistral key, set the 3 env vars, test "Expliquer la cause". (owner: ?)
 - [ ] Fill pitch slides 6 (business model) and 7 (team). Do not invent prices or clients.
 - [ ] Write and time the 1-min battle pitch + 2-min demo script. Rehearse aloud.

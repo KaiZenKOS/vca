@@ -1,0 +1,14 @@
+{
+  "name": "synesis-engine",
+  "private": true,
+  "description": "SYNESIS engine on Cloudflare Workers and Durable Objects. Serves ../demo.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "wrangler deploy --dry-run --outdir dist",
+    "dev:local": "wrangler dev --config wrangler.local.jsonc"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.0"
+  }
+}

@@ -1,0 +1,27 @@
+// SYNESIS on Cloudflare: the Worker serves the demo pages (../demo) and runs the engine.
+// Deploy: npm install, npx wrangler login, npx wrangler deploy (see README.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "synesis",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-15",
+  "assets": {
+    "directory": "../demo",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ORCH", "class_name": "Orchestrator" },
+      { "name": "SITE", "class_name": "SiteAgent" },
+      { "name": "DIAG", "class_name": "DiagnosticAgent" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Orchestrator", "SiteAgent", "DiagnosticAgent"] }
+  ],
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}
