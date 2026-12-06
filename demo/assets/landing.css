@@ -401,7 +401,8 @@ body.landing::before { height: 900px; }
   /* « Se connecter » leaves the bar and goes to the end of the menu */
   .bar-login { display: none; }
   .bar.open .bar-nav .nav-login { display: block; margin-top: 8px; border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; }
-  .hero-text { margin: 0; padding: 28px 0 0; gap: 20px; }
+  /* The bottom margin keeps room for the network of plants (landing.js draws it between the text and the legend) */
+  .hero-text { margin: 0 0 clamp(240px, 72vw, 320px); padding: 28px 0 0; gap: 20px; }
   .hero-foot { margin-top: auto; padding: 12px 0 24px; gap: 12px 20px; }
   .hero-caption { order: -1; flex: 1 1 100%; margin: 0; padding: 0; border: 0; }
   .motion-toggle { margin-left: auto; }

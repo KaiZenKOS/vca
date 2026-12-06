@@ -465,13 +465,15 @@ window.SynesisLanding = (function () {
         cy = (72 + (fr.top - r.top)) / 2 + 12;
         S = Math.max(80, Math.min((free * 0.5 - 32) / 1.25, (fr.top - r.top - 72) * 0.56, 400));
       } else {
-        // Phone: the network sits between the text and the legend.
+        // Phone: the network sits between the text and the legend (landing.css keeps room for it).
+        // Plants and arcs reach about 0.7 S above the centre and 0.75 S below it, plus the icons:
+        // S keeps the whole drawing inside the free band, so it never runs under the legend.
         const top = tr.bottom - r.top;
         const bottom = fr.top - r.top;
-        const free = Math.max(160, bottom - top);
+        const free = Math.max(120, bottom - top);
         cx = W * 0.5;
         cy = top + free * 0.5;
-        S = Math.max(60, Math.min(W * 0.4, free * 0.62));
+        S = Math.max(50, Math.min(W * 0.4, (free - 48) / 1.6));
       }
     }
 
