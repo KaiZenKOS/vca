@@ -138,10 +138,10 @@
   function connect() {
     clearTimeout(retry);
     if (ws) return;
-    if (!("WebSocket" in window) || !/^https?:$/.test(window.location.protocol)) { setMode("local"); return; }
+    if (!served || !("WebSocket" in window) || !/^https?:$/.test(window.location.protocol)) { setMode("local"); return; }
     let socket;
     try {
-      socket = new WebSocket((window.location.protocol === "https:" ? "wss://" : "ws://") + window.location.host + "/engine/ws?net=" + net);
+      socket = new WebSocket(window.location.protocol.replace("http", "ws") + "//" + window.location.host + "/engine/ws?net=" + net);
     } catch (e) { fail(); return; }
     ws = socket;
     const guard = setTimeout(function () { if (socket.readyState !== 1) drop(socket); }, 5000);
@@ -268,6 +268,9 @@
   const topbar = document.querySelector(".topbar");
   let end = topbar && topbar.querySelector(".topbar-end");
   if (topbar && !end) { end = el("div", "topbar-end"); topbar.append(end); }
+  // Static host (Vercel, Netlify, no Worker): there is no server engine, so no engine icon and no popover.
+  // The rules run in this browser. With the Worker the server marks the page with <body data-auth="on">.
+  const served = !!(document.body && document.body.dataset.auth === "on");
   let badge = null;
   let pop = null;
   let account = null; // the round account button, when there is a session
@@ -339,7 +342,7 @@
     requestInvite().then(function () { if (slot.isConnected) paintQR(slot); });
   }
 
-  if (end) {
+  if (end && served) {
     badge = el("button", "engine");
     badge.type = "button";
     badge.setAttribute("aria-haspopup", "dialog");

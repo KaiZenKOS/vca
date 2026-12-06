@@ -413,6 +413,7 @@ window.SynesisUI = (function () {
     explanations.set(key, { state: "loading" });
     redraw();
     let result;
+    let refused = ""; // the server got an AI answer but did not keep it (veracity check, demo/assets/facts.js)
     const controller = new AbortController();
     const timer = setTimeout(function () { controller.abort(); }, 12000);
     // With the server engine, the diagnostic agent of this ticket answers (see engine/).
@@ -425,6 +426,11 @@ window.SynesisUI = (function () {
         body: JSON.stringify(link && link.status.mode === "online" ? { ticketId: ticketId, net: link.net } : { ticketId: ticketId, scenario: scenario() }),
         signal: controller.signal
       });
+      if (res.status === 422) {
+        let why = null;
+        try { why = await res.json(); } catch (e) { why = null; }
+        refused = why && why.reason === "link" ? "réponse IA écartée : elle contenait un lien" : "réponse IA écartée : chiffre absent des données du ticket";
+      }
       if (!res.ok) throw new Error("HTTP " + res.status);
       const json = await res.json();
       if (!json || typeof json.text !== "string") throw new Error("bad payload");
@@ -434,7 +440,7 @@ window.SynesisUI = (function () {
       // The label says where the text comes from, and never claims it is AI.
       const fb = data.fallbackExplanations[ticketId];
       result = fb
-        ? { state: "ok", text: fb, source: "Agent Diagnostic · explication de la règle" }
+        ? { state: "ok", text: fb, source: "Agent Diagnostic · explication de la règle" + (refused ? " · " + refused : "") }
         : { state: "error", text: "Explication indisponible.", source: "" };
     } finally {
       clearTimeout(timer);
