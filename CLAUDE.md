@@ -1,7 +1,7 @@
 # CLAUDE.md — SYNESIS (VCA 2026)
 
 Read this file first. It gives the full context of the project to any Claude instance or team member.
-Last update: Sunday 6 December 2026, 10:56.
+Last update: Sunday 6 December 2026, 11:12.
 
 ## 1. Rules for every agent
 
@@ -152,6 +152,10 @@ Open http://localhost:8000. `/api/explain` does not exist locally: the fallback 
 1. Free Cloudflare account. 2. `cd engine`, `npm install`, `npx wrangler login` (a human). 3. Secrets (a human): `npx wrangler secret put SESSION_SECRET`, `ACCOUNTS`, `CLERK_PUBLISHABLE_KEY` (see engine/README.md « Comptes et connexion »). Without `SESSION_SECRET` every login is off. 4. `npx wrangler deploy`. 5. Test the URL on another computer and on a phone (QR code). Locally the same 3 values are in `engine/.dev.vars` (git ignores it; it has 2 team test accounts, their passwords are in its comments).
 
 ### Deploy (Vercel, backup without engine)
+
+**Deployed Sunday 11:07: https://synesis-mu.vercel.app** (Vercel project `kaizen-s-projects/synesis`, deployed with the Vercel CLI from `demo/`, not linked to Git; redeploy: `vercel deploy --prod` in `demo/`). Checked 11:08–11:11: landing, « Tester la démo » → full tour with « Suivant » (local engine), Clerk box on `/login`, security headers on `/` and `/login`. Fix 11:08: `"trailingSlash": false` in `vercel.json` (`/login/` served the login page without CSP; now 308 to `/login`). No AI key set: `/api/explain` answers 503 and the page shows the rule text. Harmless console errors: WebSocket to `/engine/ws` (no Worker), `/auth/me` 404 on the landing, Clerk bot-protection probes on other ports blocked by the CSP. Not checked: the Clerk e-mail code on this domain, a phone.
+
+Other way (Git import):
 
 1. vercel.com → Add New Project → import `trifoil/vca`.
 2. **Root Directory: `demo`**. Framework preset: Other. No build command.

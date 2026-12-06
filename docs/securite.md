@@ -70,7 +70,9 @@
 | Filtre de redirection `safeNext` (serveur, même code dans `login.js`) | `//evil.example`, `/\evil.example`, `/<tab>/evil.example`, `https://…`, `javascript:…`, `/auth/logout` → `/`. Un chemin local comme `/maintenance?x=1#t` passe |
 | Contrôle des 10 707 nombres des variantes de scénario | `node engine/test/scenarios.test.mjs` : tout passe |
 
-**Pas encore fait :** un test sur le vrai domaine déployé (en-têtes Vercel ou Cloudflare réels), un scan par un outil externe. Le partenaire CybeDefend peut faire un scan du dépôt : c’est une bonne preuve pour le bonus « Ship Clean ».
+**Fait le 6 décembre (11:08 à 11:11) sur https://synesis-mu.vercel.app :** les vrais en-têtes de Vercel. Sur `/` : CSP stricte, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS. Sur `/login` : la CSP avec les hôtes de Clerk et `no-store`.
+
+**Pas encore fait :** les en-têtes sur Cloudflare (pas encore déployé), un scan par un outil externe. Le partenaire CybeDefend peut faire un scan du dépôt : c’est une bonne preuve pour le bonus « Ship Clean ».
 
 ## 5. Résultats de la revue du 6 décembre
 
@@ -98,7 +100,9 @@ Revue faite par un agent séparé (lecture du code, tests sur le Worker local, `
 
 **Secrets :** aucune clé secrète, aucun jeton, aucun hash réel dans les 18 commits. Seulement les exemples de `.dev.vars.example` et la clé publique Clerk. `engine/.dev.vars` n’est dans aucun commit et `.gitignore` l’exclut.
 
-**À vérifier après le déploiement sur Vercel :** la règle `/((?!login).*)` de `vercel.json` ne met pas la CSP stricte sur `/login/` (avec une barre finale). Contrôler que Vercel ne sert pas `login.html` à cette adresse.
+**Vérifié après le déploiement sur Vercel (6 décembre, 11:07) :** Vercel servait la page de connexion à `/login/` (avec une barre finale) sans aucune CSP. **Corrigé à 11:08 :** `"trailingSlash": false` dans `vercel.json`. Maintenant, `/login/` redirige (308) vers `/login`, qui a la CSP avec les hôtes de Clerk.
+
+Sur `/login`, Clerk essaie aussi de joindre `*.protect.clerk.com` sur d’autres ports (8443, 18443, 2082, 992). La CSP bloque ces sondes, et la console montre des erreurs. La boîte Clerk s’affiche quand même. La connexion par code e-mail sur ce domaine reste à vérifier par un humain.
 
 ## 6. Avant de déployer
 
