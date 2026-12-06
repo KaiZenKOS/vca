@@ -11,9 +11,13 @@
   // Waffle chart on slide 2: 100 squares, 11 red.
   const waffle = document.getElementById("waffle");
   if (waffle) {
-    let html = "";
-    for (let k = 0; k < 100; k++) { html += k < 11 ? '<i class="r"></i>' : "<i></i>"; }
-    waffle.innerHTML = html;
+    const squares = document.createDocumentFragment();
+    for (let k = 0; k < 100; k++) {
+      const sq = document.createElement("i");
+      if (k < 11) sq.className = "r";
+      squares.appendChild(sq);
+    }
+    waffle.replaceChildren(squares);
   }
 
   // Slide number on each slide.
