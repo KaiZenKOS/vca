@@ -1,0 +1,49 @@
+{
+  "_info": "Données INVENTÉES pour tester l'anonymisation. Les personnes, matricules, téléphones et e-mails n'existent pas. Les e-mails utilisent le domaine réservé example.com (RFC 2606). Les numéros suivent le format français des exemples de la bibliothèque phonenumbers. Les sites sont ceux de la démo (fictifs).",
+  "anticorps": [
+    {
+      "id": "AB-017",
+      "titre": "Usure précoce du roulement 6309 de pompe centrifuge",
+      "signal": "Roulement 6309 au-delà de 2,44 milliards de tours : vibration +1,0 mm/s et palier +1 °C au-dessus de leur base",
+      "piece": "SKF 6309-2Z/C3",
+      "mesure": { "avant": 7.1, "apres": 2.0, "unite": "mm/s" },
+      "cause": "Usure précoce du roulement 6309 côté accouplement de P-104 : graisse noire, contaminée par de l'eau. Constat de Jean Dupont (matricule E48213) le 3 décembre.",
+      "action": "Roulement SKF 6309-2Z/C3 remplacé sur P-104 au site du Hainaut. Joint du palier changé. Contrôler la température du palier sur TT-1042 pendant une semaine.",
+      "note": "Pour les détails, appeler Jean au 06 12 34 56 78 ou écrire à jean.dupont@hainaut.example.com. Même pompe sur le site de l'Escaut : prévenir l'équipe là-bas. Règle partagée sous AB-017 après validation.",
+      "resultat": "Vibration ramenée de 7,1 à 2,0 mm/s, retour en zone A (ISO 10816-7). Visa : J. Dupont."
+    },
+    {
+      "id": "AB-019",
+      "titre": "Électrode pH fissurée en soude chaude",
+      "signal": "Impédance du verre < 20 MΩ et mesure qui glisse de plus de 2 pH vers 7",
+      "piece": "Électrode pH, verre pour milieu alcalin chaud",
+      "mesure": { "avant": 2.9, "apres": 0.1, "unite": "pH" },
+      "cause": "Verre de l'électrode AT-0701 fissuré par la soude chaude du laveur PH-07.",
+      "action": "Électrode remplacée par Sophie Bernard. Échantillon de contrôle analysé au laboratoire de Lille.",
+      "note": "Questions à sophie.bernard@dunkerque.example.com ou au 03 20 12 34 56.",
+      "resultat": "Écart avec le pH labo ramené à 0,1."
+    },
+    {
+      "id": "AB-020",
+      "titre": "Fuite d'air comprimé sur le réseau du compresseur",
+      "signal": "Débit d'air +15 % au moins à production égale, puissance spécifique stable",
+      "piece": "Raccords rapides du réseau d'air",
+      "mesure": { "avant": 13.2, "apres": 11.2, "unite": "m³/min" },
+      "cause": "Fuites sur trois raccords rapides du réseau d'air de C-12. Débit FT-1202 +16 % à production égale, puissance JT-1201 en hausse.",
+      "action": "Ronde ultrason faite par Paul Martin (badge E51007) sur le site de Dunkerque. Trois fuites réparées.",
+      "note": "Rappeler Paul au +33 6 12 34 56 79 pour la ronde de nuit. Ticket MT-0230 clos.",
+      "resultat": "Débit ramené à 11,2 m³/min, puissance spécifique stable à 6,6 kW par m³/min."
+    },
+    {
+      "id": "AB-021",
+      "titre": "Gel du silo : condensation sur les granulés",
+      "signal": "Marge au point de rosée < +2 K pendant plus de 30 min, ligne en production : alerte avant les rebuts",
+      "piece": "Trémie de la presse à injecter",
+      "mesure": { "avant": 6.0, "apres": 1.8, "unite": "%" },
+      "cause": "Condensation sur les granulés froids du silo extérieur après un redoux humide. Vu par Marie Lefebvre, équipe de nuit, atelier injection de Dunkerque.",
+      "action": "Granulés réchauffés en trémie avant la presse IM-03. Lot bloqué trié (avis Q3 n° 200417).",
+      "note": "Contact : marie.lefebvre@dunkerque.example.com.",
+      "resultat": "Rebuts ramenés de 6,0 à 1,8 %."
+    }
+  ]
+}

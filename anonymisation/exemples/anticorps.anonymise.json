@@ -1,0 +1,137 @@
+{
+  "_info": "Données INVENTÉES pour tester l'anonymisation. Les personnes, matricules, téléphones et e-mails n'existent pas. Les e-mails utilisent le domaine réservé example.com (RFC 2606). Les numéros suivent le format français des exemples de la bibliothèque phonenumbers. Les sites sont ceux de la démo (fictifs).",
+  "anticorps": [
+    {
+      "id": "AB-017",
+      "titre": "Usure précoce du roulement 6309 de pompe centrifuge",
+      "signal": "Roulement 6309 au-delà de 2,44 milliards de tours : vibration +1,0 mm/s et palier +1 °C au-dessus de leur base",
+      "piece": "SKF 6309-2Z/C3",
+      "mesure": {
+        "avant": 7.1,
+        "apres": 2.0,
+        "unite": "mm/s"
+      },
+      "cause": "Usure précoce du roulement 6309 côté accouplement de <ÉQUIPEMENT> : graisse noire, contaminée par de l'eau. Constat de <PERSONNE> (matricule <MATRICULE>) le 3 décembre.",
+      "action": "Roulement SKF 6309-2Z/C3 remplacé sur <ÉQUIPEMENT> au site du <SITE>. Joint du palier changé. Contrôler la température du palier sur <ÉQUIPEMENT> pendant une semaine.",
+      "note": "Pour les détails, appeler <PERSONNE> au <TÉLÉPHONE> ou écrire à <E-MAIL>. Même pompe sur le site de l'<SITE> : prévenir l'équipe là-bas. Règle partagée sous AB-017 après validation.",
+      "resultat": "Vibration ramenée de 7,1 à 2,0 mm/s, retour en zone A (ISO 10816-7). Visa : <PERSONNE>.",
+      "anonymisation": {
+        "outil": "Presidio 2.2.366",
+        "modele": "fr_core_news_md",
+        "champs": [
+          "cause",
+          "action",
+          "note",
+          "resultat"
+        ],
+        "remplacements": {
+          "<ÉQUIPEMENT>": 3,
+          "<PERSONNE>": 3,
+          "<MATRICULE>": 1,
+          "<SITE>": 2,
+          "<TÉLÉPHONE>": 1,
+          "<E-MAIL>": 1
+        },
+        "statut": "à relire par un humain avant le partage"
+      }
+    },
+    {
+      "id": "AB-019",
+      "titre": "Électrode pH fissurée en soude chaude",
+      "signal": "Impédance du verre < 20 MΩ et mesure qui glisse de plus de 2 pH vers 7",
+      "piece": "Électrode pH, verre pour milieu alcalin chaud",
+      "mesure": {
+        "avant": 2.9,
+        "apres": 0.1,
+        "unite": "pH"
+      },
+      "cause": "Verre de l'électrode <ÉQUIPEMENT> fissuré par la soude chaude du laveur <ÉQUIPEMENT>.",
+      "action": "Électrode remplacée par <PERSONNE>. Échantillon de contrôle analysé au laboratoire de <LIEU>.",
+      "note": "Questions à <E-MAIL> ou au <TÉLÉPHONE>.",
+      "resultat": "Écart avec le pH labo ramené à 0,1.",
+      "anonymisation": {
+        "outil": "Presidio 2.2.366",
+        "modele": "fr_core_news_md",
+        "champs": [
+          "cause",
+          "action",
+          "note",
+          "resultat"
+        ],
+        "remplacements": {
+          "<ÉQUIPEMENT>": 2,
+          "<PERSONNE>": 1,
+          "<LIEU>": 1,
+          "<E-MAIL>": 1,
+          "<TÉLÉPHONE>": 1
+        },
+        "statut": "à relire par un humain avant le partage"
+      }
+    },
+    {
+      "id": "AB-020",
+      "titre": "Fuite d'air comprimé sur le réseau du compresseur",
+      "signal": "Débit d'air +15 % au moins à production égale, puissance spécifique stable",
+      "piece": "Raccords rapides du réseau d'air",
+      "mesure": {
+        "avant": 13.2,
+        "apres": 11.2,
+        "unite": "m³/min"
+      },
+      "cause": "Fuites sur trois raccords rapides du réseau d'air de <ÉQUIPEMENT>. Débit <ÉQUIPEMENT> +16 % à production égale, puissance <ÉQUIPEMENT> en hausse.",
+      "action": "Ronde ultrason faite par <PERSONNE> (badge <MATRICULE>) sur le site de <SITE>. Trois fuites réparées.",
+      "note": "Rappeler <PERSONNE> au <TÉLÉPHONE> pour la ronde de nuit. Ticket <ÉQUIPEMENT> clos.",
+      "resultat": "Débit ramené à 11,2 m³/min, puissance spécifique stable à 6,6 kW par m³/min.",
+      "anonymisation": {
+        "outil": "Presidio 2.2.366",
+        "modele": "fr_core_news_md",
+        "champs": [
+          "cause",
+          "action",
+          "note",
+          "resultat"
+        ],
+        "remplacements": {
+          "<ÉQUIPEMENT>": 4,
+          "<PERSONNE>": 2,
+          "<MATRICULE>": 1,
+          "<SITE>": 1,
+          "<TÉLÉPHONE>": 1
+        },
+        "statut": "à relire par un humain avant le partage"
+      }
+    },
+    {
+      "id": "AB-021",
+      "titre": "Gel du silo : condensation sur les granulés",
+      "signal": "Marge au point de rosée < +2 K pendant plus de 30 min, ligne en production : alerte avant les rebuts",
+      "piece": "Trémie de la presse à injecter",
+      "mesure": {
+        "avant": 6.0,
+        "apres": 1.8,
+        "unite": "%"
+      },
+      "cause": "Condensation sur les granulés froids du silo extérieur après un redoux humide. Vu par <PERSONNE>, équipe de nuit, atelier injection de <SITE>.",
+      "action": "Granulés réchauffés en trémie avant la presse <ÉQUIPEMENT>. Lot bloqué trié (avis Q3 n° 200417).",
+      "note": "Contact : <E-MAIL>.",
+      "resultat": "<PERSONNE> ramenés de 6,0 à 1,8 %.",
+      "anonymisation": {
+        "outil": "Presidio 2.2.366",
+        "modele": "fr_core_news_md",
+        "champs": [
+          "cause",
+          "action",
+          "note",
+          "resultat"
+        ],
+        "remplacements": {
+          "<PERSONNE>": 2,
+          "<SITE>": 1,
+          "<ÉQUIPEMENT>": 1,
+          "<E-MAIL>": 1
+        },
+        "statut": "à relire par un humain avant le partage"
+      }
+    }
+  ]
+}
