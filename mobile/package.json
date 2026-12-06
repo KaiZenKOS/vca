@@ -16,10 +16,15 @@
     "react-native-web": "^0.21.4"
   },
   "scripts": {
+    "postinstall": "node sync.js",
+    "prestart": "node sync.js",
     "start": "expo start",
     "sync": "node sync.js",
+    "preandroid": "node sync.js",
     "android": "expo start --android",
+    "preios": "node sync.js",
     "ios": "expo start --ios",
+    "preweb": "node sync.js",
     "web": "expo start --web"
   },
   "private": true,

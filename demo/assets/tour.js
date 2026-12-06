@@ -10,9 +10,14 @@
   const S = window.SynesisStore;
   if (!S) return;
   const KEY = "synesis-tour";
-  const here = document.getElementById("queue") ? "maintenance"
-    : document.getElementById("extra") ? "reseau"
-    : document.getElementById("kAvoided") ? "manager" : "";
+  // The page the tour runs on, found by an element that only this page has.
+  function currentPage() {
+    if (document.getElementById("queue")) return "maintenance";
+    if (document.getElementById("extra")) return "reseau";
+    if (document.getElementById("kAvoided")) return "manager";
+    return "";
+  }
+  const here = currentPage();
   if (!here) return;
 
   function reduced() { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
@@ -21,8 +26,8 @@
   function visible(e) { return !!(e && e.getClientRects().length); }
   function q(sel) { const e = document.querySelector(sel); return visible(e) ? e : null; }
   function control(text) {
-    return [].slice.call(document.querySelectorAll("a, button")).find(function (b) {
-      return visible(b) && !b.closest(".tour-card") && b.textContent.trim().indexOf(text) === 0;
+    return Array.prototype.slice.call(document.querySelectorAll("a, button")).find(function (b) {
+      return visible(b) && !b.closest(".tour-card") && b.textContent.trim().startsWith(text);
     }) || null;
   }
   function status(asset) { const t = S.ticket(asset); return t ? t.status : null; }
@@ -146,6 +151,11 @@
   function pageUrl(p) { return p === "maintenance" ? "maintenance.html#" + ticketId() : "index.html"; }
 
   // Draw the card. Rebuilt only when its content changes.
+  function dotState(k, i) {
+    if (k < i) return "done";
+    return k === i ? "on" : "";
+  }
+
   function paint(step, away, target) {
     const text = away ? "La suite se passe sur la vue " + pageName(step.page) + "." : value(step.text);
     let primary = away ? ["Aller à la vue " + pageName(step.page), function () { window.location.href = pageUrl(step.page); }] : step.primary && step.primary();
@@ -157,9 +167,10 @@
     shownKey = key;
     const dots = el("div", "tour-dots");
     dots.setAttribute("aria-hidden", "true");
-    for (let k = 1; k < steps.length - 1; k++) dots.append(el("i", k < state.i ? "done" : k === state.i ? "on" : ""));
+    for (let k = 1; k < steps.length - 1; k++) dots.append(el("i", dotState(k, state.i)));
     const head = el("div", "tour-head");
-    head.append(state.i > 0 && !step.last ? dots : el("span", "tour-kicker", step.last ? "Fin de la visite" : "Visite guidée"));
+    if (state.i > 0 && !step.last) head.append(dots);
+    else head.append(el("span", "tour-kicker", step.last ? "Fin de la visite" : "Visite guidée"));
     const title = el("h2", "", step.title);
     title.id = "tour-title";
     const actions = el("div", "tour-actions");
@@ -174,7 +185,7 @@
     card.replaceChildren(head, title, el("p", "", text), actions);
     if (fresh) {
       live.textContent = step.title + ". " + text;
-      if (!reduced()) { card.classList.remove("enter"); void card.offsetWidth; card.classList.add("enter"); }
+      if (!reduced()) { card.classList.remove("enter"); card.getBoundingClientRect(); card.classList.add("enter"); } // the reflow starts the CSS animation again
     }
   }
 
@@ -249,7 +260,10 @@
   window.addEventListener("storage", function (e) {
     if (e.key !== KEY) return;
     const v = read();
-    if (!v) { if (state) stop(); return; }
+    if (!v) {
+      if (state) stop();
+      return;
+    }
     state = v; shownKey = ""; mount();
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && state && !document.querySelector(".engine-pop:not([hidden])")) stop(); });

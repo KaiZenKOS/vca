@@ -44,8 +44,9 @@ npx expo start --web
 
 ## Données et règles
 
-`src/core/` est une copie de `../demo/assets/` (`data.js`, `engine.js`, `store.js`).
-Modifier la démo web, puis copier :
+`src/core/` est une copie de `../demo/assets/` (`data.js`, `engine.js`, `scenarios.js`, `store.js`).
+Cette copie n'est pas dans git : le code existe une seule fois. `npm install` et `npm start` lancent `sync.js`, qui fait la copie.
+Après une modification de la démo web, pour copier sans relancer :
 
 ```powershell
 npm run sync

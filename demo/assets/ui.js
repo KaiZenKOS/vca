@@ -59,7 +59,7 @@ window.SynesisUI = (function () {
   // Play a one-time CSS animation again.
   function flash(node, cls) {
     node.classList.remove(cls);
-    void node.offsetWidth;
+    node.getBoundingClientRect(); // the reflow starts the CSS animation again
     node.classList.add(cls);
   }
 
@@ -221,7 +221,7 @@ window.SynesisUI = (function () {
   // so a normal signal stays calm. A damaged sensor keeps its sharp jumps.
   function spark(signal, series) {
     const w = 200, h = 48;
-    let lo = Math.min.apply(null, series), hi = Math.max.apply(null, series);
+    let lo = Math.min(...series), hi = Math.max(...series);
     const floor = (signal.max - signal.min) * 0.12;
     if (hi - lo < floor) { const mid = (hi + lo) / 2; lo = mid - floor / 2; hi = mid + floor / 2; }
     const pts = series.map(function (v, i) { return [i * w / (series.length - 1), h - 4 - (v - lo) / (hi - lo) * (h - 12)]; });
@@ -279,6 +279,13 @@ window.SynesisUI = (function () {
 
   // Knowledge base card (no AI): machine → part, datasheet life (ISO 281), run counter,
   // anonymized network experience, trend forecast. Every number comes from engine.knowledge().
+  // Where the network knowledge of a bearing comes from (knowledge card).
+  function networkSource(x, ownLesson) {
+    if (!x) return "aucun retour pour ce roulement";
+    if (ownLesson) return "leçon de ce site, partagée en " + x.antibody + " sans données brutes";
+    return "données anonymisées de " + x.plants + " autre usine, même roulement (" + x.antibody + ")";
+  }
+
   function knowledge(signal, kb) {
     const E = window.SynesisEngine;
     const c = kb.component, l = kb.life, x = kb.experience;
@@ -317,8 +324,7 @@ window.SynesisUI = (function () {
     const row = function (k, v) { dl.append(el("dt", "", k), el("dd", "", v)); };
     row("Fiche", "C = " + E.fr(c.part.C, 1) + " kN, charge " + E.fr(c.load, 1) + " kN, " + E.group(c.rpm) + " tr/min → L10 (ISO 281)");
     row("Compteur", kb.renewed ? "remis à 0 h après le changement du roulement" : E.group(l.hours) + " h de marche depuis le dernier changement");
-    row("Réseau", !x ? "aucun retour pour ce roulement" : kb.ownLesson ? "leçon de ce site, partagée en " + x.antibody + " sans données brutes"
-      : "données anonymisées de " + x.plants + " autre usine, même roulement (" + x.antibody + ")");
+    row("Réseau", networkSource(x, kb.ownLesson));
     const next = kb.forecast.filter(function (f) { return f.hours !== null && f.hours > 0; }).slice(0, 2);
     const reached = kb.forecast.filter(function (f) { return f.hours === 0; }).pop();
     if (kb.open && (next.length || reached)) {
@@ -358,7 +364,7 @@ window.SynesisUI = (function () {
 
   // Scale of a series for the overlay: its own range, never zoomed under 12 % of the sensor range.
   function scale(s, min, max) {
-    let lo = Math.min.apply(null, s), hi = Math.max.apply(null, s);
+    let lo = Math.min(...s), hi = Math.max(...s);
     const floor = (max - min) * 0.12;
     if (hi - lo < floor) { const mid = (hi + lo) / 2; lo = mid - floor / 2; hi = mid + floor / 2; }
     return function (v) { return (v - lo) / (hi - lo); };
@@ -463,7 +469,7 @@ window.SynesisUI = (function () {
   }
 
   function explainButton(ticketId, redraw, cls) {
-    const b = button("Expliquer la cause", cls || "btn-ghost", function () { explain(ticketId, redraw); });
+    const b = button("Expliquer la cause", cls || "btn-ghost", function () { explain(ticketId, redraw).catch(function () { /* explain() shows its own error state */ }); });
     const ex = explanations.get(cacheKey(ticketId));
     b.disabled = !!ex && ex.state === "loading";
     return b;

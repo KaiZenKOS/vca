@@ -7,7 +7,7 @@
 //    no client text in the prompt (prompt injection), prompt size per ticket and variant (token budget).
 // 5. Calibration: the rule texts written by hand (fallback) checked against the same context. Reported, not failed.
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,7 +23,8 @@ const failures = [];
 function ok(cond, what) { checks++; if (!cond) failures.push(what); }
 
 // ---------- 1. Identical copies ----------
-["data.js", "engine.js", "scenarios.js", "store.js"].forEach((f) => ok(read("demo/assets/" + f) === read("mobile/src/core/" + f), "mobile/src/core/" + f + " differs from demo/assets/" + f));
+// mobile/src/core is made by mobile/sync.js (npm install, npm start) and is not in git: compare it when it exists.
+["data.js", "engine.js", "scenarios.js", "store.js"].forEach((f) => { if (existsSync(path.join(root, "mobile/src/core", f))) ok(read("demo/assets/" + f) === read("mobile/src/core/" + f), "mobile/src/core/" + f + " differs from demo/assets/" + f); });
 function block(text, start, end) { const i = text.indexOf(start); return i < 0 ? null : text.slice(i, text.indexOf(end, i) + end.length); }
 const worker = read("engine/src/index.js");
 const vercel = read("demo/api/explain.js");

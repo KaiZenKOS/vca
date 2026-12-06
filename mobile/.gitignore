@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Copy of ../demo/assets made by sync.js (npm install, npm start): not in git, the code exists once
+src/core/

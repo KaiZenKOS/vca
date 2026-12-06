@@ -143,22 +143,22 @@
       const base = { fact: h.at, site: t.site, href: ticketLink(t) };
       const id = a + "@" + t.openedAt;
       if (h.type === "open") {
-        add(opened(t, h.value), Object.assign({ key: "open:" + id, at: h.at, agent: "Veille " + t.site }, base));
-        add(diagnosis(t), Object.assign({ key: "diag:" + id, at: when("cause:" + a, h.at), agent: "Diagnostic " + t.id }, base));
+        add(opened(t, h.value), { key: "open:" + id, at: h.at, agent: "Veille " + t.site, ...base });
+        add(diagnosis(t), { key: "diag:" + id, at: when("cause:" + a, h.at), agent: "Diagnostic " + t.id, ...base });
       } else if (h.type === "take") {
         add({ tone: "diagnostic", icon: "human", title: t.id + " pris en charge", text: "Le technicien intervient sur " + a + "." },
-          Object.assign({ key: "take:" + id, at: when("take:" + a, h.at), human: true, agent: "Orchestrateur" }, base));
+          { key: "take:" + id, at: when("take:" + a, h.at), human: true, agent: "Orchestrateur", ...base });
       } else if (h.type === "reject") {
         add({ tone: "diagnostic", icon: "reject", title: "Cause rejetée pour " + t.id, text: "Le technicien rejette la cause proposée. Aucun anticorps ne sera créé." },
-          Object.assign({ key: "reject:" + id, at: when("reject:" + a, h.at), human: true, agent: "Orchestrateur" }, base));
+          { key: "reject:" + id, at: when("reject:" + a, h.at), human: true, agent: "Orchestrateur", ...base });
       } else if (h.type === "close" && h.antibody) {
         const ab = store.antibodies().find(function (x) { return x.id === h.antibody; });
         add({ tone: "antibody", icon: "ab", title: "Anticorps " + h.antibody + " créé", text: t.id + " clôturé. " + (ab ? ab.result + ". " : "") + "Règle validée par le technicien." },
-          Object.assign({ key: "close:" + id, at: when("rule:" + h.antibody, h.at), human: true, agent: "Anticorps " + h.antibody }, base, { href: "manager.html" }));
+          { key: "close:" + id, at: when("rule:" + h.antibody, h.at), human: true, agent: "Anticorps " + h.antibody, ...base, href: "manager.html" });
       } else if (h.type === "close") {
         const m = measure(a, h.measure);
         add({ tone: "diagnostic", icon: "ok", title: t.id + " clôturé sans anticorps", text: m ? "Mesure après intervention : " + m + "." : "Ticket clôturé par le technicien." },
-          Object.assign({ key: "close:" + id, at: when("close:" + a, h.at), human: true, agent: "Orchestrateur" }, base));
+          { key: "close:" + id, at: when("close:" + a, h.at), human: true, agent: "Orchestrateur", ...base });
       }
     });
     return out.sort(function (x, y) { return x.at - y.at; });
@@ -354,7 +354,7 @@
       const start = PREFIX + "sent:";
       for (let i = ls.length - 1; i >= 0; i--) {
         const k = ls.key(i);
-        if (k && k.indexOf(start) === 0 && !current.has(k.slice(start.length))) ls.removeItem(k);
+        if (k && k.startsWith(start) && !current.has(k.slice(start.length))) ls.removeItem(k);
       }
     } catch (e) { /* ignore */ }
   }
@@ -375,10 +375,16 @@
   }
 
   // ----- Badge -----
+  // "3 non lues", "1 non lue", or the given text when nothing is unread.
+  function unreadText(n, none) {
+    if (!n) return none;
+    return n + (n > 1 ? " non lues" : " non lue");
+  }
+
   function paint() {
     const fresh = list.filter(unread);
     const n = fresh.length;
-    const label = "Notifications, " + (n ? n + (n > 1 ? " non lues" : " non lue") : "aucune non lue");
+    const label = "Notifications, " + unreadText(n, "aucune non lue");
     if (bell.getAttribute("aria-label") !== label) { bell.setAttribute("aria-label", label); bell.title = label; }
     const text = n > 9 ? "9+" : String(n);
     if (count.textContent !== text) count.textContent = text;
@@ -410,7 +416,7 @@
   // Keyed update: the nodes stay, so the focus stays on an item when a new event arrives.
   function renderPanel() {
     const n = list.filter(unread).length;
-    summary.textContent = !list.length ? "" : n ? n + (n > 1 ? " non lues" : " non lue") : "tout est lu";
+    summary.textContent = list.length ? unreadText(n, "tout est lu") : "";
     readAll.disabled = n === 0;
     empty.hidden = list.length > 0;
     listNode.hidden = list.length === 0;
@@ -427,7 +433,10 @@
       }
       li.classList.toggle("is-unread", unread(e));
       const next = prev ? prev.nextSibling : listNode.firstChild;
-      if (li !== next) listNode.insertBefore(li, next);
+      if (li !== next) {
+        if (next) next.before(li);
+        else listNode.append(li);
+      }
       prev = li;
     }
     filled = true;
@@ -590,26 +599,30 @@
   function permission() { return supported ? window.Notification.permission : "denied"; }
   function alertsOn() { return supported && !unavailable && permission() === "granted" && get("alerts") === "1"; }
 
+  function hintText(unavailable, p, on) {
+    if (unavailable) return "Non disponibles dans ce navigateur";
+    if (p === "denied") return "Bloquées par le navigateur";
+    return on ? "Actives quand la page est cachée" : "Quand la page est cachée";
+  }
+
   function paintSwitch() {
     if (!supported) return;
     const p = permission();
     const on = alertsOn();
     sw.setAttribute("aria-checked", String(on));
     sw.disabled = p === "denied" || unavailable;
-    hint.textContent = unavailable ? "Non disponibles dans ce navigateur"
-      : p === "denied" ? "Bloquées par le navigateur"
-      : on ? "Actives quand la page est cachée" : "Quand la page est cachée";
+    hint.textContent = hintText(unavailable, p, on);
     hint.classList.toggle("blocked", p === "denied" || unavailable);
   }
 
+  // Old browsers call the callback, new ones return a promise: the first answer wins.
+  // If the browser throws, the Promise executor rejects ask() and the caller paints the switch again.
   function ask() {
     return new Promise(function (resolve) {
       let done = false;
       function finish() { if (!done) { done = true; resolve(permission()); } }
-      try {
-        const r = window.Notification.requestPermission(finish);
-        if (r && typeof r.then === "function") r.then(finish, finish);
-      } catch (e) { finish(); }
+      const r = window.Notification.requestPermission(finish);
+      if (r instanceof Promise) r.then(finish, finish);
     });
   }
 
@@ -630,7 +643,7 @@
   sw.addEventListener("click", function () {
     if (alertsOn()) { put("alerts", "0"); paintSwitch(); return; }
     if (permission() === "granted") { enable(); return; }
-    ask().then(function (p) { if (p === "granted") enable(); else paintSwitch(); });
+    ask().then(function (p) { if (p === "granted") enable(); else paintSwitch(); }, function () { paintSwitch(); });
   });
 
   // Only one page of the browser sends an event: it claims the key in localStorage, then checks
@@ -658,10 +671,9 @@
     }, GRACE);
   }
 
-  if (supported && navigator.permissions && navigator.permissions.query) {
-    try {
-      navigator.permissions.query({ name: "notifications" }).then(function (s) { s.onchange = paintSwitch; }, function () { /* ignore */ });
-    } catch (e) { /* ignore */ }
+  // A browser that does not know this permission name rejects the promise (WebIDL rule): it does not throw.
+  if (supported && navigator.permissions?.query) {
+    navigator.permissions.query({ name: "notifications" }).then(function (s) { s.onchange = paintSwitch; }, function () { /* unknown name: the switch is painted on click */ });
   }
 
   // ----- New events -----
@@ -711,8 +723,8 @@
   document.addEventListener("keydown", function () { lastInput = Date.now(); }, true);
   window.addEventListener("synesis:state", tick);
   window.addEventListener("storage", function (ev) {
-    if (ev.key === null || ev.key.indexOf(PREFIX) === 0) { readKeys = readSet(); paintSwitch(); paint(); }
-    if (ev.key === null || ev.key.indexOf(PREFIX) !== 0) tick();
+    if (ev.key === null || ev.key.startsWith(PREFIX)) { readKeys = readSet(); paintSwitch(); paint(); }
+    if (ev.key === null || !ev.key.startsWith(PREFIX)) tick();
   });
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { toasts.forEach(stop); return; }

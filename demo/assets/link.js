@@ -208,7 +208,7 @@
 
   // The link closed (or was refused). If the session ended, go to the login page, not to the local mode.
   function checkSession() {
-    whoami().then(function (r) { if (r.status === 401) toLogin(); });
+    whoami().then(function (r) { if (r.status === 401) toLogin(); }, function () { /* no answer: stay on the page */ });
   }
 
   // No engine: the browser runs the rules again. A static host stops after two tries.
@@ -308,7 +308,7 @@
       signal: controller ? controller.signal : undefined
     }).then(function (res) { return res.ok ? res.json() : null; })
       .then(function (out) {
-        if (out && typeof out.url === "string" && out.url.indexOf(window.location.origin + "/join?t=") === 0) {
+        if (out && typeof out.url === "string" && out.url.startsWith(window.location.origin + "/join?t=")) {
           invite = { url: out.url, until: Date.now() + INVITE_MS - 5000 };
         }
         return invite;
@@ -333,7 +333,7 @@
       return;
     }
     const plain = qrCode(window.location.origin + "/maintenance.html?net=" + net, "QR code vers la vue Maintenance de ce réseau");
-    slot.replaceChildren.apply(slot, (plain ? [plain] : []).concat([el("p", "small muted", "Scannez : la vue Maintenance s’ouvre sur le même réseau. Les écrans se mettent à jour en direct.")]));
+    slot.replaceChildren(...(plain ? [plain] : []).concat([el("p", "small muted", "Scannez : la vue Maintenance s’ouvre sur le même réseau. Les écrans se mettent à jour en direct.")]));
   }
 
   function fillQR(slot) {
@@ -473,10 +473,30 @@
   function setMode(mode) { link.status.mode = mode; paint(); }
 
   // "Moteur edge", data center, round trip time, actions that wait for the engine.
+  function modeName(mode) {
+    if (mode === "online") return "Moteur edge";
+    if (mode === "local") return "Moteur local";
+    return "Connexion au moteur";
+  }
+
+  // "2 actions en attente", "1 action en attente", or "" when nothing waits.
+  function pendingText(n) {
+    if (!n) return "";
+    return n + (n > 1 ? " actions en attente" : " action en attente");
+  }
+
+  // Tooltip of the engine badge.
+  function tipText(mode, text) {
+    if (mode === "online") return text + " · agents serveur sur Cloudflare, réseau " + net;
+    if (mode === "local" && everOnline) return "Connexion au moteur perdue, nouvel essai en cours. Vos actions partent au retour du moteur";
+    if (mode === "local") return "Moteur local : les règles tournent dans le navigateur";
+    return text;
+  }
+
   function words() {
     const s = link.status;
-    const name = s.mode === "online" ? "Moteur edge" : s.mode === "local" ? "Moteur local" : "Connexion au moteur";
-    const wait = s.pending ? s.pending + (s.pending > 1 ? " actions en attente" : " action en attente") : "";
+    const name = modeName(s.mode);
+    const wait = pendingText(s.pending);
     if (s.mode !== "online") return [name, wait].filter(Boolean);
     return [name].concat([s.colo && s.colo !== "local" ? s.colo : "", s.rtt !== null ? s.rtt + " ms" : "", wait].filter(Boolean));
   }
@@ -488,9 +508,7 @@
     const text = words().join(" · ");
     const label = text + " · détails";
     if (badge.getAttribute("aria-label") !== label) badge.setAttribute("aria-label", label);
-    const tip = s.mode === "online" ? text + " · agents serveur sur Cloudflare, réseau " + net
-      : s.mode === "local" && everOnline ? "Connexion au moteur perdue, nouvel essai en cours. Vos actions partent au retour du moteur"
-      : s.mode === "local" ? "Moteur local : les règles tournent dans le navigateur" : text;
+    const tip = tipText(s.mode, text);
     if (badge.title !== tip) badge.title = tip;
     const state = pop && pop.querySelector(".engine-state");
     if (state) state.textContent = text;
@@ -511,5 +529,5 @@
         if (!again) window.location.reload();
       }
     } else if (r.status === 401) toLogin();
-  });
+  }, function () { /* no answer: the page keeps the local mode */ });
 })();

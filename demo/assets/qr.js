@@ -112,7 +112,12 @@
       for (let j = 0; j < 8; j++) b = b << 1 | bits[i + j];
       out.push(b);
     }
-    for (let pad = 0xEC; out.length < capacity / 8; pad ^= 0xEC ^ 0x11) out.push(pad);
+    // Pad bytes alternate 0xEC and 0x11 until the data fills the capacity.
+    let pad = 0xEC;
+    while (out.length < capacity / 8) {
+      out.push(pad);
+      pad ^= 0xEC ^ 0x11;
+    }
     return out;
   }
 
@@ -234,8 +239,9 @@
     // Free cells after the last codeword are the remainder bits: they stay 0.
     const totalBits = codewords.length * 8;
     let i = 0;
-    for (let right = size - 1; right >= 1; right -= 2) {
-      if (right === 6) right = 5;
+    // Column pairs from the right; the pair that would use the timing column (x = 6) moves one column left.
+    for (let pair = size - 1; pair >= 1; pair -= 2) {
+      const right = pair <= 6 ? pair - 1 : pair;
       const upward = ((right + 1) & 2) === 0;
       for (let vert = 0; vert < size; vert++) {
         const y = upward ? size - 1 - vert : vert;

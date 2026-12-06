@@ -148,7 +148,7 @@ python -m http.server 8765 --bind 127.0.0.1
 - Pas de script en ligne : la CSP les interdit. Chaque script est dans `demo/assets/*.js`.
 - Une police (Geist 400 et 500), une grille de 4 px. Couleur = sens : rouge = alarme, violet = anticorps, neutre = normal.
 - Respecter `prefers-reduced-motion` : pas d’animation qui tourne.
-- `mobile/src/core/` est une copie de `demo/assets/` (`npm run sync` dans `mobile/`). Les fichiers doivent rester identiques.
+- `mobile/src/core/` est une copie de `demo/assets/` faite par `mobile/sync.js` (`npm install`, `npm start` ou `npm run sync` dans `mobile/`). Elle n'est pas dans git : le code existe une seule fois.
 - Aucun secret dans `demo/` ni dans le code. La clé publique Clerk vient d’une variable d’environnement (`/auth/config` sur le Worker, `/api/config` sur Vercel).
 
 ## 7. Déployer

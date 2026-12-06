@@ -48,7 +48,7 @@
 
   function actions() {
     const box = el("div", "actions");
-    box.append.apply(box, arguments);
+    box.append(...arguments);
     return box;
   }
 
@@ -71,14 +71,46 @@
 
   // One site: its sensor, the last value, the state and the curve. An open ticket makes it a link.
   // A short summary only (team decision, Sunday 07:30): the PLC, the temperature and the bearing are in the ticket.
+  // CSS tone of a ticket severity: alarm (red), prev (antibody rule), else none.
+  function severityTone(severity) {
+    if (severity === "alarm") return "alarm";
+    if (severity === "prev") return "ab";
+    return "";
+  }
+
+  function severityLabel(severity) {
+    if (severity === "alarm") return "Alarme";
+    if (severity === "prev") return "Ticket préventif";
+    return "À vérifier";
+  }
+
+  // Colour band of a dot: 4 for the bright core, else 0 to 3 by position.
+  function dotBand(u, j, env) {
+    if (j < 2 && env > 0.7) return 4;
+    if (u < 0.36) return 0;
+    if (u < 0.58) return 1;
+    if (u < 0.74) return 2;
+    return 3;
+  }
+
+  function arcState(shared) {
+    if (!shared) return " waiting";
+    return freshArc ? " fresh" : "";
+  }
+
+  function siteBClass(shared, received) {
+    if (!shared) return "site-b";
+    return "site-b target" + (received ? " received" : "");
+  }
+
   function siteCard(site, asset, note, extraClass) {
     const t = openTicket(site);
     const id = t ? t.asset : liveAsset(site) || asset;
     const live = store.isLive(id);
     const signal = data.signals[id];
     const series = store.series(id);
-    const tone = !t ? "ok" : t.severity === "alarm" ? "alarm" : t.severity === "prev" ? "ab" : "";
-    const state = (!t ? note || "Normal" : (t.severity === "alarm" ? "Alarme" : t.severity === "prev" ? "Ticket préventif" : "À vérifier") + " · " + t.id) + (live ? " · en direct" : "");
+    const tone = t ? severityTone(t.severity) : "ok";
+    const state = (t ? severityLabel(t.severity) + " · " + t.id : note || "Normal") + (live ? " · en direct" : "");
     const box = el(t ? "a" : "article", "card site " + tone + (live ? " live" : "") + (extraClass ? " " + extraClass : ""));
     if (t) box.href = "maintenance.html#" + t.id;
     // Kept to rebuild the card when a new measure arrives (see live()). The glow plays once only.
@@ -111,7 +143,7 @@
         const u = i / (cols - 1);
         const env = Math.exp(-Math.pow((u - 0.5) / 0.24, 2));
         if (env < 0.08) continue;
-        list.push({ u: u, j: j, env: env, r: (0.5 + env * 1.2) * (1 - j / (rows * 2)), k: j < 2 && env > 0.7 ? 4 : u < 0.36 ? 0 : u < 0.58 ? 1 : u < 0.74 ? 2 : 3 });
+        list.push({ u: u, j: j, env: env, r: (0.5 + env * 1.2) * (1 - j / (rows * 2)), k: dotBand(u, j, env) });
       }
     }
     return list;
@@ -172,7 +204,7 @@
 
   // The path of the antibody from site A to site B. Dashed until a human shares it.
   function arc(shared) {
-    const root = ui.svg("svg", { viewBox: "0 0 1000 200", preserveAspectRatio: "none", class: "arc" + (!shared ? " waiting" : freshArc ? " fresh" : ""), "aria-hidden": "true" });
+    const root = ui.svg("svg", { viewBox: "0 0 1000 200", preserveAspectRatio: "none", class: "arc" + arcState(shared), "aria-hidden": "true" });
     const defs = ui.svg("defs");
     const grad = ui.svg("linearGradient", { id: "arcColor", gradientUnits: "userSpaceOnUse", x1: 0, y1: 0, x2: 1000, y2: 0 });
     grad.append(ui.svg("stop", { offset: 0, "stop-color": "#5852b2" }), ui.svg("stop", { offset: 0.6, "stop-color": "#9e97cf" }), ui.svg("stop", { offset: 1, "stop-color": "#fff" }));
@@ -196,9 +228,9 @@
     const parts = [siteCard("A", "P-104", "Réparée · source de l’anticorps", "site-a"),
       ruleCard(ab, buttons),
       relay,
-      siteCard("B", "P-220", shared ? "Anticorps reçu" : "Anticorps pas encore reçu", "site-b" + (shared ? " target" + (freshArc || detectedB ? " received" : "") : ""))];
+      siteCard("B", "P-220", shared ? "Anticorps reçu" : "Anticorps pas encore reçu", siteBClass(shared, freshArc || detectedB))];
     ui.rise(parts, 2);
-    exchange.append.apply(exchange, [arc(shared)].concat(parts));
+    exchange.append(arc(shared), ...parts);
     const privacy = el("p", "privacy", (shared ? "Partagé avec les sites B et C. " : "") + "Seule la règle circule, les mesures brutes restent sur chaque site");
     ui.rise([head.children[0], head.children[1]]);
     ui.rise([privacy], 5);
@@ -235,7 +267,7 @@
       // The particle field goes under the cards, in the same grid (see reseau.css).
       const field = wave();
       field.classList.add("rise");
-      sites.append.apply(sites, cards.concat([field]));
+      sites.append(...cards, field);
       hero.append(text, sites);
       return hero;
     },
@@ -248,7 +280,7 @@
         el("p", "lead", "Cause probable : " + t.cause.toLowerCase() + " · ticket " + t.id),
         actions(link("Ouvrir le ticket", "maintenance.html#" + t.id, "btn"), ui.explainButton(t.id, render))];
       ui.rise(lines);
-      text.append.apply(text, lines);
+      text.append(...lines);
       const ex = ui.explanation(t.id);
       if (ex) text.append(ex);
       const asset = ui.card("asset");
@@ -278,7 +310,7 @@
     rejected: function () {
       const box = el("section", "rejected-view");
       const lines = [el("h1", "headline", "Aucun anticorps"), el("p", "", "Le technicien a rejeté la proposition. Synesis ne partage pas une règle qu’un humain n’a pas validée."), actions(restart("btn"))];
-      box.append.apply(box, ui.rise(lines));
+      box.append(...ui.rise(lines));
       return box;
     }
   };
@@ -303,7 +335,7 @@
         return ui.button(x[1], "btn-ghost btn-sm", function () { store.inject(x[0]); render(); });
       });
     extra.hidden = step() !== "nominal" || buttons.length === 0;
-    extra.replaceChildren.apply(extra, [el("span", "", "Autres incidents")].concat(buttons));
+    extra.replaceChildren(el("span", "", "Autres incidents"), ...buttons);
   }
 
   // Losses grow while a ticket stays open.
@@ -314,7 +346,6 @@
     if (total._shown === undefined) total._shown = lastTotal; // a new node counts on from the last value
     ui.count(total, l.total, ui.euro);
     lastTotal = l.total;
-    const live = Object.keys(data.signals).some(store.isLive);
     document.getElementById("lossNote").textContent = "Pertes sur le réseau · 30 jours" + (l.rate ? " · + " + ui.euro(l.rate) + " / h" : "");
   }
 
@@ -356,7 +387,7 @@
     if (shownStep() !== lastStep) { render(); return; }
     view.querySelectorAll(".site").forEach(function (old) {
       if (!old._args || !(old._live || opened)) return;
-      const card = siteCard.apply(null, old._args);
+      const card = siteCard(...old._args);
       card.classList.add("kept"); // no entrance again
       const before = old.querySelector(".site-value strong").textContent;
       old.replaceWith(card);

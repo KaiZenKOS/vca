@@ -24,8 +24,12 @@ window.SynesisLanding = (function () {
   function clamp(v, lo, hi) { lo = lo === undefined ? 0 : lo; hi = hi === undefined ? 1 : hi; return Math.min(hi, Math.max(lo, v)); }
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
   function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  // Goes a little past 1, then ends at 1 (a small bounce).
+  function easeOutBack(t) { const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
   // 0 before a, 1 after b, smooth between.
   function smooth(a, b, x) { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+  // The point at u (0 to 1) between two screen points a and b.
+  function lerpPoint(a, b, u) { return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, k: a.k + (b.k - a.k) * u }; }
 
   // ----- DOM helpers -----
   const SVGNS = "http://www.w3.org/2000/svg";
@@ -203,9 +207,11 @@ window.SynesisLanding = (function () {
       .then(function (answer) { clearTimeout(timer); return answer; });
   }
 
+  // A text of the session: trimmed, 80 characters at most, "" when it is not a string.
+  function shortText(v) { return typeof v === "string" ? v.trim().slice(0, 80) : ""; }
+
   function signedIn(me) {
-    const text = function (v) { return typeof v === "string" ? v.trim().slice(0, 80) : ""; };
-    const who = [text(me.name), text(me.company)].filter(Boolean).join(" · ");
+    const who = [shortText(me.name), shortText(me.company)].filter(Boolean).join(" · ");
     doc.querySelectorAll("[data-guest], [data-login], [data-guest-note]").forEach(function (n) { n.hidden = true; });
     doc.querySelectorAll("[data-open]").forEach(function (a) {
       a.hidden = false;
@@ -330,6 +336,12 @@ window.SynesisLanding = (function () {
   }
 
   // ===== Hero: a network of plants. One fails, the antibody travels, the others become protected. =====
+  // The color of a plant: red when the alarm is stronger, violet when the antibody protects, else neutral.
+  function plantColor(alarm, ab, red, violet, neutral) {
+    if (alarm > ab) return red;
+    return ab > 0.05 ? violet : neutral;
+  }
+
   function heroNetwork() {
     const host = doc.querySelector(".hero");
     const canvas = host && host.querySelector(".hero-canvas");
@@ -424,7 +436,7 @@ window.SynesisLanding = (function () {
         const from = arc.a === v ? arc.b : arc.a;
         routes.push({ arc: ai, reverse: arc.a !== from, start: recv[from], end: recv[v] });
       });
-      const lastRecv = Math.max.apply(null, recv.filter(isFinite));
+      const lastRecv = Math.max(...recv.filter(isFinite));
       return { src: src, recv: recv, routes: routes, lastRecv: lastRecv, length: lastRecv + 4.4 };
     }
 
@@ -436,7 +448,7 @@ window.SynesisLanding = (function () {
       caption.dataset.tone = tone;
       setText(capText, words);
       caption.classList.remove("swap");
-      if (moving()) { void caption.offsetWidth; caption.classList.add("swap"); }
+      if (moving()) { caption.getBoundingClientRect(); caption.classList.add("swap"); } // the reflow starts the CSS animation again
     }
 
     function resize() {
@@ -475,6 +487,12 @@ window.SynesisLanding = (function () {
         cy = top + free * 0.5;
         S = Math.max(50, Math.min(W * 0.4, (free - 48) / 1.6));
       }
+    }
+
+    // How much the antibody protects plant i now (0 to 1, before the fade).
+    function antibodyLevel(i, isSrc, tau, final) {
+      if (isSrc) return final ? 1 : smooth(T_LEARN, T_LEARN + 0.4, tau);
+      return final ? 1 : smooth(plan.recv[i], plan.recv[i] + 0.35, tau);
     }
 
     function draw(clock, dt, final) {
@@ -574,7 +592,7 @@ window.SynesisLanding = (function () {
         const isSrc = i === plan.src;
         let alarm = 0, ab = 0;
         if (isSrc && !final) alarm = smooth(T_FAIL, T_FAIL + 0.2, tau) * (1 - smooth(T_LEARN, T_LEARN + 0.4, tau)) * (0.82 + 0.18 * Math.sin(tau * 9));
-        ab = isSrc ? (final ? 1 : smooth(T_LEARN, T_LEARN + 0.4, tau)) : (final ? 1 : smooth(plan.recv[i], plan.recv[i] + 0.35, tau));
+        ab = antibodyLevel(i, isSrc, tau, final);
         ab *= fade;
         const rx = S * 0.062 * g.k;
         const ry = rx * cam.ps;
@@ -585,7 +603,7 @@ window.SynesisLanding = (function () {
         // Ring on the ground: neutral, red when it fails, violet when protected
         ctx.lineWidth = 1.2;
         ctx.globalAlpha = 0.32 + 0.5 * Math.max(alarm, ab);
-        ctx.strokeStyle = alarm > ab ? "#fb7185" : ab > 0.05 ? "#b9b2ea" : "#f0edf8";
+        ctx.strokeStyle = plantColor(alarm, ab, "#fb7185", "#b9b2ea", "#f0edf8");
         ctx.beginPath();
         ctx.ellipse(g.x, g.y, rx, ry, 0, 0, Math.PI * 2);
         ctx.stroke();
@@ -609,7 +627,7 @@ window.SynesisLanding = (function () {
         // Light pillar and the plant icon
         const lift = top.y - g.y;
         const grad = ctx.createLinearGradient(g.x, g.y, top.x, top.y);
-        const col = alarm > ab ? "251,113,133" : ab > 0.05 ? "207,201,238" : "240,237,248";
+        const col = plantColor(alarm, ab, "251,113,133", "207,201,238", "240,237,248");
         grad.addColorStop(0, "rgba(" + col + ",0)");
         grad.addColorStop(1, "rgba(" + col + "," + (0.25 + 0.45 * Math.max(alarm, ab)) + ")");
         ctx.globalAlpha = 1;
@@ -656,8 +674,6 @@ window.SynesisLanding = (function () {
       else setCaption("calm", "Chaque usine est surveillée.", "");
     }
 
-    function lerpPoint(a, b, u) { return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, k: a.k + (b.k - a.k) * u }; }
-    function easeOutBack(t) { const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
     // A half sphere seen from above: the top of its outline is a circle, its foot an ellipse on the ground.
     // Drawn once on a small canvas (again only when the camera tilt changes), then copied: cheap per frame.
     const DR = 44, DK = 2;
@@ -757,7 +773,7 @@ window.SynesisLanding = (function () {
       c.style.setProperty("--k", String((i % 10) + Math.floor(i / 10)));
       cells.push(c);
     }
-    waffle.append.apply(waffle, cells);
+    waffle.append(...cells);
     function show(n) {
       setText(val, String(n));
       cells.forEach(function (c, i) { setCls(c, "lit", i < n); });
@@ -793,7 +809,12 @@ window.SynesisLanding = (function () {
     return d + "L" + to.toFixed(1) + " " + f(to).toFixed(1);
   }
   function areaPath(f, to) { return to <= 0 ? "" : polyline(f, 0, to) + "L" + to.toFixed(1) + " " + PH + "L0 " + PH + "Z"; }
-  function crossing(f, y, from) { for (let x = from || 0; x <= PW; x += 0.5) if (f(x) <= y) return x; return PW + 1; }
+  function crossing(f, y, from) {
+    for (let x = from || 0; x <= PW; x += 0.5) {
+      if (f(x) <= y) return x;
+    }
+    return PW + 1;
+  }
   function plot() {
     const box = el("div", "plot-box");
     const s = svg("svg", { class: "plot", viewBox: "0 0 " + PW + " " + PH, preserveAspectRatio: "none", "aria-hidden": "true", focusable: "false" });
@@ -816,6 +837,9 @@ window.SynesisLanding = (function () {
     return head;
   }
 
+  // Scene 1 curve: the vibration of the pump. Flat, then it rises after x = 196.
+  function curveDetect(x) { return 124 - (x > 196 ? Math.pow((x - 196) / 204, 2.1) * 96 : 0) + wobble(x, 1); }
+
   // 1 Détecter: sensors -> PLC -> watch agent; the curve passes the threshold, alarm and ticket.
   function sceneDetect() {
     const rootNode = el("div", "scene s-detect");
@@ -828,8 +852,7 @@ window.SynesisLanding = (function () {
     const ticket = el("span", "tag alarm", "Ticket créé");
     const p = plot();
     const THR = 56;
-    const f = function (x) { return 124 - (x > 196 ? Math.pow((x - 196) / 204, 2.1) * 96 : 0) + wobble(x, 1); };
-    const xc = crossing(f, THR, 196);
+    const xc = crossing(curveDetect, THR, 196);
     const area = svg("path", { class: "area", fill: p.fill });
     const cool = svg("path", { class: "curve" });
     const hot = svg("path", { class: "curve hot" });
@@ -847,10 +870,10 @@ window.SynesisLanding = (function () {
       const isHot = x >= xc;
       if (Math.abs(x - lastX) > 0.05) {
         lastX = x;
-        cool.setAttribute("d", polyline(f, 0, Math.min(x, xc)));
-        hot.setAttribute("d", isHot ? polyline(f, xc, x) : "");
-        area.setAttribute("d", areaPath(f, x));
-        place(head, x, f(x));
+        cool.setAttribute("d", polyline(curveDetect, 0, Math.min(x, xc)));
+        hot.setAttribute("d", isHot ? polyline(curveDetect, xc, x) : "");
+        area.setAttribute("d", areaPath(curveDetect, x));
+        place(head, x, curveDetect(x));
       }
       setCls(head, "hot", isHot);
       setCls(agent.root, "alarm", isHot);
@@ -858,6 +881,15 @@ window.SynesisLanding = (function () {
       setCls(ticket, "on", t >= 0.86);
     }
     return { root: rootNode, update: update };
+  }
+
+  // Scene 2 curves: vibration and temperature of the pump. Both rise, the temperature a little later.
+  function curveDiagVibration(x) { return 116 - (x > 128 ? Math.pow((x - 128) / 272, 1.7) * 82 : 0) + wobble(x, 3) * 0.8; }
+  function curveDiagTemperature(x) { return 134 - (x > 150 ? Math.pow((x - 150) / 250, 1.6) * 66 : 0) + wobble(x, 5) * 0.5; }
+  // Scene 2: the state text of the Diagnostic agent.
+  function diagStateText(t, working) {
+    if (t < 0.2) return "créé";
+    return working ? "analyse…" : "cause trouvée";
   }
 
   // 2 Diagnostiquer: the orchestrator creates the Diagnostic agent; two measures move together;
@@ -879,8 +911,6 @@ window.SynesisLanding = (function () {
     });
     const together = el("span", "tag", "Montent ensemble");
     const p = plot();
-    const fv = function (x) { return 116 - (x > 128 ? Math.pow((x - 128) / 272, 1.7) * 82 : 0) + wobble(x, 3) * 0.8; };
-    const ft = function (x) { return 134 - (x > 150 ? Math.pow((x - 150) / 250, 1.6) * 66 : 0) + wobble(x, 5) * 0.5; };
     const band = svg("rect", { class: "band", x: 150, y: 0, width: PW - 150, height: PH });
     const cv = svg("path", { class: "curve" });
     const ct = svg("path", { class: "curve dash" });
@@ -911,10 +941,10 @@ window.SynesisLanding = (function () {
       const x = PW * clamp((t - 0.14) / 0.46);
       if (Math.abs(x - lastX) > 0.05) {
         lastX = x;
-        cv.setAttribute("d", polyline(fv, 0, x));
-        ct.setAttribute("d", polyline(ft, 0, x));
-        place(hv, Math.max(x, 0.01), fv(x));
-        place(ht, Math.max(x, 0.01), ft(x));
+        cv.setAttribute("d", polyline(curveDiagVibration, 0, x));
+        ct.setAttribute("d", polyline(curveDiagTemperature, 0, x));
+        place(hv, Math.max(x, 0.01), curveDiagVibration(x));
+        place(ht, Math.max(x, 0.01), curveDiagTemperature(x));
       }
       const both = x > 330;
       setCls(band, "on", both);
@@ -925,7 +955,7 @@ window.SynesisLanding = (function () {
       setCls(out, "on", t >= 0.9);
       const working = t >= 0.2 && t < 0.9;
       setCls(diag.root, "working", working);
-      setText(diag.state, t < 0.2 ? "créé" : working ? "analyse…" : "cause trouvée");
+      setText(diag.state, diagStateText(t, working));
     }
     return { root: rootNode, update: update };
   }
@@ -972,6 +1002,19 @@ window.SynesisLanding = (function () {
     return { root: rootNode, update: update };
   }
 
+  // Scene 4 curve: the pump of site B. It drifts after x = 60 and goes back down after x = 262.
+  function curveImmunize(x) {
+    let y = 126 + wobble(x, 7) * 0.7;
+    if (x > 60) y -= Math.pow(clamp((x - 60) / 170), 1.5) * 44;
+    if (x > 262) y += Math.pow(clamp((x - 262) / 100), 1.3) * 42;
+    return y;
+  }
+  // Scene 4: the point at u (0 to 1) on a curved route of the map (quadratic curve a, q, b).
+  function quad(r, u) {
+    const v = 1 - u;
+    return [v * v * r.a[0] + 2 * u * v * r.q[0] + u * u * r.b[0], v * v * r.a[1] + 2 * u * v * r.q[1] + u * u * r.b[1]];
+  }
+
   // 4 Immuniser: the rule goes from site A to sites B and C; site B sees the same drift earlier.
   function sceneImmunize() {
     const rootNode = el("div", "scene s-imm");
@@ -1005,13 +1048,7 @@ window.SynesisLanding = (function () {
     const ticket = el("span", "tag ab", "Ticket préventif");
     const p = plot();
     const RULE = 98, ALARM = 44;
-    const f = function (x) {
-      let y = 126 + wobble(x, 7) * 0.7;
-      if (x > 60) y -= Math.pow(clamp((x - 60) / 170), 1.5) * 44;
-      if (x > 262) y += Math.pow(clamp((x - 262) / 100), 1.3) * 42;
-      return y;
-    };
-    const xr = crossing(f, RULE, 60);
+    const xr = crossing(curveImmunize, RULE, 60);
     const area = svg("path", { class: "area", fill: p.fill });
     const curve = svg("path", { class: "curve" });
     p.svg.append(svg("line", { class: "thr", x1: 0, y1: ALARM, x2: PW, y2: ALARM }), svg("line", { class: "thr ab", x1: 0, y1: RULE, x2: PW, y2: RULE }), area, curve);
@@ -1022,10 +1059,6 @@ window.SynesisLanding = (function () {
     const head = mark(p.box, "head");
     panel.append(panelHead("Site B · la même pompe", ticket), p.box);
     rootNode.append(map, panel);
-    function quad(r, u) {
-      const v = 1 - u;
-      return [v * v * r.a[0] + 2 * u * v * r.q[0] + u * u * r.b[0], v * v * r.a[1] + 2 * u * v * r.q[1] + u * u * r.b[1]];
-    }
     let lastX = -1, lastU = -1;
     function update(t) {
       const u = easeInOut(clamp(t / 0.42));
@@ -1048,9 +1081,9 @@ window.SynesisLanding = (function () {
       const x = 6 + (PW - 6) * clamp((t - 0.46) / 0.46);
       if (Math.abs(x - lastX) > 0.05) {
         lastX = x;
-        curve.setAttribute("d", polyline(f, 0, x));
-        area.setAttribute("d", areaPath(f, x));
-        place(head, x, f(x));
+        curve.setAttribute("d", polyline(curveImmunize, 0, x));
+        area.setAttribute("d", areaPath(curveImmunize, x));
+        place(head, x, curveImmunize(x));
       }
       const isCaught = x >= xr;
       setCls(caught, "on", isCaught);
@@ -1188,6 +1221,13 @@ window.SynesisLanding = (function () {
   }
 
   // ===== Les agents: the orchestrator in the centre, agents born on demand, messages as dots =====
+  // An agent made on demand: « créé » before workAt, at work before doneAt, then its final state.
+  function madeState(s, workAt, doneAt, work, done) {
+    if (s < workAt) return ["créé", ""];
+    if (s < doneAt) return [work, "working"];
+    return done;
+  }
+
   function agentsFigure() {
     const box = doc.querySelector(".agents-figure");
     if (!box) return null;
@@ -1233,6 +1273,14 @@ window.SynesisLanding = (function () {
     let W = 1, H = 1;
     function resize() { const r = box.getBoundingClientRect(); W = r.width || 1; H = r.height || 1; }
 
+    // The technician: repairs, validates, then leaves the story at the end of the loop.
+    function techState(s) {
+      if (s < 5.3) return ["", ""];
+      if (s < 6.4) return ["répare", "working"];
+      if (s < 6.9) return ["valide", ""];
+      return s < END ? ["a validé", ""] : ["", ""];
+    }
+
     function stateOf(key, s, final) {
       if (final) {
         return { wa: ["surveille", ""], wb: ["règle reçue", "ab"], wc: ["règle reçue", "ab"], diag: ["cause trouvée", "dim"], anti: ["règle validée", ""], diff: ["envoyé", ""], tech: ["a validé", ""], hub: ["", ""] }[key];
@@ -1241,10 +1289,10 @@ window.SynesisLanding = (function () {
         case "wa": return s >= 0.8 && s < 6.9 ? ["alarme", "alarm"] : ["surveille", ""];
         case "wb": return s >= 11.05 && s < END + 0.8 ? ["règle reçue", "ab"] : ["surveille", ""];
         case "wc": return s >= 11.2 && s < END + 0.8 ? ["règle reçue", "ab"] : ["surveille", ""];
-        case "diag": return s < 2.5 ? ["créé", ""] : s < 4.0 ? ["analyse…", "working"] : ["cause trouvée", s >= 7.6 ? "dim" : ""];
-        case "anti": return s < 8.4 ? ["créé", ""] : s < 8.9 ? ["écrit la règle", "working"] : ["règle validée", ""];
-        case "diff": return s < 10.0 ? ["créé", ""] : s < 11.2 ? ["envoi…", "working"] : ["envoyé", ""];
-        case "tech": return s < 5.3 ? ["", ""] : s < 6.4 ? ["répare", "working"] : s < 6.9 ? ["valide", ""] : s < END ? ["a validé", ""] : ["", ""];
+        case "diag": return madeState(s, 2.5, 4.0, "analyse…", ["cause trouvée", s >= 7.6 ? "dim" : ""]);
+        case "anti": return madeState(s, 8.4, 8.9, "écrit la règle", ["règle validée", ""]);
+        case "diff": return madeState(s, 10.0, 11.2, "envoi…", ["envoyé", ""]);
+        case "tech": return techState(s);
         default: return ["", ""];
       }
     }
@@ -1311,6 +1359,12 @@ window.SynesisLanding = (function () {
   }
 
   // ===== Vos données: raw data stays inside each site, only a small rule leaves =====
+  // The point at u (0 to 1) on the way of a rule (quadratic curve p0, p1, p2).
+  function wayPoint(r, u) {
+    const v = 1 - u;
+    return [v * v * r.p0[0] + 2 * u * v * r.p1[0] + u * u * r.p2[0], v * v * r.p0[1] + 2 * u * v * r.p1[1] + u * u * r.p2[1]];
+  }
+
   function dataFlow() {
     const canvas = doc.querySelector(".data-canvas");
     if (!canvas || !canvas.getContext) return null;
@@ -1362,10 +1416,6 @@ window.SynesisLanding = (function () {
       const a = sites[0].rect, b = to.rect;
       const p0 = [a.x + a.w, a.y + a.h * 0.5], p2 = [b.x, b.y + b.h * 0.5];
       return { p0: p0, p1: [(p0[0] + p2[0]) / 2, p2[1]], p2: p2 };
-    }
-    function at(r, u) {
-      const v = 1 - u;
-      return [v * v * r.p0[0] + 2 * u * v * r.p1[0] + u * u * r.p2[0], v * v * r.p0[1] + 2 * u * v * r.p1[1] + u * u * r.p2[1]];
     }
     function capsule(x, y, alpha, scale) {
       if (alpha <= 0.01) return;
@@ -1473,7 +1523,7 @@ window.SynesisLanding = (function () {
       const A = sites[0].rect;
       const centerA = [A.x + A.w * 0.5, A.y + A.h * 0.55];
       if (final) {
-        ways.forEach(function (r) { const q = at(r, 0.55); capsule(q[0], q[1], 1, 1); });
+        ways.forEach(function (r) { const q = wayPoint(r, 0.55); capsule(q[0], q[1], 1, 1); });
       } else if (c < 1.6) {
         const grow = smooth(0, 0.7, c);
         const u = smooth(0.8, 1.6, c);
@@ -1482,7 +1532,7 @@ window.SynesisLanding = (function () {
         capsule(x, y, grow, 0.5 + 0.5 * grow);
       } else if (c < 3.4) {
         const u = easeInOut(clamp((c - 1.6) / 1.8));
-        ways.forEach(function (r) { const q = at(r, u); capsule(q[0], q[1], 1, 1); });
+        ways.forEach(function (r) { const q = wayPoint(r, u); capsule(q[0], q[1], 1, 1); });
       } else if (c < 4.2) {
         const u = clamp((c - 3.4) / 0.8);
         sites.slice(1).forEach(function (s) {
@@ -1503,11 +1553,19 @@ window.SynesisLanding = (function () {
     resize();
     watch(p, box);
     // The labels use Geist: draw again when the font is ready.
-    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { if (!moving()) settle(p); });
+    if (doc.fonts) doc.fonts.ready.then(function () { if (!moving()) settle(p); }, function () { /* no web font: the first drawing stays */ });
     return p;
   }
 
   // ===== Closing: the particle wave of the home page (same shape as reseau.js wave()) =====
+  // The color of a wave dot (index in COLORS): light on the top rows in the middle, else by place from left to right.
+  function waveColor(u, j, env) {
+    if (j < 2 && env > 0.7) return 4;
+    if (u < 0.36) return 0;
+    if (u < 0.58) return 1;
+    return u < 0.74 ? 2 : 3;
+  }
+
   function closingWave() {
     const canvas = doc.querySelector(".closing-wave");
     if (!canvas || !canvas.getContext) return null;
@@ -1526,7 +1584,7 @@ window.SynesisLanding = (function () {
           const u = i / (cols - 1);
           const env = Math.exp(-Math.pow((u - 0.5) / 0.24, 2));
           if (env < 0.08) continue;
-          dots.push({ u: u, j: j, env: env, r: (0.5 + env * 1.2) * (1 - j / (rows * 2)), k: j < 2 && env > 0.7 ? 4 : u < 0.36 ? 0 : u < 0.58 ? 1 : u < 0.74 ? 2 : 3 });
+          dots.push({ u: u, j: j, env: env, r: (0.5 + env * 1.2) * (1 - j / (rows * 2)), k: waveColor(u, j, env) });
         }
       }
     }
@@ -1596,7 +1654,7 @@ window.SynesisLanding = (function () {
   // ===== Pause button and motion changes =====
   const toggle = doc.querySelector(".motion-toggle");
   let all = [];
-  let marqueeSetup = function () {};
+  let marqueeSetup = function () { /* the marquee section below sets the real function */ };
   let howPart = null;
   function applyMotion(fromUser) {
     root.classList.toggle("motion-paused", paused);
@@ -1610,7 +1668,14 @@ window.SynesisLanding = (function () {
     if (howPart && howPart.relayout && !fromUser) howPart.relayout();
     if (!moving()) {
       all.forEach(function (p) {
-        if (p === howPart) { if (fromUser && p.pause) p.pause(); else p.rest(); return; }
+        if (p === howPart) {
+          if (fromUser && p.pause) {
+            p.pause();
+          } else {
+            p.rest();
+          }
+          return;
+        }
         if (fromUser && !reduced() && p.clock > 0) return; // pause: keep the frozen frame
         settle(p);
       });
@@ -1674,7 +1739,7 @@ window.SynesisLanding = (function () {
       .forEach(function (n) { if (n) ro.observe(n); });
   } else window.addEventListener("resize", onResize);
   window.addEventListener("resize", function () { marqueeSetup(); });
-  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { onResize(); marqueeSetup(true); });
+  if (doc.fonts) doc.fonts.ready.then(function () { onResize(); marqueeSetup(true); }, function () { /* no web font: the first layout stays */ });
   applyMotion(false);
   barFrame();
 

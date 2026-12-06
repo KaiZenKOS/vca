@@ -34,7 +34,7 @@
   function initial() { return { drifts: {}, tickets: {}, shared: {} }; }
 
   // Put the data of the state's scenario in SYNESIS_DATA (the battle story when there is none).
-  function useScenario(state) {
+  function applyScenario(state) {
     if (scenarios) scenarios.apply(state && state.scenario ? state.scenario : null);
     return state;
   }
@@ -44,11 +44,11 @@
     try {
       const parsed = JSON.parse(root.localStorage.getItem(KEY));
       if (parsed && parsed.drifts && parsed.tickets && parsed.shared) {
-        memory = useScenario(parsed);
+        memory = applyScenario(parsed);
         return memory;
       }
     } catch (e) { /* storage blocked or empty: use memory */ }
-    memory = useScenario(initial());
+    memory = applyScenario(initial());
     return memory;
   }
 
@@ -79,7 +79,7 @@
     const signal = data.signals[asset];
     const t = load().tickets[asset];
     return (signal.related || []).map(function (r) {
-      return Object.assign({}, r, { series: engine.channel(signal, r.key, progress(asset), !!(t && t.status === "done")) });
+      return { ...r, series: engine.channel(signal, r.key, progress(asset), !!(t && t.status === "done")) };
     });
   }
 
@@ -131,7 +131,7 @@
         sharedTo: shared ? data.sites.map(function (x) { return x.id; }).filter(function (x) { return x !== site; }) : []
       };
     });
-    return created.concat(data.baseAntibodies.map(function (a) { return Object.assign({ shared: true }, a); }));
+    return created.concat(data.baseAntibodies.map(function (a) { return { shared: true, ...a }; }));
   }
 
   function knows(site, antibodyId) {
@@ -165,10 +165,11 @@
       const tpl = data.tickets[a];
       const t = s.tickets[a];
       const signal = data.signals[a];
-      return Object.assign({}, tpl, t, {
+      return {
+        ...tpl, ...t,
         asset: a, site: signal.site, signal: signal,
         severity: engine.severity[t.rule] || "alarm"
-      });
+      };
     }).sort(function (x, y) {
       return (x.status === "done") - (y.status === "done") || y.lossPerHour - x.lossPerHour;
     });
@@ -210,7 +211,7 @@
   // avoided: euros of the avoided-loss ledger with the demo costs (see avoided() and worth() below).
   function losses(when) {
     const at = when || now();
-    const byType = Object.assign({}, data.baseLosses);
+    const byType = { ...data.baseLosses };
     let rate = 0;
     tickets().forEach(function (t) {
       const hours = plantHours(t.openedAt, t.status === "done" ? t.closedAt : at);
@@ -242,14 +243,15 @@
       const t = s.tickets[a];
       // A rule of severity "prev" is an antibody rule: the site learned it from another site.
       const learned = engine.severity[t.rule] === "prev" && signal.learn ? signal.learn : null;
-      return Object.assign({ kind: signal.kind }, data.tickets[a].avoided, {
+      return {
+        kind: signal.kind, ...data.tickets[a].avoided,
         id: data.tickets[a].id, site: signal.site, machine: signal.label,
         antibody: learned, rule: learned ? null : t.rule, from: learned ? origin(learned) : null,
         days: 0, at: t.closedAt, live: true
-      });
+      };
     });
     const before = data.avoidedBefore.map(function (e) {
-      return Object.assign({ at: null, live: false, from: e.antibody ? origin(e.antibody) : null }, e);
+      return { at: null, live: false, from: e.antibody ? origin(e.antibody) : null, ...e };
     });
     return live.concat(before);
   }
@@ -287,7 +289,7 @@
     // Take a full state from the server. Returns false if it is not a valid state.
     restore: function (state) {
       if (!state || typeof state !== "object" || !state.drifts || !state.tickets || !state.shared) return false;
-      memory = useScenario(state);
+      memory = applyScenario(state);
       save();
       return true;
     },
@@ -368,7 +370,10 @@
       let s = seed === undefined || seed === null ? randomSeed() : Number(seed) >>> 0;
       const before = scenarios.key(load().scenario);
       let sc = scenarios.pick(s);
-      for (let i = 0; i < 16 && scenarios.key(sc) === before; i++) sc = scenarios.pick(s = (s + 1) >>> 0);
+      for (let i = 0; i < 16 && scenarios.key(sc) === before; i++) {
+        s = (s + 1) >>> 0;
+        sc = scenarios.pick(s);
+      }
       store.loadScenario(sc);
       return sc;
     },
@@ -378,13 +383,13 @@
       if (sc && !clean) return false;
       memory = initial();
       if (clean && scenarios.key(clean)) { clean.at = now(); memory.scenario = clean; }
-      useScenario(memory);
+      applyScenario(memory);
       save();
       tell("scenario", [memory.scenario || null]);
       return true;
     },
     reset: function () {
-      memory = useScenario(initial());
+      memory = applyScenario(initial());
       try { root.localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
       tell("reset", []);
     },

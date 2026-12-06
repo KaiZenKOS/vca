@@ -52,7 +52,7 @@ Le prompt ne contient pas l'historique, pas de texte libre du client, pas de sé
 
 ## 4. Intégrité des données
 
-- **Copies identiques.** `mobile/src/core/` = `demo/assets/` (data, engine, scenarios, store). La liste blanche et le prompt système du Worker = ceux de la fonction Vercel. Le test compare les fichiers octet par octet.
+- **Copies identiques.** `mobile/src/core/` = `demo/assets/` (data, engine, scenarios, store) : `mobile/sync.js` fait cette copie, qui n'est pas dans git. La liste blanche et le prompt système du Worker = ceux de la fonction Vercel. Le test compare les fichiers octet par octet (la copie mobile quand elle existe).
 - **Liste blanche = données.** Les tickets de la liste blanche sont ceux de `data.js`, ni plus, ni moins.
 - **Chiffres des scénarios.** Chaque nombre de chaque variante est recalculé : 10 707 vérifications (`node engine/test/scenarios.test.mjs`).
 - **Actions.** Chaque action a un id et attend dans une file (sessionStorage) jusqu'à l'accusé du moteur. Le moteur garde les 100 derniers id : pas de double application. L'état du serveur fait foi.
