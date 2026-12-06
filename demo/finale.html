@@ -214,6 +214,7 @@
           .gal .p { background: var(--alarm-soft); color: var(--alarm); }
           .gal .e { background: var(--ok-soft); color: var(--ok); }
           .gal .m { background: var(--soft); color: var(--ink); }
+          .gal .q { background: var(--ab-soft); color: var(--ab); }
           .gal .in { outline: 3px solid var(--ab); outline-offset: -3px; background: #fff; }
           .gal-key { display: flex; gap: 28px; margin-top: 26px; font-size: 18px; color: var(--ink-2); }
           .gal-key b { color: var(--ab); }
@@ -225,11 +226,11 @@
           <div class="in"><em class="p">Panne</em><svg viewBox="0 0 64 64" fill="none" stroke="#dc2626" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 34 H16 L23 14 L32 50 L40 24 L46 34 H60"/></svg><h3>Vibration de pompe</h3><p>Zone C de l’ISO 10816-7 et en hausse : roulement usé.</p></div>
           <div class="in"><em class="e">Énergie</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round"><path d="M6 22 H40 a8 8 0 1 0 -8 -8"/><path d="M6 34 H52 a8 8 0 1 1 -8 8"/><path d="M6 46 H28"/></svg><h3>Fuite d’air comprimé</h3><p>Le compresseur consomme plus, à production égale.</p></div>
           <div class="in"><em class="m">Mesure</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 44 a24 24 0 1 1 48 0"/><path d="M32 44 L44 24"/><circle cx="32" cy="44" r="4" fill="#0b0b0f"/></svg><h3>Capteur abîmé</h3><p>Des sauts de valeur impossibles : le produit a attaqué la sonde.</p></div>
+          <div class="in"><em class="q">Qualité</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round"><path d="M32 6 V58 M9 19 L55 45 M9 45 L55 19"/><path d="M26 10 L32 16 L38 10 M26 54 L32 48 L38 54"/></svg><h3>Gel du silo</h3><p>Condensation sur les granulés : les rebuts montent à la presse.</p></div>
           <div><em class="e">Énergie</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round"><path d="M26 40 V10 a6 6 0 0 1 12 0 V40"/><circle cx="32" cy="48" r="10"/><path d="M32 48 V26" stroke="#dc2626"/><path d="M46 14 H54 M46 24 H54"/></svg><h3>Température de four</h3><p>Une consigne plus haute que nécessaire. Le gaz part en chaleur inutile.</p></div>
-          <div><em class="p">Panne</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round"><rect x="8" y="16" width="48" height="32" rx="6"/><path d="M8 26 H56 M8 38 H56"/><path d="M20 16 V48 M44 16 V48" stroke-dasharray="4 5"/></svg><h3>Échangeur encrassé</h3><p>L’écart de température baisse. La pompe force pour compenser.</p></div>
           <div><em class="e">Énergie</em><svg viewBox="0 0 64 64" fill="none" stroke="#0b0b0f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 32 H22 M42 32 H60"/><rect x="22" y="20" width="20" height="24" rx="4"/><path d="M50 22 c4 -6 -4 -8 0 -14 M56 24 c4 -6 -4 -8 0 -14"/></svg><h3>Purgeur de vapeur bloqué</h3><p>La température en aval reste trop haute : de la vapeur part pour rien.</p></div>
         </div>
-        <p class="gal-key"><span><b>Cadre bleu</b> : dans la démo aujourd’hui.</span><span>Les autres : même mécanisme, prochaines détections.</span></p>
+        <p class="gal-key"><span><b>Cadre bleu</b> : dans la démo aujourd’hui (4 cas).</span><span>Les 2 autres : même mécanisme, prochaines détections.</span></p>
         <span class="count"></span>
       </section>
 
@@ -276,34 +277,7 @@
         <span class="count"></span>
       </section>
 
-      <!-- 8 · DEMO -->
-      <section class="slide" aria-label="Démo live">
-        <style>
-          .dm { display: grid; grid-template-columns: 1fr 560px; gap: 80px; align-items: center; height: 100%; }
-          .dm .cta { display: inline-flex; align-items: center; gap: 14px; margin-top: 46px; height: 76px; padding: 0 38px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 26px; font-weight: 600; text-decoration: none; }
-          .dm ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 30px; }
-          .dm li { display: grid; grid-template-columns: 64px 1fr; gap: 24px; align-items: center; font-size: 26px; line-height: 1.3; }
-          .dm li b { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; color: #fff; }
-          .dm li small { display: block; font-size: 20px; color: var(--ink-2); margin-top: 2px; }
-        </style>
-        <div class="mark"><i></i>SYNESIS</div>
-        <div class="dm">
-          <div>
-            <p class="kicker">Démo live</p>
-            <h2 class="t" style="margin-top:18px;font-size:88px">Voyons-le<br>en action.</h2>
-            <a class="cta" href="index.html" target="_blank" rel="noopener">Lancer la démo <span aria-hidden="true">→</span></a>
-          </div>
-          <ol>
-            <li><b style="background:var(--alarm)">1</b><span>Réseau<small>Feluy dérive. SYNESIS crée le ticket.</small></span></li>
-            <li><b style="background:var(--ink)">2</b><span>Maintenance<small>L’IA explique la cause. Le technicien clôture.</small></span></li>
-            <li><b style="background:var(--ab)">3</b><span>Manager<small>L’anticorps part. Anvers est protégé.</small></span></li>
-          </ol>
-        </div>
-        <p class="note" style="position:absolute;left:112px;bottom:44px">Sites fictifs, données synthétiques.</p>
-        <span class="count"></span>
-      </section>
-
-      <!-- 9 · MARKET -->
+      <!-- 8 · MARKET -->
       <section class="slide" aria-label="Le marché">
         <style>
           .s9 h2 { margin-top: 18px; }
@@ -327,7 +301,7 @@
         <span class="count"></span>
       </section>
 
-      <!-- 10 · COMPETITION -->
+      <!-- 9 · COMPETITION -->
       <section class="slide" aria-label="Concurrence">
         <style>
           .s10 { display: grid; grid-template-columns: 520px 1fr; gap: 40px; align-items: center; height: 100%; }
@@ -356,7 +330,7 @@
         <span class="count"></span>
       </section>
 
-      <!-- 11 · BUSINESS MODEL -->
+      <!-- 10 · BUSINESS MODEL -->
       <section class="slide" aria-label="Business model">
         <style>
           .s12 { display: grid; grid-template-columns: 1fr 1fr; gap: 90px; margin-top: 70px; }
@@ -397,7 +371,7 @@
         <span class="count"></span>
       </section>
 
-      <!-- 12 · TEAM -->
+      <!-- 11 · TEAM -->
       <section class="slide" aria-label="L’équipe">
         <style>
           .team { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 80px; }
@@ -418,7 +392,7 @@
         <span class="count"></span>
       </section>
 
-      <!-- 13 · CLOSING -->
+      <!-- 12 · CLOSING -->
       <section class="slide" aria-label="Closing">
         <style>
           .s15 { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
@@ -434,6 +408,219 @@
           <a class="cta" href="index.html" target="_blank" rel="noopener">Testez la démo <span aria-hidden="true">→</span></a>
         </div>
         <span class="count"></span>
+      </section>
+
+      <!-- 13 · APPENDIX -->
+      <section class="slide annex" aria-label="Annexe : questions du jury">
+        <style>
+          .annex .tag-a { position: absolute; top: 44px; left: 112px; font-size: 16px; font-weight: 700; letter-spacing: .06em; color: var(--ink-2); }
+          .annex .back { position: absolute; left: 112px; bottom: 40px; font-size: 18px; font-weight: 600; color: var(--ab); text-decoration: none; }
+          .annex .hyp { position: absolute; right: 112px; bottom: 40px; font-size: 16px; color: var(--ink-2); }
+          .qgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 50px; }
+          .qgrid a { display: flex; align-items: center; gap: 20px; padding: 22px 26px; border-radius: 16px; background: var(--soft); text-decoration: none; font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+          .qgrid a b { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 20px; }
+          .qgrid a:hover { background: var(--ab-soft); }
+        </style>
+        <span class="tag-a">ANNEXE · QUESTIONS DU JURY</span>
+        <div class="mark"><i></i>SYNESIS</div>
+        <h2 class="t" style="margin-top:20px">Vos questions.</h2>
+        <div class="qgrid">
+          <a href="#14"><b>1</b>Quel est votre modèle économique ?</a>
+          <a href="#15"><b>2</b>Ça existe déjà, non ?</a>
+          <a href="#16"><b>3</b>Comment se brancher aux machines ?</a>
+          <a href="#17"><b>4</b>Et si un anticorps est faux ?</a>
+          <a href="#18"><b>5</b>Sécurité et souveraineté ?</a>
+          <a href="#19"><b>6</b>Combien ça rapporte au client ?</a>
+          <a href="#20"><b>7</b>Et la suite ?</a>
+        </div>
+        <span class="count"></span>
+      </section>
+
+      <!-- 14 · APPENDIX -->
+      <section class="slide annex" aria-label="Business Model Canvas">
+        <style>
+          .bmc { display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: 1fr 1fr .8fr; gap: 10px; height: 640px; margin-top: 22px; }
+          .bmc div { border-radius: 14px; background: var(--soft); padding: 16px 18px; overflow: hidden; }
+          .bmc h3 { font-size: 16px; font-weight: 700; letter-spacing: .04em; color: var(--ab); margin-bottom: 8px; }
+          .bmc ul { margin: 0; padding-left: 1.05em; font-size: 17px; line-height: 1.32; }
+          .bmc li + li { margin-top: 5px; }
+          .bmc .vp { background: var(--ab-soft); }
+          .bmc .vp ul { font-size: 19px; }
+        </style>
+        <span class="tag-a">ANNEXE · 1</span>
+        <div class="mark"><i></i>SYNESIS</div>
+        <h2 class="t" style="font-size:52px;margin-top:10px">Business Model Canvas</h2>
+        <div class="bmc">
+          <div style="grid-column:1/3;grid-row:1/3"><h3>PARTENAIRES CLÉS</h3><ul><li>Intégrateurs en automatisme (OT)</li><li>Hébergeurs d’IA européens</li><li>Éditeurs de GMAO (connecteurs)</li><li>Fabricants de capteurs</li></ul></div>
+          <div style="grid-column:3/5;grid-row:1/2"><h3>ACTIVITÉS CLÉS</h3><ul><li>Connecteurs OPC UA / MQTT</li><li>Moteur de règles et d’anticorps</li><li>Accompagnement des pilotes</li></ul></div>
+          <div style="grid-column:3/5;grid-row:2/3"><h3>RESSOURCES CLÉS</h3><ul><li>La base d’anticorps validés : elle grandit avec chaque site</li><li>Équipe logiciel + expertise maintenance</li></ul></div>
+          <div class="vp" style="grid-column:5/7;grid-row:1/3"><h3>PROPOSITION DE VALEUR</h3><ul><li>Une panne réglée sur un site protège tous les autres</li><li>Des règles lisibles, validées par un humain</li><li>Les données restent sur site</li><li>Moins de pannes répétées, moins d’énergie perdue</li></ul></div>
+          <div style="grid-column:7/9;grid-row:1/2"><h3>RELATION CLIENT</h3><ul><li>Pilote accompagné sur 2 sites</li><li>Revue mensuelle des anticorps</li><li>Communauté de techniciens</li></ul></div>
+          <div style="grid-column:7/9;grid-row:2/3"><h3>CANAUX</h3><ul><li>Vente directe aux groupes multi-sites</li><li>Intégrateurs et salons industriels</li></ul></div>
+          <div style="grid-column:9/11;grid-row:1/3"><h3>SEGMENTS CLIENTS</h3><ul><li>Responsables maintenance de groupes multi-sites</li><li>Chimie, pétrochimie, agroalimentaire</li><li>Ensuite : PME industrielles</li></ul></div>
+          <div style="grid-column:1/6;grid-row:3/4"><h3>STRUCTURE DE COÛTS</h3><ul><li>Développement et support</li><li>Hébergement de l’IA en Europe</li><li>Intégration sur site pendant les pilotes</li></ul></div>
+          <div style="grid-column:6/11;grid-row:3/4"><h3>SOURCES DE REVENUS</h3><ul><li>Abonnement : 990 € par site et par mois</li><li>Pilote payant (forfait à définir)</li><li>Option : boîtier edge sur site</li></ul></div>
+        </div>
+        <a class="back" href="#13">← Toutes les questions</a>
+        <span class="hyp">Hypothèses de travail, à valider avec les premiers clients.</span>
+      </section>
+
+      <!-- 15 · APPENDIX -->
+      <section class="slide annex" aria-label="Ça existe déjà ?">
+        <style>
+          .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 46px; }
+          .vs div { border-radius: 22px; padding: 36px 40px; }
+          .vs .them { background: var(--soft); }
+          .vs .us { background: var(--ab-soft); }
+          .vs h3 { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
+          .vs small { display: block; font-size: 18px; color: var(--ink-2); margin-top: 6px; }
+          .vs ul { margin: 26px 0 0; padding: 0; list-style: none; display: grid; gap: 16px; font-size: 24px; line-height: 1.3; }
+          .vs li::before { content: "–"; margin-right: 12px; color: var(--ink-2); }
+          .vs .us li::before { content: "✓"; color: var(--ok); font-weight: 700; }
+        </style>
+        <span class="tag-a">ANNEXE · 2</span>
+        <div class="mark"><i></i>SYNESIS</div>
+        <h2 class="t" style="margin-top:20px">Oui, en partie.<br>La différence : ce qui voyage.</h2>
+        <div class="vs">
+          <div class="them"><h3>Un modèle partagé</h3><small>Copilotes d’usine, maintenance prédictive classique</small>
+            <ul><li>Un modèle entraîné sur les données</li><li>Difficile à auditer : pourquoi cette alerte ?</li><li>Souvent les données doivent sortir du site</li></ul></div>
+          <div class="us"><h3>Une règle partagée</h3><small>SYNESIS</small>
+            <ul><li>Une règle lisible : signal, action, résultat</li><li>Validée par un technicien avant le partage</li><li>Les données brutes restent sur site</li></ul></div>
+        </div>
+        <a class="back" href="#13">← Toutes les questions</a>
+      </section>
+
+      <!-- 16 · APPENDIX -->
+      <section class="slide annex" aria-label="Comment vous branchez-vous aux machines ?">
+        <style>.cx svg { display: block; width: 1376px; height: auto; margin-top: 30px; }</style>
+        <span class="tag-a">ANNEXE · 3</span>
+        <div class="mark"><i></i>SYNESIS</div>
+        <div class="cx">
+          <h2 class="t" style="margin-top:20px;font-size:62px">En lecture seule.<br>Seule la règle sort du site.</h2>
+          <svg viewBox="0 0 1376 480" role="img" aria-label="Capteurs, automate, OPC UA ou MQTT en lecture seule, boîtier SYNESIS sur site. Seuls les anticorps vont au registre, puis aux autres sites.">
+            <rect x="0" y="20" width="860" height="420" rx="26" fill="#f4f4f5"/>
+            <text x="30" y="64" font-size="24" font-weight="700" fill="#0b0b0f">Site de Feluy · réseau usine (OT)</text>
+            <g font-size="20" fill="#0b0b0f" text-anchor="middle">
+              <rect x="40" y="130" width="190" height="110" rx="16" fill="#fff"/><text x="135" y="178" font-weight="700">Capteurs</text><text x="135" y="208" fill="#52525b">vibration, débit, pH</text>
+              <rect x="300" y="130" width="190" height="110" rx="16" fill="#fff"/><text x="395" y="178" font-weight="700">Automate</text><text x="395" y="208" fill="#52525b">ex. S7-1500</text>
+              <rect x="630" y="110" width="200" height="150" rx="16" fill="#0b0b0f"/><text x="730" y="172" font-weight="700" fill="#fff">SYNESIS edge</text><text x="730" y="204" fill="#d4d4d8">règles + agents</text><text x="730" y="232" fill="#d4d4d8">sur site</text>
+            </g>
+            <path d="M230 185 H290" stroke="#0b0b0f" stroke-width="4"/><path d="M280 175 L292 185 L280 195" stroke="#0b0b0f" stroke-width="4" fill="none"/>
+            <path d="M490 185 H620" stroke="#0b0b0f" stroke-width="4"/><path d="M610 175 L622 185 L610 195" stroke="#0b0b0f" stroke-width="4" fill="none"/>
+            <text x="558" y="160" text-anchor="middle" font-size="16" font-weight="700" fill="#16a34a">OPC UA / MQTT</text>
+            <text x="558" y="222" text-anchor="middle" font-size="16" font-weight="700" fill="#16a34a">lecture seule</text>
+            <circle cx="730" cy="350" r="34" fill="#fff"/><circle cx="730" cy="340" r="11" fill="#0b0b0f"/><path d="M710 372 C 712 356, 748 356, 750 372 Z" fill="#0b0b0f"/>
+            <text x="780" y="346" font-size="20" font-weight="700" fill="#0b0b0f">Le technicien</text><text x="780" y="372" font-size="20" fill="#52525b">valide l’anticorps</text>
+            <path d="M730 262 V310" stroke="#0b0b0f" stroke-width="3" stroke-dasharray="6 6"/>
+            <path d="M830 185 H1030" stroke="#2563eb" stroke-width="5" stroke-dasharray="14 10"/>
+            <text x="950" y="166" text-anchor="middle" font-size="19" font-weight="700" fill="#2563eb">anticorps seulement</text>
+            <text x="950" y="216" text-anchor="middle" font-size="17" fill="#52525b">pas de données brutes</text>
+            <circle cx="1120" cy="185" r="90" fill="#eff4ff"/>
+            <text x="1120" y="178" text-anchor="middle" font-size="22" font-weight="700" fill="#2563eb">Registre</text><text x="1120" y="206" text-anchor="middle" font-size="22" font-weight="700" fill="#2563eb">d’anticorps</text>
+            <text x="1120" y="300" text-anchor="middle" font-size="18" fill="#52525b">hébergé en Europe</text>
+            <use href="#usine" x="1250" y="40" width="110" height="82" color="#0b0b0f"/><use href="#protege" x="1336" y="28" width="36" height="36"/>
+            <use href="#usine" x="1250" y="300" width="110" height="82" color="#0b0b0f"/><use href="#protege" x="1336" y="288" width="36" height="36"/>
+            <path d="M1200 140 L1245 100" stroke="#2563eb" stroke-width="4"/><path d="M1200 230 L1245 300" stroke="#2563eb" stroke-width="4"/>
+            <text x="1305" y="150" text-anchor="middle" font-size="18" font-weight="700" fill="#0b0b0f">Anvers</text>
+            <text x="1305" y="410" text-anchor="middle" font-size="18" font-weight="700" fill="#0b0b0f">Site C</text>
+          </svg>
+        </div>
+        <a class="back" href="#13">← Toutes les questions</a>
+        <span class="hyp">Architecture visée. La démo simule cette chaîne.</span>
+      </section>
+
+      <!-- 17 · APPENDIX -->
+      <section class="slide annex" aria-label="Et si un anticorps est faux ?">
+        <style>
+          .guard { display: grid; gap: 16px; margin-top: 46px; }
+          .guard div { display: grid; grid-template-columns: 70px 1fr 130px; gap: 24px; align-items: center; padding: 22px 28px; border-radius: 18px; background: var(--soft); }
+          .guard b { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 24px; }
+          .guard p { font-size: 26px; line-height: 1.3; } .guard p small { display: block; font-size: 19px; color: var(--ink-2); margin-top: 4px; }
+          .guard em { font-style: normal; font-size: 16px; font-weight: 700; text-align: center; padding: 7px 0; border-radius: 999px; }
+          .guard .d { background: var(--ok-soft); color: var(--ok); } .guard .v { background: #fff; color: var(--ink-2); }
+        </style>
+        <span class="tag-a">ANNEXE · 4</span>
+        <div class="mark"><i></i>SYNESIS</div>
+        <h2 class="t" style="margin-top:20px">Quatre garde-fous.</h2>
+        <div class="guard">
+          <div><b>1</b><p>Un humain valide avant le partage.<small>Le technicien confirme la cause et le résultat mesuré.</small></p><em class="d">Dans la démo</em></div>
+          <div><b>2</b><p>Sur un autre site : un ticket, jamais une action.<small>L’anticorps alerte. Le technicien local décide.</small></p><em class="d">Dans la démo</em></div>
+          <div><b>3</b><p>Un indice de confiance par anticorps.<small>Il baisse si l’action ne donne pas le résultat attendu.</small></p><em class="v">Prévu</em></div>
+          <div><b>4</b><p>Retrait en un clic, avec la trace complète.<small>Qui l’a validé, quand, où il est parti.</small></p><em class="v">Prévu</em></div>
+        </div>
+        <a class="back" href="#13">← Toutes les questions</a>
+      </section>
+
+      <!-- 18 · APPENDIX -->
+      <section class="slide annex" aria-label="Sécurité et souveraineté">
+        <style>
+          .sec { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin-top: 44px; }
+          .sec div { border-radius: 20px; padding: 28px 32px; background: var(--soft); }
+          .sec h3 { font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+          .sec p { margin-top: 8px; font-size: 21px; line-height: 1.4; color: var(--ink-2); }
+          .sec-demo { margin-top: 26px; font-size: 21px; line-height: 1.4; } .sec-demo b { color: var(--ab); }
+        </style>
+        <span class="tag-a">ANNEXE · 5</span>
+        <div class="mark"><i></i>SYNESIS</div>
+        <h2 class="t" style="margin-top:20px">Rien n’écrit dans vos machines.<br>Rien de brut ne sort.</h2>
+        <div class="sec">
+          <div><h3>Lecture seule</h3><p>SYNESIS lit l’automate. Il n’écrit jamais dans un automate.</p></div>
+          <div><h3>Réseau segmenté</h3><p>Le boîtier reste dans la zone usine. Il n’ouvre que des connexions sortantes.</p></div>
+          <div><h3>Données sur site</h3><p>Les mesures brutes restent dans l’usine. Seule la règle part.</p></div>
+          <div><h3>IA européenne</h3><p>Un modèle hébergé en Europe. Possible aussi sur site.</p></div>
+        </div>
+        <p class="sec-demo"><b>Déjà dans la démo :</b> politique de sécurité du navigateur stricte, aucune clé dans le navigateur, le navigateur n’envoie qu’un numéro de ticket à l’IA.</p>
+        <a class="back" href="#13">← Toutes les questions</a>
+      </section>
+
+      <!-- 19 · APPENDIX -->
+      <section class="slide annex" aria-label="Combien ça rapporte au client ?">
+        <style>
+          .roi { display: grid; grid-template-columns: 1fr 70px 1fr 70px 1fr; align-items: stretch; margin-top: 60px; }
+          .roi div { border-radius: 22px; padding: 32px 30px; background: var(--soft); text-align: center; }
+          .roi .op { align-self: center; text-align: center; font-size: 56px; font-weight: 700; color: var(--ink-2); background: none; padding: 0; }
+          .roi b { display: block; font-size: 66px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+          .roi p { margin-top: 14px; font-size: 20px; line-height: 1.35; color: var(--ink-2); }
+          .roi .res { background: var(--ok-soft); } .roi .res b { color: var(--ok); }
+          .roi-more { margin-top: 40px; font-size: 24px; line-height: 1.4; }
+        </style>
+        <span class="tag-a">ANNEXE · 6</span>
+        <div class="mark"><i></i>SYNESIS</div>
+        <h2 class="t" style="margin-top:20px">3 casses évitées par an<br>paient l’abonnement d’un site.</h2>
+        <div class="roi">
+          <div><b>11&nbsp;880&nbsp;€</b><p>abonnement par site et par an<br>(990 € × 12)</p></div>
+          <span class="op">÷</span>
+          <div><b>4&nbsp;200&nbsp;€</b><p>une casse de pompe évitée<br>6 h × 500 €/h + 1 200 € de réparation</p></div>
+          <span class="op">≈</span>
+          <div class="res"><b>2,8</b><p>casses évitées par an<br>pour être rentable</p></div>
+        </div>
+        <p class="roi-more">Sans compter l’énergie économisée (air comprimé, fours) et les rebuts évités.</p>
+        <a class="back" href="#13">← Toutes les questions</a>
+        <span class="hyp">Coûts de la démo, hypothèse basse. À valider avec un client.</span>
+      </section>
+
+      <!-- 20 · APPENDIX -->
+      <section class="slide annex" aria-label="Et la suite ?">
+        <style>
+          .rm { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 90px; }
+          .rm::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 4px; background: var(--soft-2); }
+          .rm div { position: relative; padding-right: 26px; }
+          .rm i { display: block; width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 5px solid var(--ink); }
+          .rm div:first-child i { background: var(--ab); border-color: var(--ab); }
+          .rm h3 { margin-top: 24px; font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+          .rm p { margin-top: 10px; font-size: 20px; line-height: 1.35; color: var(--ink-2); }
+        </style>
+        <span class="tag-a">ANNEXE · 7</span>
+        <div class="mark"><i></i>SYNESIS</div>
+        <h2 class="t" style="margin-top:20px">Du hackathon<br>au premier réseau d’usines.</h2>
+        <div class="rm">
+          <div><i></i><h3>Aujourd’hui</h3><p>MVP en ligne : 3 vues, 4 familles de cas, agents, appli mobile</p></div>
+          <div><i></i><h3>Pilote</h3><p>2 sites reliés d’un même groupe, de vraies machines</p></div>
+          <div><i></i><h3>Connecteurs</h3><p>OPC UA et MQTT en lecture seule, boîtier edge</p></div>
+          <div><i></i><h3>Confiance</h3><p>Indice de confiance et retrait des anticorps</p></div>
+          <div><i></i><h3>Réseau</h3><p>Partage entre entreprises (Manufacturing-X)</p></div>
+        </div>
+        <a class="back" href="#13">← Toutes les questions</a>
       </section>
 
 

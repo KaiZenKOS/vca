@@ -5,7 +5,7 @@
 | Deck | Adresse | Quand | Slides |
 |---|---|---|---|
 | Battle | `/pitch` | Dimanche 13h00, 1 min + 2 min de démo | 10 : la finale sans l'équipe, le business model ni la slide démo |
-| Finale | `/finale` | Dimanche 15h30, 5 min (démo comprise) + 5 min de questions | 13 : les 8 parties, avec deux cas d'usage (panne et optimisation) |
+| Finale | `/finale` | Dimanche 15h30, 5 min de pitch (la démo est montrée à part) + 5 min de questions | 12 numérotées + 8 slides d'annexe sans numéro pour les questions (`/finale#13`) |
 
 Navigation : flèche →, espace ou clic = slide suivante. Touche F = plein écran. `/finale#7` ouvre une slide précise.
 Avant chaque passage : voir l'étape 0 de la démo (compte équipe, « Réinitialiser » dans Manager).
@@ -45,27 +45,40 @@ Ouvrir `/pitch` sur le poste du jury **avant** de parler (slide 1 : couverture).
 - L'IA ne répond pas : la page affiche une réponse préenregistrée et le dit. Dire : « Réponse préenregistrée, la clé API est en cours de test. » Continuer.
 - Retard sur le chrono : sauter l’option « waouh » (QR code) et le détail de la base de connaissance.
 
-## Finale : 5 min (démo comprise)
+## Finale : 5 min de pitch (sans démo)
 
-Ouvrir `/finale` dans un onglet. La slide 8 ouvre la démo dans un **nouvel onglet** : après la démo, fermer cet onglet et revenir au deck.
+Ouvrir `/finale` dans un onglet. La démo n'est pas dans ce deck : elle est montrée à part.
 
 | Temps | Slide | Texte (à dire, pas à lire) |
 |---|---|---|
 | 0:00 | 1 · couverture | « Bonjour. Nous sommes SYNESIS, le système immunitaire de l'industrie. » |
-| 0:05 | 2 · 11 % | « 11 % du chiffre d'affaires des 500 plus grandes entreprises part dans les arrêts non planifiés. Siemens, 2024. Celui qui le vit chaque jour : le responsable maintenance d'un groupe multi-sites. » |
-| 0:20 | 3 · courbe P-104 | « Prenons un cas concret. Feluy, la pompe centrifuge P-104. Sa vibration monte pendant 48 heures. À 4,9 mm/s, elle entre en zone C de la norme ISO 10816-7. Personne ne regarde. À 7,1, la pompe casse. » |
-| 0:45 | 4 · sans / avec | « Sans SYNESIS : deux jours de diagnostic, un rapport dans un dossier. Trois semaines plus tard, Anvers casse pour la même cause. Avec SYNESIS : l'alerte arrive 11 heures avant. Le technicien remplace le roulement. Sa solution devient un anticorps. Anvers voit la même signature et planifie l'arrêt avant la casse. » |
-| 1:15 | 5 · anticorps | « Un anticorps, c'est une règle lisible : le signal, l'action, le résultat mesuré, qui l'a validé, où il est parti. Ce n'est pas une boîte noire. » |
-| 1:35 | 6 · six cas | « Et ce n'est pas que les pannes. Toute bonne solution devient un anticorps : fuite d'air, capteur abîmé, échangeur encrassé, température de four, purgeur de vapeur. Trois sont déjà dans la démo. » |
-| 1:50 | 7 · optimisation | « Deuxième cas : à Anvers, le responsable procédé baisse la consigne d'un four de 185 à 181 °C. Les lots restent conformes et le four brûle moins de gaz. SYNESIS le propose aux fours identiques de Feluy. C'est notre réponse au défi Company Brain : chacun trouve, comprend et agit plus vite. » |
-| 2:10 | 8 · démo | clic « Lancer la démo » → version courte de la démo : étapes 1 à 5 ci-dessus. Revenir à l'onglet du deck. |
-| 3:40 | 9 · marché | « La maintenance prédictive pèse 10 à 14 milliards de dollars en 2025. Elle grandit de plus de 20 % par an, et les PME grandissent le plus vite. » |
-| 3:55 | 10 · positionnement | « Les copilotes donnent un cerveau à une usine. Le prédictif multi-sites partage un modèle opaque. Nous partageons des règles validées par un humain, entre les sites. » |
-| 4:15 | 11 · business model | « Un abonnement par site connecté. Prix envisagé : 990 € par mois. Nous commençons par un pilote sur deux sites reliés, comme Feluy et Anvers. Puis tout le groupe. Puis entre entreprises. Plus de sites, plus d'anticorps, plus de valeur. » |
-| 4:40 | 12 · équipe | « Kevin, Augustin et Augustin. Trois développeurs, un produit qui tourne en 24 heures. » |
-| 4:50 | 13 · closing | « Une panne ne devrait arriver qu'une fois. SYNESIS : une usine apprend, toutes sont immunisées. Testez la démo. » |
+| 0:10 | 2 · 11 % | « 11 % du chiffre d'affaires des 500 plus grandes entreprises part dans les arrêts non planifiés. Siemens, 2024. Celui qui le vit chaque jour : le responsable maintenance d'un groupe multi-sites. » |
+| 0:30 | 3 · courbe P-104 | « Prenons un cas concret. Feluy, la pompe centrifuge P-104. Sa vibration monte pendant 48 heures. À 4,9 mm/s, elle entre en zone C de la norme ISO 10816-7. Personne ne regarde. À 7,1, la pompe casse. » |
+| 1:00 | 4 · sans / avec | « Sans SYNESIS : deux jours de diagnostic, un rapport dans un dossier. Trois semaines plus tard, Anvers casse pour la même cause. Avec SYNESIS : l'alerte arrive 11 heures avant. Le technicien remplace le roulement. Sa solution devient un anticorps. Anvers voit le même profil à 3,0 mm/s et planifie l'arrêt avant la casse. » |
+| 1:40 | 5 · anticorps | « Un anticorps, c'est une règle lisible : le signal, l'action, le résultat mesuré, qui l'a validé, où il est parti. Ce n'est pas une boîte noire. » |
+| 2:05 | 6 · six cas | « Et ce n'est pas que les pannes : fuite d'air, capteur abîmé, gel du silo… Quatre de ces cas tournent déjà dans la démo. » |
+| 2:25 | 7 · optimisation | « Deuxième cas : à Anvers, le responsable procédé baisse la consigne d'un four de 185 à 181 °C. Les lots restent conformes et le four brûle moins de gaz. SYNESIS le propose aux fours identiques de Feluy. C'est notre réponse au défi Company Brain : chacun trouve, comprend et agit plus vite. » |
+| 2:55 | 8 · marché | « La maintenance prédictive pèse 10 à 14 milliards de dollars en 2025. Elle grandit de plus de 20 % par an, et les PME grandissent le plus vite. » |
+| 3:15 | 9 · positionnement | « Les copilotes donnent un cerveau à une usine. Le prédictif multi-sites partage un modèle opaque. Nous partageons des règles validées par un humain, entre les sites. » |
+| 3:40 | 10 · business model | « Un abonnement par site connecté. Prix envisagé : 990 € par mois. Nous commençons par un pilote sur deux sites reliés, comme Feluy et Anvers. Puis tout le groupe. Puis entre entreprises. Plus de sites, plus d'anticorps, plus de valeur. » |
+| 4:15 | 11 · équipe | « Kevin, Augustin et Augustin. Trois développeurs, un produit qui tourne en 24 heures. » |
+| 4:35 | 12 · closing | « Une panne ne devrait arriver qu'une fois. SYNESIS : une usine apprend, toutes sont immunisées. » |
 
-Règle : si la démo prend du retard, couper le texte des slides 8 et 9 à une phrase chacune. Le jury coupe à 5:00.
+### Questions du jury : annexe sans numéro
+
+Après le closing, flèche → : la slide « Vos questions ». Cliquer sur la question posée ouvre la réponse. « ← Toutes les questions » revient à la liste. Accès direct : `/finale#13`.
+
+| Question | Slide |
+|---|---|
+| Modèle économique (Business Model Canvas) | `#14` |
+| Ça existe déjà ? | `#15` |
+| Comment se brancher aux machines ? | `#16` |
+| Et si un anticorps est faux ? | `#17` |
+| Sécurité et souveraineté | `#18` |
+| Combien ça rapporte au client ? (3 casses par an paient un site) | `#19` |
+| Et la suite ? (feuille de route) | `#20` |
+
+Règle : si vous êtes en retard, une phrase par slide pour 8 et 9. Le jury coupe à 5:00.
 
 ## Phrase clé
 
