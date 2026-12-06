@@ -1,6 +1,8 @@
 // SYNESIS - guided tour (own code, no library). It follows the real story of the app:
 // drift on site A → alarm → ticket → take → close → antibody → share → site B protected.
 // Each step waits for the real action (it reads the shared state), so the tour never fakes a step.
+// « Suivant » is on every step: it does the real action of the step (it presses the lit control).
+// It stays greyed while the step waits for the engine (the alarm, the ticket of site B).
 // Start: open a page with ?tour=1, or call SynesisTour.start(). The step stays in localStorage,
 // so the tour goes on across the Réseau and Maintenance pages. "Passer la visite" ends it.
 (function () {
@@ -34,7 +36,7 @@
   // done: the real state that ends the step. Steps without done wait for a button in the card.
   const steps = [
     { id: "welcome", page: "any", title: "Bienvenue",
-      text: function () { return clean() ? "En 2 minutes, suivez un incident sur une usine, puis la leçon qui protège les autres sites. Chaque étape attend votre action." : "Une histoire est déjà en cours. Repartez de zéro pour suivre la visite depuis le début."; },
+      text: function () { return clean() ? "En 2 minutes, suivez un incident sur une usine, puis la leçon qui protège les autres sites. À chaque étape, cliquez sur l’élément éclairé ou sur « Suivant »." :"Une histoire est déjà en cours. Repartez de zéro pour suivre la visite depuis le début."; },
       primary: function () { return clean() ? ["Commencer", begin] : ["Repartir de zéro", begin]; } },
     { id: "start", page: "reseau", target: function () { return control("Rejouer un incident"); },
       title: "Une dérive commence", text: "Cliquez pour lancer une dérive de vibration sur une pompe du site A. Le scénario est tiré au hasard.",
@@ -93,6 +95,20 @@
   function go(i) { state = { i: Math.max(0, Math.min(steps.length - 1, i)) }; write(state); shownKey = ""; }
   function next() { go(state.i + 1); }
 
+  // The control that « Suivant » presses: the lit button or link, or the submit button of the lit form.
+  function pressable(target) {
+    if (!target) return null;
+    const b = target.matches("a, button") ? target : target.querySelector("button[type=submit]");
+    return b && !b.disabled && visible(b) ? b : null;
+  }
+  // Found again at click time: the page may have drawn the control again since the card was drawn.
+  function press() {
+    if (!state) return;
+    const step = steps[state.i];
+    const b = pressable(step.target ? step.target() : null);
+    if (b) b.click();
+  }
+
   function start() { go(0); mount(); }
   function stop() {
     state = null;
@@ -130,9 +146,11 @@
   function pageUrl(p) { return p === "maintenance" ? "maintenance.html#" + ticketId() : "index.html"; }
 
   // Draw the card. Rebuilt only when its content changes.
-  function paint(step, away) {
+  function paint(step, away, target) {
     const text = away ? "La suite se passe sur la vue " + pageName(step.page) + "." : value(step.text);
-    const primary = away ? ["Aller à la vue " + pageName(step.page), function () { window.location.href = pageUrl(step.page); }] : step.primary && step.primary();
+    let primary = away ? ["Aller à la vue " + pageName(step.page), function () { window.location.href = pageUrl(step.page); }] : step.primary && step.primary();
+    // A step without a button of its own: « Suivant » does its action, or stays greyed while the engine works.
+    if (!primary && pressable(target)) primary = ["Suivant", press];
     const key = step.id + "|" + text + "|" + (primary ? primary[0] : "") + "|" + away;
     if (key === shownKey) return;
     const fresh = shownKey.split("|")[0] !== step.id;
@@ -145,14 +163,10 @@
     const title = el("h2", "", step.title);
     title.id = "tour-title";
     const actions = el("div", "tour-actions");
-    if (primary) {
-      const b = el("button", "btn btn-sm", primary[0]);
-      b.type = "button";
-      b.addEventListener("click", primary[1]);
-      actions.append(b);
-    } else if (step.done && !away) {
-      actions.append(el("span", "tour-wait", "À vous : utilisez l’élément éclairé"));
-    }
+    const b = el("button", "btn btn-sm", primary ? primary[0] : "Suivant");
+    b.type = "button";
+    if (primary) b.addEventListener("click", primary[1]); else b.disabled = true;
+    actions.append(b);
     const skip = el("button", "link-btn", step.last ? "Fermer" : "Passer la visite");
     skip.type = "button";
     skip.addEventListener("click", stop);
@@ -225,7 +239,7 @@
       const r = target.getBoundingClientRect();
       if (r.top < 72 || r.bottom > window.innerHeight - 120) target.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" });
     }
-    paint(step, away);
+    paint(step, away, target);
     place(target, step.side);
   }
 
